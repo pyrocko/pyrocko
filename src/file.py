@@ -41,6 +41,7 @@ size_record_header = 64
 no_hash = '\0' * 20
 
 numtypes = {
+    '@u1': (num.uint8, 'u1'),
     '@i2': (num.int16, '>i2'),
     '@i4': (num.int32, '>i4'),
     '@i8': (num.int64, '>i8'),
@@ -98,6 +99,7 @@ castings = {
     'f8': packer('d'),
     'string': encoding_packer('utf-8'),
     'time_string': (time_to_str_ns, str_to_time),
+    '@u1': array_packer('@u1'),
     '@i2': array_packer('@i2'),
     '@i4': array_packer('@i4'),
     '@i8': array_packer('@i8'),

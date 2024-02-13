@@ -27,7 +27,8 @@ restricted_dtype_map = {
     num.dtype('int64'): '<i8',
     num.dtype('int32'): '<i4',
     num.dtype('int16'): '<i2',
-    num.dtype('int8'): '<i1'}
+    num.dtype('int8'): '<i1',
+    num.dtype('bool'): '|b1'}
 
 restricted_dtype_map_rev = dict(
     (v, k) for (k, v) in restricted_dtype_map.items())
