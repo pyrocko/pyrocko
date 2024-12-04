@@ -956,11 +956,12 @@ class SquirrelTestCase(unittest.TestCase):
 
     @common.require_internet
     @common.require_bgr_fdsn
-    def test_restitution(self):
+    def test_operators(self):
         # 1994 Bolivia earthquake
         tmin = util.str_to_time('1994-06-09 00:00:00')
         tmax = util.str_to_time('1994-06-09 03:00:00')
         database = squirrel.Database()
+        traces = []
         try:
             sq = squirrel.Squirrel(database=database)
             tempdir = os.path.join(self.tempdir, 'test_restitution')
@@ -968,7 +969,7 @@ class SquirrelTestCase(unittest.TestCase):
                 'bgr',
                 dict(
                     network='GR',
-                    station='BFO',
+                    station='BFO,MOX',
                     channel='LH?'),
                 cache_path=tempdir)
 
@@ -976,27 +977,56 @@ class SquirrelTestCase(unittest.TestCase):
             sq.update_waveform_promises(tmin=tmin, tmax=tmax)
             sq.update_responses()
 
-            sq.add_operator(squirrel.Restitution(quantity='displacement'))
-            sq.add_operator(squirrel.Restitution(quantity='velocity'))
-            sq.add_operator(squirrel.Restitution(quantity='acceleration'))
-            sq.update_operator_mappings()
+            op_rest = squirrel.Restitution(
+                quantity='displacement',
+                frequency_min=0.002,
+                frequency_max=10.0)
 
-            traces = []
-            for extra in ['Rd', 'Rv', 'Ra']:
-                traces.extend(
-                    sq.get_waveforms(
-                        tmin=tmin, tmax=tmax,
-                        codes=('GR', 'BFO', '', 'LHZ', extra),
-                        operator_params=squirrel.RestitutionParameters(
-                            frequency_min=0.002,
-                            frequency_max=10.0)))
+            op_enz = squirrel.ToENZ()
+            op_rest.add_input(sq)
+            op_enz.add_input(op_rest)
+
+            op_enz2 = squirrel.ToENZ()
+            op_enz2.add_input(sq)
+
+            print(op_rest.describe())
+            print(op_enz.describe())
+            print(op_enz2.describe())
+
+            for channel in op_rest.get_channels():
+                print(channel.summary)
+
+            for channel in op_enz.get_channels():
+                print(channel.summary)
 
             traces.extend(
-                sq.get_waveforms(
-                    tmin=tmin, tmax=tmax,
-                    codes=('GR', 'BFO', '', 'LHZ', '')))
+                op_rest.get_waveforms(
+                    tmin=tmin,
+                    tmax=tmax,
+                    codes=('GR', '*', '', 'LH?', '*')))
 
-            # trace.snuffle(traces)
+            traces.extend(
+                op_enz.get_waveforms(
+                    tmin=tmin, tmax=tmax,
+                    codes=('GR', '*', '', 'LH?', '*')))
+
+            op_trz = squirrel.ToTRZ(origin=pmodel.Location(lat=0., lon=0.))
+            op_trz.add_input(sq)
+            print(op_trz.describe())
+            for channel in op_trz.get_channels():
+                print(channel)
+
+            trs_trz = op_trz.get_waveforms(
+                tmin=tmin, tmax=tmax)
+
+            for tr in trs_trz:
+                print(tr.summary)
+
+            for coverage in op_enz.get_coverage('waveform'):
+                print(coverage)
+
+            for coverage in op_enz.get_coverage('waveform', codes='x.y.z.a'):
+                print(coverage)
 
         finally:
             shutil.rmtree(tempdir)
@@ -1253,15 +1283,15 @@ class SquirrelTestCase(unittest.TestCase):
         squirrel.init_environment(datadir)
 
         try:
-            for (grouping, mult) in [
+            for (group_by, mult) in [
                     (None, 1),
-                    (squirrel.NetworkGrouping(), 1),
-                    (squirrel.StationGrouping(), 10),
-                    (squirrel.ChannelGrouping(), 30),
-                    (squirrel.SensorGrouping(), 10)]:
+                    ('{i.network}....', 1),
+                    ('{i.network}.{i.station}...', 10),
+                    ('{i.network}.{i.station}.{i.location}.{i.channel}.', 30),
+                    ('{i.network}.{i.station}.{i.location}.{i.channel_no_component}.', 10)]:  # noqa
 
                 do_chopper(
-                    (0, datadir, nfiles, nsamples, tmin, (grouping, mult)))
+                    (0, datadir, nfiles, nsamples, tmin, (group_by, mult)))
 
         finally:
             shutil.rmtree(datadir)
@@ -1338,9 +1368,277 @@ class SquirrelTestCase(unittest.TestCase):
             assert tr.station == 'STB'
             assert tr.extra == extra
 
+    def test_operator_inputs(self):
+        tmin = util.str_to_time('2020-01-01 00:00:00')
+        traces = [
+            trace.Trace(
+                'N', sta, '', 'Z', tmin=tmin, deltat=1.0,
+                ydata=num.zeros(100))
+            for sta in ['A', 'B']]
+
+        sq = squirrel.Squirrel(database=squirrel.Database())
+        sq.add_volatile_waveforms(traces)
+
+        # Several inputs: raw Squirrel and another operator.
+        op_pre = squirrel.Operator()
+        op_pre.add_input(sq)
+
+        op = squirrel.Operator()
+        op.add_input(sq)
+        op.add_input(op_pre)
+
+        assert op.get_squirrel() is sq
+        counter = op.update_mappings()
+        assert op.update_mappings() == counter
+        assert len(op.get_codes()) == 2
+
+        # Grouping in chopper.
+        op_single = squirrel.Operator()
+        op_single.add_input(sq)
+        batches = list(op_single.chopper_waveforms(
+            tmin=tmin, tmax=tmin+100., group_by='{i.network}.{i.station}...'))
+
+        assert sorted(
+            tuple(tr.station for tr in batch.traces) for batch in batches) \
+            == [('A',), ('B',)]
+
+    def test_rotation_operators(self):
+        from pyrocko.io import stationxml
+        from pyrocko.squirrel.model import ProjectionError
+
+        tmin = util.str_to_time('2020-01-01 00:00:00')
+        nsamples = 100
+        deltat = 0.1
+        tmax = tmin + nsamples * deltat
+
+        station = pmodel.Station(
+            'N', 'STA', '', lat=10., lon=20., channels=[
+                pmodel.Channel('BHE', azimuth=90., dip=0.),
+                pmodel.Channel('BHN', azimuth=0., dip=0.),
+                pmodel.Channel('BHZ', azimuth=0., dip=-90.)])
+
+        fn = op.join(self.tempdir, 'stations.xml')
+        stationxml.FDSNStationXML.from_pyrocko_stations([station]) \
+            .dump_xml(filename=fn)
+
+        def make_p_wave(backazimuth, incidence):
+            # Particle motion along the ray, away from the source.
+            s = num.sin(num.linspace(0., 4.*num.pi, nsamples))
+            azi = (backazimuth + 180.) * (num.pi / 180.)
+            inc = incidence * (num.pi / 180.)
+            ampl = {
+                'E': num.sin(inc) * num.sin(azi),
+                'N': num.sin(inc) * num.cos(azi),
+                'Z': num.cos(inc)}
+
+            return s, [
+                trace.Trace(
+                    'N', 'STA', '', 'BH' + comp, tmin=tmin, deltat=deltat,
+                    ydata=ampl[comp] * s)
+                for comp in 'ENZ']
+
+        def check(op_lqt, s, backazimuth, incidence):
+            trs = {
+                tr.channel[-1]: tr
+                for tr in op_lqt.get_waveforms(tmin=tmin, tmax=tmax)}
+
+            assert sorted(trs.keys()) == ['L', 'Q', 'T']
+            num.testing.assert_allclose(trs['L'].ydata, s, atol=1e-9)
+            num.testing.assert_allclose(trs['Q'].ydata, 0., atol=1e-9)
+            num.testing.assert_allclose(trs['T'].ydata, 0., atol=1e-9)
+
+            channels = {
+                channel.codes.channel[-1]: channel
+                for channel in op_lqt.get_channels()}
+
+            def wrap(x):
+                return (x + 180.) % 360. - 180.
+
+            assert abs(wrap(
+                channels['L'].azimuth - (backazimuth + 180.))) < 1e-9
+            assert abs(channels['L'].dip - incidence) < 1e-9
+            assert abs(channels['Q'].dip - (90. - incidence)) < 1e-9
+            assert abs(wrap(
+                channels['T'].azimuth - (backazimuth + 270.))) < 1e-9
+
+        # Explicit backazimuth and incidence (plane wave).
+        database = squirrel.Database()
+        self.addCleanup(dbm.close_database, database)
+        sq = squirrel.Squirrel(database=database)
+        sq.add(fn)
+        s, traces = make_p_wave(30., 25.)
+        sq.add_volatile_waveforms(traces)
+
+        op_lqt = squirrel.ToLQT(backazimuth=30., incidence=25.)
+        op_lqt.add_input(sq)
+        check(op_lqt, s, 30., 25.)
+
+        # Automatic, from source location.
+        origin = pmodel.Location(lat=0., lon=0., depth=10000.)
+        op_lqt = squirrel.ToLQT(origin=origin)
+        sq_sensor, = sq.get_sensors()
+        backazimuth = op_lqt.get_backazimuth(sq_sensor)
+        incidence = op_lqt.get_incidence(sq_sensor)
+        assert abs(
+            backazimuth - origin.azibazi_to(sq_sensor)[1]) < 1e-9
+
+        database = squirrel.Database()
+        self.addCleanup(dbm.close_database, database)
+        sq = squirrel.Squirrel(database=database)
+        sq.add(fn)
+        s, traces = make_p_wave(backazimuth, incidence)
+        sq.add_volatile_waveforms(traces)
+
+        op_lqt.add_input(sq)
+        check(op_lqt, s, backazimuth, incidence)
+
+        # TRZ, with a radially polarized horizontal wave.
+        def check_trz(op_trz, s, backazimuth):
+            trs = {
+                tr.channel[-1]: tr
+                for tr in op_trz.get_waveforms(tmin=tmin, tmax=tmax)}
+
+            assert sorted(trs.keys()) == ['R', 'T', 'Z']
+            num.testing.assert_allclose(trs['R'].ydata, s, atol=1e-9)
+            num.testing.assert_allclose(trs['T'].ydata, 0., atol=1e-9)
+
+            channels = {
+                channel.codes.channel[-1]: channel
+                for channel in op_trz.get_channels()}
+
+            def wrap(x):
+                return (x + 180.) % 360. - 180.
+
+            assert abs(wrap(
+                channels['R'].azimuth - (backazimuth + 180.))) < 1e-9
+            assert abs(wrap(
+                channels['T'].azimuth - (backazimuth + 270.))) < 1e-9
+
+        for op_trz in [
+                squirrel.ToTRZ(backazimuth=30.),
+                squirrel.ToTRZ(origin=origin)]:
+
+            backazimuth = op_trz.get_backazimuth(sq_sensor)
+            database = squirrel.Database()
+            self.addCleanup(dbm.close_database, database)
+            sq = squirrel.Squirrel(database=database)
+            sq.add(fn)
+            s, traces = make_p_wave(backazimuth, 90.)
+            sq.add_volatile_waveforms(traces)
+            op_trz.add_input(sq)
+            check_trz(op_trz, s, backazimuth)
+
+        # Sensor methods: backazimuth and azimuth (direction of propagation)
+        # are equivalent, but only one of them may be given.
+        m1 = sq_sensor.projection_to_trz(None, backazimuth=30.)[0]
+        m2 = sq_sensor.projection_to_trz(None, azimuth=210.)[0]
+        num.testing.assert_allclose(m1, m2, atol=1e-12)
+        with self.assertRaises(ProjectionError):
+            sq_sensor.projection_to_trz(None, azimuth=210., backazimuth=30.)
+
+        with self.assertRaises(ProjectionError):
+            sq_sensor.projection_to_trz(None)
+
+    def test_operator_default_processing(self):
+        from pyrocko.carpet import Carpet
+        from pyrocko.model.codes import CodesNSLCE
+        from pyrocko.squirrel.operators.base import CodesMapping
+
+        tmin = util.str_to_time('2020-01-01 00:00:00')
+        traces = [
+            trace.Trace(
+                'N', sta, '', 'Z', tmin=tmin, deltat=1.0,
+                ydata=num.arange(100, dtype=float))
+            for sta in ['A', 'B']]
+
+        sq = squirrel.Squirrel(database=squirrel.Database())
+        sq.add_volatile_waveforms(traces)
+
+        # Operator relying on the default process_waveforms() and
+        # process_carpets(), only renaming codes.
+        op = squirrel.Operator(
+            codes_projection=squirrel.CodesProjection(
+                template='{i.network}.{i.station}.{i.location}.{i.channel}'
+                         '.{i.extra}X'))
+        op.add_input(sq)
+
+        trs = op.get_waveforms(tmin=tmin, tmax=tmin+100.)
+        assert sorted(tr.codes for tr in trs) == [
+            CodesNSLCE('N', sta, '', 'Z', 'X') for sta in 'AB']
+
+        for tr in trs:
+            num.testing.assert_equal(tr.ydata, num.arange(100))
+
+        assert all(
+            tr.extra == ''
+            for tr in sq.get_waveforms(tmin=tmin, tmax=tmin+100.))
+
+        mapping = CodesMapping()
+        mapping.in_codes = (CodesNSLCE('N', 'A', '', 'Z', ''),)
+        mapping.out_codes = (CodesNSLCE('N', 'A', '', 'Z', 'X'),)
+
+        carpet_in = Carpet(
+            data=num.ones((3, 10)),
+            codes=mapping.in_codes[0],
+            tmin=tmin,
+            deltat=1.0)
+
+        carpets = op.process_carpets(
+            [mapping], list(mapping.in_codes),
+            {mapping.in_codes[0]: [carpet_in]})
+
+        assert len(carpets) == 1
+        assert carpets[0].codes == mapping.out_codes[0]
+        assert carpet_in.codes == mapping.in_codes[0]
+        assert carpets[0].data is carpet_in.data
+
+    def test_chopper_carpet(self):
+
+        database = squirrel.Database()
+        sq = squirrel.Squirrel(database=database)
+        sq.add(common.test_data_file('grf-nuke-2017.mseed'))
+        sq.add(common.test_data_file('grf-nuke-2017.stationxml'))
+
+        op = sq.default_preparator(
+            frequency_min=0.1,
+            frequency_max=5.)
+
+        tmin = util.str_to_time_fillup('2017-09-03')
+        tmax = util.str_to_time_fillup('2017-09-03 02')
+
+        storage = squirrel.get_storage_scheme('rug-store-10')
+        datadir = tempfile.mkdtemp(dir=self.tempdir)
+        storage.set_base_path(datadir)
+
+        for batch in op.chopper_waveforms(
+                tmin=tmin,
+                tmax=tmax,
+                tinc=3600., snap_window=True):
+
+            carpet = batch.as_carpet()
+            carpet.codes = squirrel.merge_codes(
+                carpet.component_codes, 'replace_deep')
+            storage.save(carpet)
+
+        sq2 = squirrel.Squirrel(database=database)
+        sq2.add(datadir)
+        sq2.get_codes() == [squirrel.CodesNSLCE('GR.GR??..BH?.RvTenz')]
+
+        for batch in op.chopper_waveforms(
+                tmin=tmin,
+                tmax=tmax,
+                tinc=3600., snap_window=True):
+
+            carpet = batch.as_carpet()
+            carpet.codes = squirrel.merge_codes(
+                carpet.component_codes, 'replace_deep')
+
+            with self.assertRaises(io.FileSaveError):
+                storage.save(carpet)
+
 
 def do_chopper(params):
-    ijob, datadir, nfiles, nsamples, tmin, (grouping, mult) = params
+    ijob, datadir, nfiles, nsamples, tmin, (group_by, mult) = params
 
     sq = squirrel.Squirrel(datadir, persistent='bla')
     database = sq.get_database()
@@ -1374,7 +1672,7 @@ def do_chopper(params):
                 tinc=tinc,
                 degap=False,
                 codes=codes,
-                grouping=grouping):
+                group_by=group_by):
 
             for tr in batch.traces:
                 s += num.sum(tr.ydata)

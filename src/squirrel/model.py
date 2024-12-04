@@ -35,7 +35,7 @@ from pyrocko.model.codes import CodesError, Codes, CodesNSLCE, CodesNSL, \
     CodesX, CodesMatcher, match_codes, match_codes_any, classify_patterns, \
     merge_codes # noqa
 
-from .error import ConversionError
+from .error import ConversionError, SensorAggregationError
 
 
 d2r = num.pi / 180.
@@ -444,6 +444,25 @@ def tscale_to_kscale(tscale):
     return int(num.searchsorted(tscale_edges, tscale))
 
 
+def get_selection_args(
+        kind_id, obj=None, tmin=None, tmax=None, time=None, codes=None):
+
+    if codes is not None:
+        codes = codes_patterns_for_kind(kind_id, codes)
+
+    if time is not None:
+        tmin = time
+        tmax = time
+
+    if obj is not None:
+        tmin = tmin if tmin is not None else obj.tmin
+        tmax = tmax if tmax is not None else obj.tmax
+        codes = codes if codes is not None else codes_patterns_for_kind(
+            kind_id, obj.codes)
+
+    return tmin, tmax, codes
+
+
 @squirrel_content
 class Station(Location):
     '''
@@ -690,6 +709,27 @@ class ProjectionError(Exception):
     pass
 
 
+g_default_earthmodel = None
+
+
+def get_default_earthmodel():
+    '''
+    Get the default earth model for ray computations.
+
+    The model is :py:func:`pyrocko.cake.load_model`'s default, loaded once
+    and cached.
+
+    :rtype:
+        :py:class:`pyrocko.cake.LayeredModel`
+    '''
+    from pyrocko import cake
+    global g_default_earthmodel
+    if g_default_earthmodel is None:
+        g_default_earthmodel = cake.load_model()
+
+    return g_default_earthmodel
+
+
 class Sensor(ChannelBase):
     '''
     Representation of a channel group.
@@ -736,6 +776,20 @@ class Sensor(ChannelBase):
             cls(channels=channels,
                 **dict(zip(ChannelBase.T.propnames, args)))
             for args, channels in groups.items()]
+
+    @classmethod
+    def from_channels_single(cls, channels):
+        args = channels[0]._get_sensor_args()
+        for channel in channels[1:]:
+            if args != channel._get_sensor_args():
+                raise SensorAggregationError(
+                    'Cannot create sensor from incompatible channels:'
+                    '\n  %s' % (
+                        '\n  '.join(channel.summary for channel in channels)))
+
+        return cls(
+            channels=channels,
+            **dict(zip(ChannelBase.T.propnames, args)))
 
     def channel_vectors(self):
         '''
@@ -900,6 +954,172 @@ class Sensor(ChannelBase):
             [math.sin(azimuth*d2r), math.cos(azimuth*d2r), 0.],
             [0., 0., 1.]], dtype=float), 'TRZ')
 
+    def incidence_angle(
+            self,
+            source=None,
+            earthmodel=None,
+            phases=None,
+            distance=None,
+            source_depth=None):
+
+        '''
+        Get the incidence angle of a ray from a source at the sensor.
+
+        :param source:
+            Source location, used for the distance and source depth if these
+            are not given directly.
+        :type source:
+            :py:class:`~pyrocko.model.location.Location`
+
+        :param earthmodel:
+            Earth model. Default: see :py:func:`get_default_earthmodel`.
+        :type earthmodel:
+            :py:class:`pyrocko.cake.LayeredModel`
+
+        :param phases:
+            Candidate phases, the first arrival is used. Default: ``p`` and
+            ``P``.
+        :type phases:
+            :py:class:`list` of :py:class:`pyrocko.cake.PhaseDef`
+
+        :param distance:
+            Source-sensor distance [deg].
+        :type distance:
+            float
+
+        :param source_depth:
+            Source depth [m].
+        :type source_depth:
+            float
+
+        :returns:
+            Incidence angle [deg], as given by
+            :py:meth:`pyrocko.cake.Ray.incidence_angle`.
+        :rtype:
+            float
+
+        :raises:
+            :py:exc:`ProjectionError` if the geometry is incomplete or no ray
+            connects source and sensor.
+        '''
+
+        from pyrocko import cake
+        if earthmodel is None:
+            earthmodel = get_default_earthmodel()
+
+        if not phases:
+            phases = [cake.PhaseDef(x) for x in ['p', 'P']]
+
+        if distance is None:
+            if source is None:
+                raise ProjectionError(
+                    'Cannot determine incidence angle: '
+                    'Neither `source` nor `distance` given.')
+
+            distance = source.distance_to(self) * cake.m2d
+
+        if source_depth is None:
+            if source is None:
+                raise ProjectionError(
+                    'Cannot determine incidence angle: '
+                    'Neither `source` nor `source_depth` given.')
+
+            source_depth = source.depth
+
+        rays = earthmodel.arrivals(
+            [distance],
+            phases,
+            zstart=source_depth,
+            zstop=self.depth)
+
+        if len(rays) == 0:
+            raise ProjectionError(
+                'Cannot determine incidence angle: No rays connecting '
+                'source and sensor could be determined.')
+
+        return rays[0].incidence_angle()
+
+    def projection_to_lqt(
+            self,
+            source=None,
+            earthmodel=None,
+            phases=None,
+            distance=None,
+            source_depth=None,
+            backazimuth=None,
+            incidence=None):
+
+        '''
+        Get projection to Longitudinal-Transverse-SH (ray-based)
+        coordinates, after Plesinger et al. (1986).
+
+        :param source:
+            Source location to compute backazimuth and incidence angle
+            from, or ``None`` if these are given directly.
+        :type source:
+            :py:class:`~pyrocko.model.location.Location`
+
+        :param earthmodel:
+            Earth model for the incidence angle computation, see
+            :py:meth:`incidence_angle`.
+
+        :param phases:
+            Candidate phases for the incidence angle computation, see
+            :py:meth:`incidence_angle`.
+
+        :param distance:
+            Source-sensor distance [deg], see :py:meth:`incidence_angle`.
+
+        :param source_depth:
+            Source depth [m], see :py:meth:`incidence_angle`.
+
+        :param backazimuth:
+            Backazimuth [deg], i.e. direction from the sensor towards the
+            source, overriding the automatic computation from ``source``.
+        :type backazimuth:
+            float
+
+        :param incidence:
+            Incidence angle [deg], measured from vertical, overriding the
+            automatic computation.
+        :type incidence:
+            float
+
+        :returns:
+            A tuple ``(matrix, in_channels, out_channels)`` as expected by
+            :py:func:`pyrocko.trace.project`.
+        :rtype:
+            :py:class:`tuple`
+        '''
+
+        if backazimuth is None:
+            if source is None:
+                raise ProjectionError(
+                    'Cannot determine backazimuth: Neither `source` nor '
+                    '`backazimuth` given.')
+
+            backazimuth = source.azibazi_to(self)[1]
+
+        if incidence is None:
+            incidence = self.incidence_angle(
+                source=source,
+                earthmodel=earthmodel,
+                phases=phases,
+                distance=distance,
+                source_depth=source_depth)
+
+        # reference is Plesinger et al., 1986
+        iprime = incidence
+        ca = math.cos(backazimuth*d2r)
+        sa = math.sin(backazimuth*d2r)
+        ci = math.cos(iprime*d2r)
+        si = math.sin(iprime*d2r)
+
+        return self.projection_to(num.array([
+            [-si*sa, -si*ca, ci],  # noqa
+            [ ci*sa,  ci*ca, si],  # noqa
+            [   -ca,     sa, 0.]], dtype=float), 'LQT')  # noqa
+
     def project_to_enz(self, traces):
         '''
         Rotate traces to East-North-Up coordinates.
@@ -956,6 +1176,47 @@ class Sensor(ChannelBase):
 
         matrix, in_channels, out_channels = self.projection_to_trz(
             source, azimuth=azimuth, backazimuth=backazimuth)
+
+        return trace.project(traces, matrix, in_channels, out_channels)
+
+    def project_to_lqt(
+            self,
+            source,
+            traces,
+            earthmodel=None,
+            phases=None,
+            distance=None,
+            source_depth=None,
+            backazimuth=None,
+            incidence=None):
+
+        '''
+        Rotate traces to Longitudinal-Transverse-SH (ray-based)
+        coordinates, see :py:meth:`projection_to_lqt`.
+
+        :param traces:
+            Traces to be rotated, matching this sensor's member channels.
+        :type traces:
+            :py:class:`list` of :py:class:`~pyrocko.trace.Trace` objects
+
+        Other parameters as for :py:meth:`projection_to_lqt`.
+
+        :returns:
+            Rotated traces.
+        :rtype:
+            :py:class:`list` of :py:class:`~pyrocko.trace.Trace` objects
+        '''
+
+        from pyrocko import trace
+
+        matrix, in_channels, out_channels = self.projection_to_lqt(
+            source=source,
+            earthmodel=earthmodel,
+            phases=phases,
+            distance=distance,
+            source_depth=source_depth,
+            backazimuth=backazimuth,
+            incidence=incidence)
 
         return trace.project(traces, matrix, in_channels, out_channels)
 
@@ -2727,4 +2988,5 @@ __all__ = [
     'join_coverages',
     'make_rich_coverage',
     'WaveformPromise',
+    'QuantityType',
 ]

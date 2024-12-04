@@ -356,6 +356,36 @@ class CarpetTestCase(unittest.TestCase):
         with self.assertRaises(ValueError):
             cp.itime(100.)
 
+    def test_energy_codes(self):
+        cp = self._make_masked_carpet()
+        for name in ['get_energy', 'get_rms', 'get_log_rms', 'get_log10_rms']:
+            result = getattr(cp, name)()
+            self.assertEqual(
+                result.component_codes, [CodesNSLCE('N.S..BH.P')])
+
+    def test_log_rms(self):
+        codes = [CodesNSLCE('N', 'S', '', 'BH' + c) for c in 'ZNE']
+        for n in [1, 2, 7]:
+            cp = carpet.Carpet(
+                data=num.ones((3, n)), deltat=1., component_codes=codes)
+            num.testing.assert_allclose(
+                cp.get_log_rms().data, 0.5 * num.log(3.))
+            num.testing.assert_allclose(
+                cp.get_log10_rms().data, 0.5 * num.log10(3.))
+
+        # masked samples are left out of the smoothing, and set to zero
+        data = num.ones((3, 10))
+        data[:, 4:6] = 1e6
+        mask = num.zeros((3, 10), dtype=bool)
+        mask[:, 4:6] = True
+        cp = carpet.Carpet(
+            data=data, mask=mask, deltat=1., component_codes=codes)
+        result = cp.get_log_rms()
+        num.testing.assert_equal(result.mask, mask[:1])
+        num.testing.assert_allclose(
+            result.data[0, ~mask[0]], 0.5 * num.log(3.))
+        num.testing.assert_allclose(result.data[0, mask[0]], 0.)
+
     def test_smooth_whiten_normalized(self):
         nsamples = 1000
         rstate = num.random.RandomState(1)

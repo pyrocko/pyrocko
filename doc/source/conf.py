@@ -50,6 +50,11 @@ autosummary_mock_imports = compatibility_modules + [
 nitpick_ignore = [
     ('py:class', 'callable'),
     ('py:class', 'iterable'),
+    # type variables and aliases in the type hints of squirrel operators
+    ('py:class', 'pyrocko.squirrel.operators.base.TimeFloat'),
+    ('py:class', 'pyrocko.squirrel.operators.base.HasCodes'),
+    ('py:class', 'pyrocko.squirrel.operators.base.HasTimeAndCodes'),
+    ('py:class', 'tList'),
 ]
 
 intersphinx_mapping = {
