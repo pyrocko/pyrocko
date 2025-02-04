@@ -33,7 +33,8 @@ from os import SEEK_SET
 from pyrocko.file import (File, numtype2type, NoDataAvailable,
                           size_record_header, FileError)
 from pyrocko.util import ensuredirs
-from pyrocko.carpet import Carpet, check_overlaps
+from pyrocko.carpet import (
+    Carpet, CarpetOverlapError, check_overlaps, deoverlap, join)
 from pyrocko.squirrel.model import CodesNSLCE
 from .io_common import FileLoadError, FileSaveError
 
@@ -392,7 +393,98 @@ def save(
         max_open_files=10,
         overwrite=True,
         append=False,
-        check_append=False):
+        check_append=False,
+        check_append_merge=False,
+        check_append_hook=None):
+
+    '''
+    Save carpets to rug files.
+
+    The carpets are distributed to files by filling the placeholders in
+    ``filename_template`` (see :py:meth:`~pyrocko.carpet.Carpet.fill_template`)
+    and the files are written in turn. Missing directories are created.
+
+    If a file exists, it is overwritten or appended to, depending on
+    ``overwrite``, ``append`` and the result of ``check_append_hook``:
+
+    ========== ======== ===================== ============================
+    overwrite  append   check_append_hook     file
+    ========== ======== ===================== ============================
+    False      False                          error
+    False      True     ``None`` or ``True``  append
+    False      True     ``False``             error
+    True       False                          truncate
+    True       True     ``None`` or ``True``  append
+    True       True     ``False``             truncate
+    ========== ======== ===================== ============================
+
+    The error is a :py:exc:`~pyrocko.io.io_common.FileSaveError`.
+
+    :param carpets:
+        Carpets to save.
+    :type carpets:
+        iterable of :py:class:`~pyrocko.carpet.Carpet`
+
+    :param filename_template:
+        Template for the file names.
+    :type filename_template:
+        str
+
+    :param additional:
+        Values for additional placeholders in ``filename_template``.
+    :type additional:
+        dict
+
+    :param max_open_files:
+        Unused, for compatibility with the other save functions.
+    :type max_open_files:
+        int
+
+    :param overwrite:
+        Whether existing files may be overwritten, see above.
+    :type overwrite:
+        bool
+
+    :param append:
+        Whether to append to existing files, see above.
+    :type append:
+        bool
+
+    :param check_append:
+        When appending, check that the new carpets do not overlap with the
+        carpets already in the file (same codes and overlapping time spans).
+    :type check_append:
+        bool
+
+    :param check_append_merge:
+        With ``check_append``, merge overlapping carpets with the ones in the
+        file instead of raising an error. The new carpets take precedence
+        where they overlap, and the file is rewritten with the merged result.
+    :type check_append_merge:
+        bool
+
+    :param check_append_hook:
+        Function called with the path of an existing file, deciding whether
+        it may be appended to (``True``) or not (``False``), see above.
+    :type check_append_hook:
+        callable
+
+    :returns:
+        Paths of the files written.
+    :rtype:
+        :py:class:`list` of :py:class:`str`
+
+    :raises:
+        :py:exc:`~pyrocko.io.io_common.FileSaveError` if a file exists and
+        may not be overwritten or appended to, or if ``check_append`` finds
+        overlaps and ``check_append_merge`` is not set.
+    '''
+
+    # check_append_hook only makes a decision about whether appending
+    # is permitted, so it is meaningless without append.
+    if not append:
+        check_append = False
+        check_append_hook = None
 
     paths = set()
     by_path = defaultdict(list)
@@ -402,25 +494,77 @@ def save(
 
     for path in sorted(by_path.keys()):
         carpets_thisfile = by_path[path]
+        force_overwrite = False
 
         if path not in paths:
             if os.path.exists(path):
-                if not (overwrite or append):
-                    raise FileSaveError('file exists: %s' % path)
+                # Same overwrite/append/check_append_hook(fn) logic as
+                # pyrocko.io.mseed.save(): a hook may veto appending to
+                # a given file; if it does, fall back to truncating it
+                # (if permitted) or fail outright.
+                if not overwrite:
+                    if not append or (
+                            append and check_append_hook
+                            and not check_append_hook(path)):
 
-                if check_append:
+                        raise FileSaveError('file exists: %s' % path)
+
+                else:
+                    if not append or (
+                            append and check_append_hook
+                            and not check_append_hook(path)):
+
+                        os.unlink(path)
+
+                if check_append and os.path.exists(path):
                     carpets_infile = list(
                         cp for (_, cp) in iload(path, load_data=False))
-                    check_overlaps(
-                        carpets_thisfile,
-                        carpets_infile,
-                        message='Carpets to be stored would overlap with '
-                                'carpet already stored in file.\n  File: %s'
-                                % path)
+                    try:
+                        check_overlaps(
+                            carpets_thisfile,
+                            carpets_infile,
+                            message='Carpets to be stored would overlap '
+                                    'with carpet already stored in file.'
+                                    '\n  File: %s' % path)
+
+                    except CarpetOverlapError as e:
+                        if not check_append_merge:
+                            # Wrapped in FileSaveError, like every other
+                            # save failure in this module (and like
+                            # pyrocko.io.mseed.save() does for
+                            # overlapping traces), so callers can catch
+                            # one exception type regardless of format.
+                            raise FileSaveError(str(e)) from e
+
+                        # Carpets already in the file need their data
+                        # loaded this time, to actually merge them with
+                        # the new ones rather than just checking codes
+                        # and time spans.
+                        carpets_infile = list(
+                            cp for (_, cp)
+                            in iload(path, load_data=True))
+
+                        # New carpets are listed first so they take
+                        # precedence over already-stored data where
+                        # they overlap.
+                        carpets_thisfile = join(deoverlap(
+                            list(carpets_thisfile) + carpets_infile,
+                            precedence='first'))
+
+                        # The merged result replaces the file's
+                        # contents entirely, so this has to be a
+                        # truncating write, not an append, even though
+                        # the caller asked to append.
+                        force_overwrite = True
 
             ensuredirs(path)
 
-        with open(path, ['wb', 'ab'][append or path in paths]) as f:
+        if force_overwrite:
+            mode = 'wb'
+        else:
+            mode = ['wb', 'ab'][append or path in paths]
+
+        with open(path, mode) as f:
             paths.add(path)
             tf = CarpetFileIO(f)
             tf.save(carpets_thisfile)
