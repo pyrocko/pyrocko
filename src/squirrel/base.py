@@ -21,7 +21,8 @@ import sqlite3
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
-from pyrocko.guts import Object, Int, List, Tuple, String, Timestamp, Dict
+from pyrocko.guts import Object, Int, List, Tuple, String, Timestamp, Dict, \
+    clone
 from pyrocko import util, trace
 from pyrocko import progress
 from pyrocko.plot import nice_time_tick_inc_approx_secs
@@ -66,6 +67,22 @@ def nonef(f, xs):
         return f(xs_)
     else:
         return None
+
+
+def none_min(a, b):
+    if a is None:
+        return b
+    if b is None:
+        return a
+    return min(a, b)
+
+
+def none_max(a, b):
+    if a is None:
+        return b
+    if b is None:
+        return a
+    return max(a, b)
 
 
 def make_task(*args):
@@ -253,6 +270,29 @@ class Batch(object):
             component_codes=component_codes,
             tmin=tmin,
             deltat=deltat)
+
+
+order_mapping = {
+    'tmin': [
+        '%(db)s.%(nuts)s.tmin_seconds',
+        '%(db)s.%(nuts)s.tmin_offset',
+    ],
+    'tmax': [
+        '%(db)s.%(nuts)s.tmax_seconds',
+        '%(db)s.%(nuts)s.tmax_offset',
+    ],
+    '-tmin': [
+        '-%(db)s.%(nuts)s.tmin_seconds',
+        '-%(db)s.%(nuts)s.tmin_offset',
+    ],
+    '-tmax': [
+        '-%(db)s.%(nuts)s.tmax_seconds',
+        '-%(db)s.%(nuts)s.tmax_offset',
+    ],
+    'codes': [
+        'kind_codes.codes',
+    ],
+}
 
 
 class Squirrel(Selection):
@@ -1132,8 +1172,8 @@ class Squirrel(Selection):
     def iter_nuts(
             self, kind=None, tmin=None, tmax=None, codes=None,
             codes_exclude=None, kind_codes_ids=None, sample_rate_min=None,
-            sample_rate_max=None, naiv=False, path=None, limit=None,
-            tscale_min=None):
+            sample_rate_max=None, naiv=False, path=None, order_by=None,
+            limit=None, tscale_min=None):
 
         '''
         Iterate over content entities matching given constraints.
@@ -1317,8 +1357,12 @@ class Squirrel(Selection):
         if cond:
             sql += ''' WHERE ''' + ' AND '.join(cond)
 
+        if order_by is not None:
+            sql += ' ORDER BY ' + ', '.join(order_mapping[order_by])
+
         if limit is not None:
-            sql += ''' LIMIT %i''' % limit
+            sql += ''' LIMIT ?'''
+            args.append(limit)
 
         sql = self._sql(sql)
         if tmin is None and tmax is None:
@@ -2372,7 +2416,14 @@ class Squirrel(Selection):
 
     @filldocs
     def get_events(
-            self, obj=None, tmin=None, tmax=None, time=None, codes=None):
+            self,
+            obj=None,
+            tmin=None,
+            tmax=None,
+            time=None,
+            codes=None,
+            nlatest=None,
+            filter=None):
 
         '''
         Get events matching given constraints.
@@ -2385,11 +2436,240 @@ class Squirrel(Selection):
         See :py:meth:`iter_nuts` for details on time span matching.
         '''
 
-        args = self._get_selection_args(EVENT, obj, tmin, tmax, time, codes)
-        nuts = sorted(
-            self.iter_nuts('event', *args), key=lambda nut: nut.dkey)
+        import pyrocko.squirrel.elk as elk
 
-        return [self.get_content(nut) for nut in nuts]
+        tmin, tmax, codes, filter = self._get_event_selection_args(
+            obj, tmin, tmax, time, codes, filter)
+
+        events = self._get_plain_events(tmin, tmax, codes, filter, nlatest)
+
+        for prefix in self._iter_elk_prefixes(tmin, tmax, codes):
+            events.extend(
+                elk.get_events(
+                    self._conn,
+                    prefix=prefix,
+                    nlatest=nlatest,
+                    filter=filter))
+
+        events.sort(key=lambda ev: -ev.time)
+
+        if nlatest is not None:
+            events = events[:nlatest]
+
+        return events
+
+    @filldocs
+    def get_event_groups(
+            self,
+            obj=None,
+            tmin=None,
+            tmax=None,
+            time=None,
+            codes=None,
+            filter=None,
+            limit=None,
+            after=None):
+
+        '''
+        Get groups of events matching given constraints, page by page.
+
+        %(query_args)s
+
+        Events from event databases are grouped as determined by the database
+        (events of different catalogs describing the same earthquake). All
+        other events form groups of their own. Groups are ordered by
+        descending group key ``(time, group_id)``. Only the events of each
+        group which match the given constraints are included.
+
+        :param filter:
+            Event filter.
+        :type filter:
+            :py:class:`~pyrocko.model.event.EventFilter`
+
+        :param limit:
+            Maximum number of groups to return.
+        :type limit:
+            int
+
+        :param after:
+            Group key of the last group of the previous page. Only groups with
+            smaller key are returned.
+        :type after:
+            tuple ``(time, group_id)``
+
+        :returns:
+            List of ``(group_key, events)`` tuples.
+        '''
+
+        import pyrocko.squirrel.elk as elk
+
+        tmin, tmax, codes, filter = self._get_event_selection_args(
+            obj, tmin, tmax, time, codes, filter)
+
+        if after is not None:
+            after = (float(after[0]), str(after[1]))
+
+        groups = []
+        for ev in self._get_plain_events(tmin, tmax, codes, filter, None):
+            key = (ev.time, ev.name or '')
+            if after is None or key < after:
+                groups.append((key, [ev]))
+
+        for prefix in self._iter_elk_prefixes(tmin, tmax, codes):
+            groups.extend(
+                elk.get_event_groups(
+                    self._conn,
+                    prefix=prefix,
+                    filter=filter,
+                    limit=limit,
+                    after=after))
+
+        groups.sort(key=lambda group: group[0], reverse=True)
+
+        if limit is not None:
+            groups = groups[:limit]
+
+        return groups
+
+    @filldocs
+    def get_largest_events(
+            self,
+            n,
+            obj=None,
+            tmin=None,
+            tmax=None,
+            time=None,
+            codes=None,
+            filter=None,
+            lat_min=None,
+            lat_max=None,
+            lon_min=None,
+            lon_max=None):
+
+        '''
+        Get the largest events in a given region and time span.
+
+        :param n:
+            Maximum number of events to return.
+        :type n:
+            int
+
+        %(query_args)s
+
+        :param filter:
+            Event filter.
+        :type filter:
+            :py:class:`~pyrocko.model.event.EventFilter`
+
+        :param lat_min:
+            Southern limit of the region [deg].
+        :type lat_min:
+            float
+
+        :param lat_max:
+            Northern limit of the region [deg].
+        :type lat_max:
+            float
+
+        :param lon_min:
+            Western limit of the region [deg].
+        :type lon_min:
+            float
+
+        :param lon_max:
+            Eastern limit of the region [deg]. If ``lon_min > lon_max``, the
+            region crosses the date line. Cartesian offsets of the events
+            (``north_shift``, ``east_shift``) are not taken into account.
+        :type lon_max:
+            float
+
+        :returns:
+            List of :py:class:`~pyrocko.model.event.Event` objects, ordered
+            by descending magnitude. Events without magnitude come last.
+            Group membership is not taken into account (see
+            ``extras['group_id']`` of events from event databases).
+        '''
+
+        import pyrocko.squirrel.elk as elk
+
+        tmin, tmax, codes, filter = self._get_event_selection_args(
+            obj, tmin, tmax, time, codes, filter)
+
+        lon_ranges = elk.split_lon_range(lon_min, lon_max)
+
+        def in_region(ev):
+            return (
+                (lat_min is None or lat_min <= ev.lat)
+                and (lat_max is None or ev.lat <= lat_max)
+                and any(
+                    lon_range_min is None
+                    or lon_range_min <= ev.lon <= lon_range_max
+                    for (lon_range_min, lon_range_max) in lon_ranges))
+
+        events = [
+            ev for ev in self._get_plain_events(
+                tmin, tmax, codes, filter, None)
+            if in_region(ev)]
+
+        for prefix in self._iter_elk_prefixes(tmin, tmax, codes):
+            events.extend(
+                elk.get_largest_events(
+                    self._conn,
+                    prefix=prefix,
+                    n=n,
+                    filter=filter,
+                    lat_min=lat_min,
+                    lat_max=lat_max,
+                    lon_min=lon_min,
+                    lon_max=lon_max))
+
+        events.sort(key=lambda ev: (
+            ev.magnitude is None,
+            -(ev.magnitude or 0.0),
+            -ev.time))
+
+        return events[:n]
+
+    def _get_event_selection_args(self, obj, tmin, tmax, time, codes, filter):
+        tmin, tmax, codes = self._get_selection_args(
+            EVENT, obj, tmin, tmax, time, codes)
+
+        if filter is None:
+            from pyrocko.model.event import EventFilter
+            filter = EventFilter()
+
+        filter = clone(filter)
+        filter.time_min = none_max(tmin, filter.time_min)
+        filter.time_max = none_min(tmax, filter.time_max)
+
+        return filter.time_min, filter.time_max, codes, filter
+
+    def _get_plain_events(self, tmin, tmax, codes, filter, nlatest):
+        # The limit can only be applied in the nut query if no event
+        # attributes have to be checked afterwards.
+        time_only = all(
+            getattr(filter, k) is None for k in (
+                'magnitude_min', 'magnitude_max', 'depth_min', 'depth_max'))
+
+        nuts = sorted(
+            self.iter_nuts(
+                'event', tmin, tmax, codes,
+                order_by='-tmin',
+                limit=nlatest if time_only else None),
+            key=lambda nut: nut.dkey)
+
+        events = [self.get_content(nut) for nut in nuts]
+
+        condition = filter.get_condition()
+        return [ev for ev in events if condition(ev)]
+
+    def _iter_elk_prefixes(self, tmin, tmax, codes):
+        nuts = sorted(
+            self.iter_nuts('elk', tmin, tmax, codes),
+            key=lambda nut: nut.dkey)
+
+        for nut in nuts:
+            yield self._database.get_attachment_prefix(nut.file_path)
 
     def _housekeep_recent_orders(self):
         now = time.time()
