@@ -1592,6 +1592,51 @@ class SquirrelTestCase(unittest.TestCase):
         assert carpet_in.codes == mapping.in_codes[0]
         assert carpets[0].data is carpet_in.data
 
+    def test_multi_spectrogram(self):
+
+        nsamples = 128*2
+        deltat = 1.0
+        tmin = util.str_to_time('1970-01-01 00:00:00')
+        traces = [
+            trace.Trace(
+                'N', 'STA', '', 'Z',
+                tmin=tmin,
+                deltat=deltat,
+                ydata=num.random.normal(size=nsamples))]
+
+        # traces[0].ydata[nsamples//2-1 + 4] = 100.
+        traces[0].ydata[nsamples//2 + 8] = 100.
+
+        database = squirrel.Database()
+        sq = squirrel.Squirrel(database=database)
+        handle = sq.add_volatile_waveforms(traces)
+
+        musop = squirrel.MultiSpectrogramOperator(
+            quantity='counts',
+            windowing=squirrel.Pow2Windowing(
+                nblock=2**4,
+                nlevels=2,
+                weighting_exponent=4
+            ),
+        )
+
+        musop.add_input(sq)
+
+        nwindows = 1
+        interpolation = 'cos'
+        tinc = nsamples * deltat
+        for iwindow in range(nwindows):
+            group = musop.get_spectrogram_groups(
+                codes=('N', 'STA', '', 'Z'),
+                tmin=tmin+iwindow*tinc,
+                tmax=tmin+(iwindow+1)*tinc)[0]
+
+            # group.plot_construction(interpolation=interpolation)
+            carpet = group.get_multi_spectrogram(interpolation=interpolation)
+            print(carpet.summary)
+
+        sq.remove(handle)
+
     def test_chopper_carpet(self):
 
         database = squirrel.Database()
