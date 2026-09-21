@@ -6,7 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## Unreleased
 
-*empty*
+### Added
+- Gato, the generalized array toolkit (experimental): `pyrocko.gato`, with
+  the command line tool `gato` and a graphical user interface, for sensor
+  array setups, search grids, delay tables and beamforming.
 
 ## v2026.11.05
 
