@@ -200,56 +200,57 @@ class ESP32Acquisition(
 
 def setup_acquisition_sources(args):
 
-    sources = []
-    iarg = 0
-    while iarg < len(args):
-        arg = args[iarg]
+    try:
+        sources = []
+        iarg = 0
+        while iarg < len(args):
+            arg = args[iarg]
 
-        msl = re.match(r'seedlink://([a-zA-Z0-9.-]+)(:(\d+))?(/(.*))?', arg)
-        mca = re.match(r'cam://([^:]+)', arg)
-        mus = re.match(r'hb628://([^:?]+)(\?([^?]+))?', arg)
-        msc = re.match(r'school://([^:?]+)(\?([^?]+))?', arg)
-        med = re.match(r'edl://([^:]+)', arg)
-        mcu = re.match(r'cube://([^:]+)', arg)
-        mpa = re.match(r'pulse://', arg)
-        mesp = re.match(r'esp32://(.+)', arg)
+            msl = re.match(
+                r'seedlink://([a-zA-Z0-9.-]+)(:(\d+))?(/(.*))?', arg)
+            mca = re.match(r'cam://([^:]+)', arg)
+            mus = re.match(r'hb628://([^:?]+)(\?([^?]+))?', arg)
+            msc = re.match(r'school://([^:?]+)(\?([^?]+))?', arg)
+            med = re.match(r'edl://([^:]+)', arg)
+            mcu = re.match(r'cube://([^:]+)', arg)
+            mpa = re.match(r'pulse://', arg)
+            mesp = re.match(r'esp32://(.+)', arg)
 
-        if msl:
-            host = msl.group(1)
-            port = msl.group(3)
-            if not port:
-                port = '18000'
+            if msl:
+                host = msl.group(1)
+                port = msl.group(3)
+                if not port:
+                    port = '18000'
 
-            sl = SlinkAcquisition(host=host, port=port)
-            if msl.group(5):
-                stream_patterns = msl.group(5).split(',')
+                sl = SlinkAcquisition(host=host, port=port)
+                if msl.group(5):
+                    stream_patterns = msl.group(5).split(',')
 
-                if '_' not in msl.group(5):
-                    try:
-                        streams = sl.query_streams()
-                    except slink.SlowSlinkError as e:
-                        logger.fatal(str(e))
-                        sys.exit(1)
+                    if '_' not in msl.group(5):
+                        try:
+                            streams = sl.query_streams()
+                        except slink.SlowSlinkError as e:
+                            logger.fatal(str(e))
+                            sys.exit(1)
 
-                    streams = list(set(
-                        util.match_nslcs(stream_patterns, streams)))
+                        streams = list(set(
+                            util.match_nslcs(stream_patterns, streams)))
 
-                    for stream in streams:
-                        sl.add_stream(*stream)
-                else:
-                    for stream in stream_patterns:
-                        sl.add_raw_stream_selector(stream)
+                        for stream in streams:
+                            sl.add_stream(*stream)
+                    else:
+                        for stream in stream_patterns:
+                            sl.add_raw_stream_selector(stream)
 
-            sources.append(sl)
+                sources.append(sl)
 
-        elif mca:
-            port = mca.group(1)
-            cam = CamAcquisition(port=port, deltat=0.0314504)
-            sources.append(cam)
+            elif mca:
+                port = mca.group(1)
+                cam = CamAcquisition(port=port, deltat=0.0314504)
+                sources.append(cam)
 
-        elif mus:
-            port = mus.group(1)
-            try:
+            elif mus:
+                port = mus.group(1)
                 d = {}
                 if mus.group(3):
                     d = dict(parse_qsl(mus.group(3)))
@@ -264,73 +265,98 @@ def setup_acquisition_sources(args):
                     lookback=50)
 
                 sources.append(hb628)
-            except Exception:
-                sys.exit('invalid acquisition source: %s' % arg)
 
-        elif msc:
-            port = msc.group(1)
+            elif msc:
+                port = msc.group(1)
 
-            d = {}
-            if msc.group(3):
-                d = dict(parse_qsl(msc.group(3)))
+                d = {}
+                if msc.group(3):
+                    d = dict(parse_qsl(msc.group(3)))
 
-            d_rate = {
-                '20': ('a', 20.032),
-                '40': ('b', 39.860),
-                '80': ('c', 79.719)}
+                d_rate = {
+                    'lego1_20': ('a', 20.032),
+                    'lego1_40': ('b', 39.860),
+                    'lego1_80': ('c', 79.719),
+                    'lego2_25': ('a', 25.),
+                    'lego2_50': ('b', 50.),
+                    'lego2_100': ('c', 100.)}
 
-            s_rate = d.get('rate', '80')
-            station = d.get('station', 'TEST')
+                s_rate = d.get('rate')
+                station = d.get('station', 'TEST')
 
-            if s_rate not in d_rate:
-                raise Exception(
-                    'Unsupported rate: %s (expected "20", "40" or "80")'
-                    % s_rate)
+                if s_rate is None:
+                    raise Exception(
+                        'No sampling rate specified. Use e.g. '
+                        '`school:///dev/ttyACM0?rate=lego1_20` for a LPC1343F '
+                        'ADC device or `school:///dev/ttyACM0?rate=lego2_20` '
+                        'for a RP2040 ADC device.')
 
-            s_gain = d.get('gain', '4')
+                if s_rate not in d_rate:
+                    raise Exception(
+                        'Unsupported rate: %s (available: %s)' % (
+                            s_rate,
+                            ', '.join(d_rate.keys())))
 
-            if s_gain not in ('1', '2', '4'):
-                raise Exception(
-                    'Unsupported gain: %s (expected "1", "2" or "4")'
-                    % s_gain)
+                d_gain = {
+                    'lego1_1': ('1', 1.0),
+                    'lego1_2': ('2', 2.0),
+                    'lego1_4': ('4', 4.0),
+                    'lego2_1': ('1', 1.0),
+                    'lego2_2': ('2', 2.0),
+                    'lego2_4': ('4', 4.0),
+                    'lego2_8': ('8', 8.0),
+                    'lego2_16': ('6', 16.0)}
 
-            start_string = s_gain + d_rate[s_rate][0]
-            deltat = 1.0 / d_rate[s_rate][1]
+                s_gain = d.get(
+                    'gain',
+                    'lego1_4' if s_rate.startswith('lego1') else 'lego2_4')
 
-            logger.info(
-                'School seismometer: trying to use device %s with gain=%s and '
-                'rate=%g.' % (port, s_gain, 1.0/deltat))
+                if s_gain not in d_gain:
+                    raise Exception(
+                        'Unsupported gain: %s (expected %s)' % (
+                            s_gain,
+                            ', '.join(d_gain.keys())))
 
-            sco = SchoolSeismometerAcquisition(
-                port=port,
-                deltat=deltat,
-                start_string=start_string,
-                min_detection_size=50,
-                disallow_uneven_sampling_rates=False,
-                station=station)
+                start_string = d_gain[s_gain][0] + d_rate[s_rate][0]
+                deltat = 1.0 / d_rate[s_rate][1]
 
-            sources.append(sco)
+                logger.info(
+                    'School seismometer: trying to use device %s with gain=%s '
+                    'and rate=%g.' % (port, s_gain, 1.0/deltat))
 
-        elif med:
-            port = med.group(1)
-            edl = EDLAcquisition(port=port)
-            sources.append(edl)
-        elif mcu:
-            device = mcu.group(1)
-            cube = CubeAcquisition(device=device)
-            sources.append(cube)
-        elif mpa:
-            pa = PulseAcquisition()
-            sources.append(pa)
-        elif mesp:
-            device = mesp.group(1)
-            esp32 = ESP32Acquisition(device=device)
-            sources.append(esp32)
+                sco = SchoolSeismometerAcquisition(
+                    port=port,
+                    deltat=deltat,
+                    start_string=start_string,
+                    min_detection_size=50,
+                    disallow_uneven_sampling_rates=False,
+                    station=station)
 
-        if msl or mca or mus or msc or med or mcu or mpa or mesp:
-            args.pop(iarg)
-        else:
-            iarg += 1
+                sources.append(sco)
+
+            elif med:
+                port = med.group(1)
+                edl = EDLAcquisition(port=port)
+                sources.append(edl)
+            elif mcu:
+                device = mcu.group(1)
+                cube = CubeAcquisition(device=device)
+                sources.append(cube)
+            elif mpa:
+                pa = PulseAcquisition()
+                sources.append(pa)
+            elif mesp:
+                device = mesp.group(1)
+                esp32 = ESP32Acquisition(device=device)
+                sources.append(esp32)
+
+            if msl or mca or mus or msc or med or mcu or mpa or mesp:
+                args.pop(iarg)
+            else:
+                iarg += 1
+
+    except Exception as e:
+        sys.exit('Invalid acquisition source: %s\n\n  %s' % (arg, str(e)))
 
     return sources
 

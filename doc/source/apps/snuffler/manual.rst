@@ -26,33 +26,64 @@ Input ``waveforms`` can be any combination of the following data sources:
 
 * waveform files of supported formats
 * directories, which are recursively searched for waveform files
-* pseudo URLs, which are used to open real-time data streams from different sources
+* pseudo URLs, which are used to open real-time data streams from different
+  sources
 
-The following pseudo URLs are supported:
+To read real-time streams, the following pseudo URLs are supported:
 
 .. describe:: seedlink://<host>[:<port>]/<pattern>
 
-    Acquire data through SeedLink from given ``<host>``.  The specified ``<pattern>`` is matched against strings of the form ``<network>.<station>.<location>.<channel>``,   where the placeholders stand for the corresponding IDs of each SeedLink data stream. To use this feature, ``slinktool`` must be installed.
+    Acquire data through SeedLink from given ``<host>``. The specified
+    ``<pattern>`` is matched against strings of the form
+    ``<network>.<station>.<location>.<channel>``, where the placeholders stand
+    for the corresponding IDs of each SeedLink data stream. To use this
+    feature, ``slinktool`` must be installed.
 
-.. describe:: school://<device>
+.. describe:: school://<device>?rate=<rate>[&gain=<gain>][&station=<station>]
 
-    Acquire data through serial line from "school seismometer".
+    Acquire data through serial line from "school seismometer" or Lego
+    Mindsets seismometer. Older variants have a chip labeled LPC1343F
+    (`datasheet <https://www.mindsetsonline.co.uk/Downloads/SEP_064.pdf>`__),
+    newer have a RP2040 (`datasheet
+    <https://mindsetsonline.co.uk/Downloads/SeismicStreamTechnical_V1.pdf>`__).
+
+    ======== ======================== ==============================
+    Variant  ``rate``                 ``gain``
+    ======== ======================== ==============================
+    LPC1343F ``lego1_20`` (20.032 Hz) ``lego1_1``, ``lego1_2``,
+             ``lego1_40`` (39.860 Hz) ``lego1_4``
+             ``lego1_80`` (79.719 Hz)
+    RP2040   ``lego2_25`` (25 Hz)     ``lego2_1``, ``lego2_2``,
+             ``lego2_50`` (50 Hz)     ``lego2_4``, ``lego2_8``,
+             ``lego2_100`` (100 Hz)   ``lego2_16``
+    ======== ======================== ==============================
+
+    The rate must be given, the gain defaults to 4. The station code defaults
+    to ``TEST``. The code does not check which variant is attached, using an
+    invalid setting leads to undefined behaviour. For example to select
+    39.860 Hz and a gain of 2 with the older variant appearing on device
+    ``/dev/ttyACM0``, use
+    ``snuffler 'school:///dev/ttyACM0?rate=lego1_40&gain=lego1_2'``.
 
 .. describe:: hb628://<device>[?rate=<rate>[&channels=<channels>]]
 
-   Acquire data from eight-channel USB-HB628 module. Example: to read channels
-   0, 3 and 5 from serial device ``/dev/ttyS0`` at default rate (50Hz), use
-   ``snuffler 'hb628:///dev/ttyS0?channels=035'``. By default all channels are
-   shown.
+    Acquire data from eight-channel USB-HB628 module. Example: to read channels
+    0, 3 and 5 from serial device ``/dev/ttyS0`` at default rate (50Hz), use
+    ``snuffler 'hb628:///dev/ttyS0?channels=035'``. By default all channels are
+    shown.
 
 .. describe:: cam://<device>
 
-    Acquire data from Hamburg Univerisity Wiechert camera module.
+    Acquire data from Hamburg University Wiechert camera module.
 
 .. describe:: cube://<device>
 
     Acquire data from DiGOS DATA-CUBE recorder connected via serial interface.
-    Example: ``snuffler cube:///dev/ttyUSB0``
+    Example: ``snuffler 'cube:///dev/ttyUSB0'``
+
+.. describe:: pulse://
+
+    Acquire data from the system's default microphone using PulseAudio.
 
 
 Options
@@ -66,7 +97,8 @@ Options
 
 .. option:: --format=FORMAT
 
-    assume files are of given ``FORMAT`` [default: ``from_extension``]
+    assume input files are of given ``FORMAT`` [default: ``detect``]. Run
+    ``snuffler --help`` to see the available choices.
 
 .. option:: --pattern=REGEX
 
@@ -89,7 +121,8 @@ Options
 
 .. option:: --stationxml=STATIONSXML
 
-    read station information from XML file STATIONSXML
+    read station information from XML file ``STATIONSXML``, this option can
+    be given more than once
 
 .. option:: --event=EVENT, --events=EVENT
 
@@ -105,15 +138,21 @@ Options
 
 .. option:: --cache=DIR
 
-    use directory DIR to cache trace metadata (default: ``pyrocko_0.3_cache_<username>`` in the system's default temporary directory)
+    use directory ``DIR`` to cache trace metadata [default: ``cache_dir`` from
+    Pyrocko's configuration, ``~/.pyrocko/cache``]
 
 .. option:: --force-cache
 
     use the cache even when trace attribute spoofing is active (may have silly consequences)
 
-.. option:: --store-path=TARGET
+.. option:: --store-path=PATH_TEMPLATE
 
-    store data received through streams to TARGET. If TARGET is a directory, filnames are automatically choosen. If    more control over the filenames is needed, TARGET can be a filename template containing placeholders like ``%(KEY)s``, where KEY is any of ``network``, ``station``, ``location``, ``channel``, ``tmin`` (time of first sample), ``tmax`` (time of last sample).
+    store data received through streams to ``PATH_TEMPLATE``. If
+    ``PATH_TEMPLATE`` is a directory, filenames are automatically chosen. If
+    more control over the filenames is needed, ``PATH_TEMPLATE`` can be a
+    filename template containing placeholders like ``%(KEY)s``, where ``KEY``
+    is any of ``network``, ``station``, ``location``, ``channel``, ``tmin``
+    (time of first sample), ``tmax`` (time of last sample).
 
 .. option:: --store-interval=N
 
@@ -123,15 +162,22 @@ Options
 
     initially use ``N`` waveform tracks in viewer [default: ``24``]
 
+.. option:: --disable-marker-sorting
+
+    disable sorting in marker table for improved performance with 100000+
+    markers
+
+.. option:: --hptime=on|off|config
+
+    set high precision time mode [default: ``config``]
+
 .. option:: --opengl
 
     use OpenGL for drawing
 
-.. option:: --qt5
-    use Qt5 for the GUI
+.. option:: --no-opengl
 
-.. option:: --qt4
-    use Qt4 for the GUI
+    do not use OpenGL for drawing
 
 .. option:: --debug
 

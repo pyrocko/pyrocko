@@ -174,7 +174,63 @@ def snuffler_from_commandline(args=None):
     if args is None:
         args = sys.argv[1:]
 
-    usage = '''usage: %prog [options] waveforms ...'''
+    usage = '''
+Usage: %prog [options] waveforms ...
+
+Input waveforms can be any combination of the following data sources:
+
+* waveform files of supported formats
+* directories, which are recursively searched for waveform files
+* pseudo URLs, which are used to open real-time data streams from different
+  sources
+
+To read real-time streams, the following pseudo URLs are supported:
+
+    seedlink://<host>[:<port>]/<pattern>
+
+Acquire data through SeedLink from given <host>. The specified <pattern> is
+matched against strings of the form <network>.<station>.<location>.<channel>,
+where the placeholders stand for the corresponding IDs of each SeedLink data
+stream. To use this feature, slinktool must be installed.
+
+    school://<device>?rate=<rate>[&gain=<gain>][&station=<station>]
+
+Acquire data through serial line from "school seismometer" or Lego Mindsets
+seismometer. Older variants have a chip labeled LPC1343F
+(https://www.mindsetsonline.co.uk/Downloads/SEP_064.pdf), newer have a RP2040
+(https://mindsetsonline.co.uk/Downloads/SeismicStreamTechnical_V1.pdf). The
+LPC1343F variant supports sampling rates of 20.032, 39.860, and 79.719 Hz,
+selected with rate=lego1_20, lego1_40, or lego1_80, and gains of 1, 2, and 4,
+selected with gain=lego1_1, lego1_2, or lego1_4. The RP2040 variant supports
+sampling rates of 25, 50, and 100 Hz, selected with rate=lego2_25, lego2_50,
+or lego2_100, and gains of 1, 2, 4, 8, and 16, selected with gain=lego2_1,
+lego2_2, lego2_4, lego2_8, or lego2_16. The rate must be given, the gain
+defaults to 4. The station code defaults to TEST. The code does not check
+which variant is attached, using an invalid setting leads to undefined
+behaviour. For example to select 39.860 Hz and a gain of 2 with the older
+variant appearing on device /dev/ttyACM0, use
+'school:///dev/ttyACM0?rate=lego1_40&gain=lego1_2'.
+
+    hb628://<device>[?rate=<rate>[&channels=<channels>]]
+
+Acquire data from eight-channel USB-HB628 module. Example: to read channels 0,
+3 and 5 from serial device /dev/ttyS0 at default rate (50Hz), use snuffler
+'hb628:///dev/ttyS0?channels=035'. By default all channels are shown.
+
+    cam://<device>
+
+Acquire data from Hamburg University Wiechert camera module.
+
+    cube://<device>
+
+Acquire data from DiGOS DATA-CUBE recorder connected via serial interface.
+Example: snuffler 'cube:///dev/ttyUSB0'
+
+    pulse://
+
+Acquire data from the system's default microphone using PulseAudio.
+'''.strip()
+
     parser = OptionParser(usage=usage)
 
     parser.add_option(
@@ -197,7 +253,8 @@ def snuffler_from_commandline(args=None):
         action='append',
         default=[],
         metavar='STATIONS',
-        help='read station information from file STATIONS')
+        help='read station information from file STATIONS, this option can '
+             'be given more than once')
 
     parser.add_option(
         '--stationxml',
@@ -205,7 +262,8 @@ def snuffler_from_commandline(args=None):
         action='append',
         default=[],
         metavar='STATIONSXML',
-        help='read station information from XML file STATIONSXML')
+        help='read station information from XML file STATIONSXML, this '
+             'option can be given more than once')
 
     parser.add_option(
         '--event', '--events',
@@ -213,7 +271,8 @@ def snuffler_from_commandline(args=None):
         action='append',
         default=[],
         metavar='EVENT',
-        help='read event information from file EVENT')
+        help='read event information from file EVENT, this option can be '
+             'given more than once')
 
     parser.add_option(
         '--markers',
@@ -221,7 +280,8 @@ def snuffler_from_commandline(args=None):
         action='append',
         default=[],
         metavar='MARKERS',
-        help='read marker information file MARKERS')
+        help='read marker information from file MARKERS, this option can be '
+             'given more than once')
 
     parser.add_option(
         '--follow',
