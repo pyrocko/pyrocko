@@ -27,6 +27,12 @@ if [ "$ACTION" == "upload" ] ; then
     fi
 fi
 
+# Recent conda-build depends on msys2-patch, which conflicts with the old
+# m2-patch package.
+if conda list -n base --json m2-patch | grep -q '"name": "m2-patch"' ; then
+    conda remove -n base -q -y m2-patch
+fi
+
 conda install -q -y conda-build anaconda-client numpy
 
 if [ "$ACTION" == "upload" ] ; then
