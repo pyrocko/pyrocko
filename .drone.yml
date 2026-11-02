@@ -41,7 +41,7 @@ steps:
   image: pyrocko-util
   pull: never
   commands:
-  - maintenance/drone-rsync.sh doc/build/html/ ${DRONE_COMMIT}/docs/
+  - maintenance/drone-rsync.sh doc/build/html/ ${DRONE_BUILD_NUMBER}/docs/
   environment:
     RSYNC_HOST:
       from_secret: rsync-host
@@ -60,7 +60,7 @@ steps:
     - deploy-docs
 
   commands:
-  - maintenance/drone-rsync.sh doc/build/html/ ${DRONE_COMMIT}/docs/
+  - maintenance/drone-rsync.sh doc/build/html/ ${DRONE_BUILD_NUMBER}/docs/
   environment:
     RSYNC_HOST:
       from_secret: www-host
@@ -181,7 +181,7 @@ steps:
   image: pyrocko-util
   pull: never
   commands:
-  - maintenance/drone-rsync.sh coverage.*  ${DRONE_COMMIT}/coverage/data/
+  - maintenance/drone-rsync.sh coverage.*  ${DRONE_BUILD_NUMBER}/coverage/data/
   environment:
     RSYNC_HOST:
       from_secret: rsync-host
@@ -324,7 +324,7 @@ steps:
   image: pyrocko-util
   pull: never
   commands:
-  - maintenance/drone-rsync.sh coverage.*  ${DRONE_COMMIT}/coverage/data/
+  - maintenance/drone-rsync.sh coverage.*  ${DRONE_BUILD_NUMBER}/coverage/data/
   environment:
     RSYNC_HOST:
       from_secret: rsync-host
@@ -475,7 +475,7 @@ steps:
   image: pyrocko-util
   pull: never
   commands:
-  - maintenance/drone-rsync.sh coverage.*  ${DRONE_COMMIT}/coverage/data/
+  - maintenance/drone-rsync.sh coverage.*  ${DRONE_BUILD_NUMBER}/coverage/data/
   environment:
     RSYNC_HOST:
       from_secret: rsync-host
@@ -621,7 +621,7 @@ steps:
   image: pyrocko-util
   pull: never
   commands:
-  - maintenance/drone-rsync.sh coverage.*  ${DRONE_COMMIT}/coverage/data/
+  - maintenance/drone-rsync.sh coverage.*  ${DRONE_BUILD_NUMBER}/coverage/data/
   environment:
     RSYNC_HOST:
       from_secret: rsync-host
@@ -704,7 +704,7 @@ steps:
   pull: never
   commands:
   - pip3 install --no-deps .
-  - wget -r -nH --cut-dirs=2 --no-parent --reject="index.html*" https://data.pyrocko.org/builds/${DRONE_COMMIT}/coverage/data/
+  - wget -r -nH --cut-dirs=2 --no-parent --reject="index.html*" https://data.pyrocko.org/builds/${DRONE_BUILD_NUMBER}/coverage/data/
   - python3 -m coverage combine coverage/data/coverage.*
   - python3 -m coverage html
 
@@ -712,7 +712,7 @@ steps:
   image: pyrocko-util
   pull: never
   commands:
-  - maintenance/drone-rsync.sh htmlcov/ ${DRONE_COMMIT}/coverage/
+  - maintenance/drone-rsync.sh htmlcov/ ${DRONE_BUILD_NUMBER}/coverage/
   environment:
     RSYNC_HOST:
       from_secret: rsync-host
@@ -881,7 +881,7 @@ steps:
   image: pyrocko-util
   pull: never
   commands:
-  - maintenance/drone-rsync.sh dist/ ${DRONE_COMMIT}/dist/
+  - maintenance/drone-rsync.sh dist/ ${DRONE_BUILD_NUMBER}/dist/
   environment:
     RSYNC_HOST:
       from_secret: rsync-host
@@ -973,7 +973,7 @@ steps:
   image: pyrocko-util
   pull: never
   commands:
-  - maintenance/drone-rsync.sh dist/ ${DRONE_COMMIT}/wheels/
+  - maintenance/drone-rsync.sh dist/ ${DRONE_BUILD_NUMBER}/wheels/
   environment:
     RSYNC_HOST:
       from_secret: rsync-host
@@ -1393,7 +1393,7 @@ steps:
   image: pyrocko-util
   pull: never
   commands:
-  - maintenance/drone-rsync.sh deb-packages-debian-12 ${DRONE_COMMIT}/deb/debian-12
+  - maintenance/drone-rsync.sh deb-packages-debian-12 ${DRONE_BUILD_NUMBER}/deb/debian-12
   environment:
     RSYNC_HOST:
       from_secret: rsync-host
@@ -1429,7 +1429,7 @@ steps:
   image: pyrocko-util
   pull: never
   commands:
-  - maintenance/drone-rsync.sh deb-packages-debian-13 ${DRONE_COMMIT}/deb/debian-13
+  - maintenance/drone-rsync.sh deb-packages-debian-13 ${DRONE_BUILD_NUMBER}/deb/debian-13
   environment:
     RSYNC_HOST:
       from_secret: rsync-host
@@ -1465,7 +1465,7 @@ steps:
   image: pyrocko-util
   pull: never
   commands:
-  - maintenance/drone-rsync.sh deb-packages-ubuntu-22.04 ${DRONE_COMMIT}/deb/ubuntu-22.04
+  - maintenance/drone-rsync.sh deb-packages-ubuntu-22.04 ${DRONE_BUILD_NUMBER}/deb/ubuntu-22.04
   environment:
     RSYNC_HOST:
       from_secret: rsync-host
@@ -1501,7 +1501,7 @@ steps:
   image: pyrocko-util
   pull: never
   commands:
-  - maintenance/drone-rsync.sh deb-packages-ubuntu-24.04 ${DRONE_COMMIT}/deb/ubuntu-24.04
+  - maintenance/drone-rsync.sh deb-packages-ubuntu-24.04 ${DRONE_BUILD_NUMBER}/deb/ubuntu-24.04
   environment:
     RSYNC_HOST:
       from_secret: rsync-host
@@ -1537,7 +1537,7 @@ steps:
   image: pyrocko-util
   pull: never
   commands:
-  - maintenance/drone-rsync.sh deb-packages-ubuntu-26.04 ${DRONE_COMMIT}/deb/ubuntu-26.04
+  - maintenance/drone-rsync.sh deb-packages-ubuntu-26.04 ${DRONE_BUILD_NUMBER}/deb/ubuntu-26.04
   environment:
     RSYNC_HOST:
       from_secret: rsync-host
@@ -1572,7 +1572,7 @@ steps:
 #   - maintenance/osx-app/build_x86_64.sh
 #- name: stage
 #  commands:
-#  - maintenance/drone-rsync.sh dist/ ${DRONE_COMMIT}/apps/
+#  - maintenance/drone-rsync.sh dist/ ${DRONE_BUILD_NUMBER}/apps/
 #  environment:
 #    RSYNC_HOST:
 #      from_secret: rsync-host

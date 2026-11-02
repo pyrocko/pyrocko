@@ -56,7 +56,7 @@ def to_message():
             ('deb', 'https://data.pyrocko.org/builds/%s/deb/'),
             ('apps', 'https://data.pyrocko.org/builds/%s/apps/')]:
 
-        link = link % env['commit']
+        link = link % env['build_number']
         r = requests.get(link)
         if r.status_code == 200:
             artifacts[name] = link

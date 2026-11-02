@@ -13,6 +13,6 @@ echo "$WWW_KEY" > $keypath
 umask 0022
 
 ssh -o StrictHostKeyChecking=no -i $keypath "${WWW_USER}@${WWW_HOST}" \
-    "${DRONE_COMMIT}" "pyrocko"
+    "${DRONE_BUILD_NUMBER}" "pyrocko"
 
 rm $keypath
