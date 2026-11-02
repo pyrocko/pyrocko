@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 - Packages for Ubuntu 26.04.
+- More FDSN data centers can be selected by name: BGS, EarthScope, EPOS-France,
+  the EIDA federator, GeoNet near real-time, GEOSHAKE, IGN, OSDC and RSBR.
+  Most data centers are now accessed via https.
 - Quick installation for trying out Pyrocko, with the new `pvc` installer:
   `source <(curl -fsSL https://pyrocko.org/pvc_init) && pvc install`.
 - Squirrel:
