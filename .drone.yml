@@ -901,10 +901,8 @@ steps:
   commands:
   - bash maintenance/pip/upload_wheels.sh testing
   environment:
-    PYPI_USERNAME:
-      from_secret: pypitest-username
-    PYPI_PASSWORD:
-      from_secret: pypitest-password
+    PYPI_TOKEN:
+      from_secret: pypitest-token
 
 - name: upload
   image: pyrocko-nest-debian-13
@@ -916,10 +914,8 @@ steps:
   commands:
   - bash maintenance/pip/upload_wheels.sh live
   environment:
-    PYPI_USERNAME:
-      from_secret: pypi-username
-    PYPI_PASSWORD:
-      from_secret: pypi-password
+    PYPI_TOKEN:
+      from_secret: pypi-token
 
 ---
 
@@ -997,10 +993,8 @@ steps:
   commands:
   - bash maintenance/pip/upload_wheels.sh testing
   environment:
-    PYPI_USERNAME:
-      from_secret: pypitest-username
-    PYPI_PASSWORD:
-      from_secret: pypitest-password
+    PYPI_TOKEN:
+      from_secret: pypitest-token
 
 - name: upload
   image: pyrocko-nest-debian-13
@@ -1012,10 +1006,8 @@ steps:
   commands:
   - bash maintenance/pip/upload_wheels.sh live
   environment:
-    PYPI_USERNAME:
-      from_secret: pypi-username
-    PYPI_PASSWORD:
-      from_secret: pypi-password
+    PYPI_TOKEN:
+      from_secret: pypi-token
 
 ---
 
@@ -1069,10 +1061,8 @@ steps:
   - pip install twine
   - bash maintenance/pip/upload_wheels.sh testing
   environment:
-    PYPI_USERNAME:
-      from_secret: pypitest-username
-    PYPI_PASSWORD:
-      from_secret: pypitest-password
+    PYPI_TOKEN:
+      from_secret: pypitest-token
 
 - name: upload
   when:
@@ -1083,10 +1073,8 @@ steps:
   - pip install twine
   - bash maintenance/pip/upload_wheels.sh live
   environment:
-    PYPI_USERNAME:
-      from_secret: pypi-username
-    PYPI_PASSWORD:
-      from_secret: pypi-password
+    PYPI_TOKEN:
+      from_secret: pypi-token
 
 - name: cleanup
   commands:
@@ -1163,10 +1151,8 @@ steps:
   - bash maintenance/pip/upload_wheels.sh testing
   environment:
     TWINE: "/usr/local/bin/python3.13 -m twine"
-    PYPI_USERNAME:
-      from_secret: pypitest-username
-    PYPI_PASSWORD:
-      from_secret: pypitest-password
+    PYPI_TOKEN:
+      from_secret: pypitest-token
 
 - name: upload
   when:
@@ -1178,10 +1164,8 @@ steps:
   - bash maintenance/pip/upload_wheels.sh live
   environment:
     TWINE: "/usr/local/bin/python3.13 -m twine"
-    PYPI_USERNAME:
-      from_secret: pypi-username
-    PYPI_PASSWORD:
-      from_secret: pypi-password
+    PYPI_TOKEN:
+      from_secret: pypi-token
 
 ---
 
