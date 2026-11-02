@@ -45,33 +45,33 @@ logger = logging.getLogger('pyrocko.client.fdsn')
 g_url = '%(site)s/fdsnws/%(service)s/%(majorversion)i/%(method)s'
 
 g_site_abbr = {
-    'auspass': 'http://auspass.edu.au:8080',
-    'bgr': 'http://eida.bgr.de',
-    'emsc': 'http://www.seismicportal.eu',
-    'ethz': 'http://eida.ethz.ch',
+    'auspass': 'https://auspass.edu.au',
+    'bgr': 'https://eida.bgr.de',
+    'emsc': 'https://www.seismicportal.eu',
+    'ethz': 'https://eida.ethz.ch',
     'geofon': 'https://geofon.gfz.de',
-    'geonet': 'http://service.geonet.org.nz',
-    'icgc': 'http://ws.icgc.cat',
-    'iesdmc': 'http://batsws.earth.sinica.edu.tw:8080',
+    'geonet': 'https://service.geonet.org.nz',
+    'icgc': 'https://ws.icgc.cat',
+    'iesdmc': 'http://batsws.earth.sinica.edu.tw',
     'ingv': 'https://webservices.ingv.it',
-    'ipgp': 'http://eida.ipgp.fr',
-    'iris': 'http://service.iris.edu',
-    'isc': 'http://www.isc.ac.uk',
-    'kagsr': 'http://sdis.emsd.ru',
-    'knmi': 'http://rdsa.knmi.nl',
+    'ipgp': 'https://ws.ipgp.fr',
+    'iris': 'https://service.iris.edu',
+    'isc': 'https://www.isc.ac.uk',
+    'kagsr': 'https://sdis.emsd.ru',
+    'knmi': 'https://rdsa.knmi.nl',
     'koeri': 'http://eida-service.koeri.boun.edu.tr',
-    'lmu': 'http://erde.geophysik.uni-muenchen.de',
+    'lmu': 'https://erde.geophysik.uni-muenchen.de',
     'ncedc': 'https://service.ncedc.org',
-    'niep': 'http://eida-sc3.infp.ro',
+    'niep': 'https://eida-sc3.infp.ro',
     'noa': 'https://eida.gein.noa.gr',
-    'norsar': 'http://eida.geo.uib.no',
+    'norsar': 'https://eida.geo.uib.no',
     'nrcan': 'https://earthquakescanada.nrcan.gc.ca',
     'orfeus': 'https://www.orfeus-eu.org',
     'raspishake': 'https://data.raspberryshake.org',
-    'resif': 'http://ws.resif.fr',
-    'scedc': 'http://service.scedc.caltech.edu',
-    'usgs': 'http://earthquake.usgs.gov',
-    'usp': 'http://seisrequest.iag.usp.br',
+    'resif': 'https://ws.resif.fr',
+    'scedc': 'https://service.scedc.caltech.edu',
+    'usgs': 'https://earthquake.usgs.gov',
+    'usp': 'https://seisrequest.iag.usp.br',
     'up': 'https://fdsn.geo.uni-potsdam.de',
 }
 
@@ -1040,18 +1040,28 @@ if __name__ == '__main__':
     else:
         sites = sys.argv[1:]
 
+    protos = ['http', 'https']
+    timeout = 2.0
+
     for site in sites:
-        print('=== %s (%s) ===' % (site, g_site_abbr[site]))
+        site_url = g_site_abbr[site]
+        print('%-15s %-30s' % (
+            site,
+            site_url))
 
-        for service in ['station', 'dataselect', 'event']:
+        for proto in protos:
+            site_url_mod = proto + ':' + re.sub(r'^https?:', '', site_url) \
+                + '/fdsnws'
             try:
-                app = wadl(service, site=site, timeout=2.0)
-                print(indent(str(app)))
+                response = requests.get(site_url_mod, timeout=timeout)
+                result = response.status_code
 
-            except Timeout as e:
-                logger.error(str(e))
-                print('%s: timeout' % (service,))
+            except requests.exceptions.Timeout:
+                result = 'timeout'
 
-            except util.DownloadError as e:
-                logger.error(str(e))
-                print('%s: no wadl' % (service,))
+            except requests.exceptions.ConnectionError:
+                result = 'connection error'
+
+            print('  %-5s: %-10s' % (
+                proto,
+                result))
