@@ -962,6 +962,7 @@ class SquirrelTestCase(unittest.TestCase):
             shutil.rmtree(tempdir)
 
     @common.require_internet
+    @common.require_bgr_fdsn
     def test_restitution(self):
         # 1994 Bolivia earthquake
         tmin = util.str_to_time('1994-06-09 00:00:00')
@@ -1008,6 +1009,7 @@ class SquirrelTestCase(unittest.TestCase):
             shutil.rmtree(tempdir)
 
     @common.require_internet
+    @common.require_bgr_fdsn
     def test_promises(self):
         # 1994 Bolivia earthquake
         tmin = util.str_to_time('1994-06-09 00:00:00')

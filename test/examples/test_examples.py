@@ -40,6 +40,13 @@ if not common.have_internet():
         'squirrel_catalog_search.py',
         'gnss_unr_campaign.py'])
 
+if not common.have_bgr_fdsn:
+    skip_examples.extend([
+        'squirrel_rms1.py',
+        'squirrel_rms2.py',
+        'squirrel_rms3b.py',
+        'squirrel_rms4.py'])
+
 need_sys_argv_examples = {
     'squirrel_rms2.py':
         [['', '--dataset', ':fdsn-bgr-gr-bfo']],

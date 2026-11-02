@@ -131,6 +131,13 @@ def have_internet():
 
 require_internet = unittest.skipUnless(have_internet(), 'need internet access')
 
+# BGR's FDSN web service (eida.bgr.de) is unreliable at the moment. Tests
+# using it are skipped unless PYROCKO_TEST_BGR_FDSN=1 is set.
+have_bgr_fdsn = os.environ.get('PYROCKO_TEST_BGR_FDSN', '0') == '1'
+
+require_bgr_fdsn = unittest.skipUnless(
+    have_bgr_fdsn, 'BGR FDSN service temporarily disabled in tests')
+
 
 def skip_on(*exceptions):
 
