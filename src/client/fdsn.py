@@ -1041,6 +1041,7 @@ __doc__ %= doc_table_dict(g_site_abbr, 'Site name', 'URL', '    ')
 
 if __name__ == '__main__':
     import sys
+    from concurrent.futures import ThreadPoolExecutor
 
     util.setup_logging('pyrocko.client.fdsn', 'info')
 
@@ -1049,28 +1050,35 @@ if __name__ == '__main__':
     else:
         sites = sys.argv[1:]
 
-    protos = ['http', 'https']
-    timeout = 2.0
+    services = ['station', 'dataselect', 'event']
+    timeout = 15.0
 
-    for site in sites:
-        site_url = g_site_abbr[site]
-        print('%-15s %-30s' % (
-            site,
-            site_url))
+    def check(site, service):
+        url = '%s/fdsnws/%s/1/version' % (g_site_abbr[site], service)
+        try:
+            response = requests.get(url, timeout=timeout)
+            if response.status_code == 200:
+                return response.text.strip()[:10]
+            else:
+                return str(response.status_code)
 
-        for proto in protos:
-            site_url_mod = proto + ':' + re.sub(r'^https?:', '', site_url) \
-                + '/fdsnws'
-            try:
-                response = requests.get(site_url_mod, timeout=timeout)
-                result = response.status_code
+        except requests.exceptions.Timeout:
+            return 'timeout'
 
-            except requests.exceptions.Timeout:
-                result = 'timeout'
+        except requests.exceptions.ConnectionError:
+            return 'conn. error'
 
-            except requests.exceptions.ConnectionError:
-                result = 'connection error'
+    with ThreadPoolExecutor(max_workers=16) as executor:
+        results = {
+            (site, service): executor.submit(check, site, service)
+            for site in sites
+            for service in services}
 
-            print('  %-5s: %-10s' % (
-                proto,
-                result))
+        print('%-12s %-40s %-12s %-12s %-12s' % (
+            'site', 'url', *services))
+
+        for site in sites:
+            print('%-12s %-40s %-12s %-12s %-12s' % (
+                site, g_site_abbr[site], *(
+                    results[site, service].result()
+                    for service in services)))
