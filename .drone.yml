@@ -1624,10 +1624,15 @@ depends_on:
 - package-deb-ubuntu-24.04
 - package-deb-ubuntu-26.04
 
+# Also run when unrelated stages have failed. If a package build failed, its
+# packages are not staged and deploy_repo.sh aborts before uploading anything.
 trigger:
   branch:
   - release
   - deploy-deb
+  status:
+  - success
+  - failure
 
 steps:
 - name: deploy
