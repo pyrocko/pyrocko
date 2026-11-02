@@ -1651,6 +1651,8 @@ steps:
       from_secret: deb-repo-key
     DEB_REPO_KEY_ID:
       from_secret: deb-repo-key-id
+    DEB_REPO_KEY_PASSPHRASE:
+      from_secret: deb-repo-key-passphrase
 
 ---
 

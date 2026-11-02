@@ -16,7 +16,8 @@
 #
 # The packages are signed with the key given in $DEB_REPO_KEY_ID, which must be
 # available in the GnuPG keyring. If $DEB_REPO_KEY is set, it is imported first
-# (ASCII armored secret key, e.g. from a CI secret).
+# (ASCII armored secret key, e.g. from a CI secret). If the key is protected
+# with a passphrase, give it in $DEB_REPO_KEY_PASSPHRASE.
 
 set -e
 
@@ -69,10 +70,19 @@ apt-ftparchive \
 
 mv "dists/$codename/Release.new" "dists/$codename/Release"
 
+sign() {
+    if [ -n "$DEB_REPO_KEY_PASSPHRASE" ] ; then
+        gpg --batch --yes --local-user "$DEB_REPO_KEY_ID" \
+            --pinentry-mode loopback --passphrase-fd 3 "$@" \
+            3<<<"$DEB_REPO_KEY_PASSPHRASE"
+    else
+        gpg --batch --yes --local-user "$DEB_REPO_KEY_ID" "$@"
+    fi
+}
+
 rm -f "dists/$codename/InRelease" "dists/$codename/Release.gpg"
-gpg --batch --yes --local-user "$DEB_REPO_KEY_ID" --clearsign \
-    -o "dists/$codename/InRelease" "dists/$codename/Release"
-gpg --batch --yes --local-user "$DEB_REPO_KEY_ID" --armor --detach-sign \
-    -o "dists/$codename/Release.gpg" "dists/$codename/Release"
+sign --clearsign -o "dists/$codename/InRelease" "dists/$codename/Release"
+sign --armor --detach-sign -o "dists/$codename/Release.gpg" \
+    "dists/$codename/Release"
 
 gpg --batch --yes --export "$DEB_REPO_KEY_ID" > pyrocko-archive-keyring.gpg

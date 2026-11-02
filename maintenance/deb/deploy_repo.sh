@@ -10,7 +10,7 @@
 #
 # and the signing key, see update_repo.sh:
 #
-#     DEB_REPO_KEY, DEB_REPO_KEY_ID
+#     DEB_REPO_KEY, DEB_REPO_KEY_ID, DEB_REPO_KEY_PASSPHRASE (optional)
 
 set -e
 
