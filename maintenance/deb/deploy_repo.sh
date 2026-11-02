@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Add the deb packages built and staged for the current commit to the apt
+# Add the deb packages built and staged by the current build to the apt
 # repository at deb.pyrocko.org (CI only).
 #
 # The repository is synced from the server, updated with update_repo.sh and
@@ -25,7 +25,7 @@ declare -A codenames=(
 )
 
 here=$(dirname "$(readlink -f "$0")")
-staging="https://data.pyrocko.org/builds/${DRONE_COMMIT}/deb"
+staging="https://data.pyrocko.org/builds/${DRONE_BUILD_NUMBER}/deb"
 work="/tmp/deb-deploy-$$"
 keypath="$work/rsync-key"
 repo="$work/repo"
