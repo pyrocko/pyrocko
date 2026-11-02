@@ -2,18 +2,27 @@ Source: pyrocko
 Section: science
 Priority: optional
 Maintainer: Sebastian Heimann <sebastian.heimann@uni-potsdam.de>
-Build-Depends: debhelper-compat (= 13), dh-python, python3-all, python3-dev, python3-numpy, git, python3-setuptools, debmake, pybuild-plugin-pyproject
+Build-Depends: debhelper-compat (= 13), dh-python, python3-all, python3-dev, python3-numpy, python3-numpy-dev, git, python3-setuptools, debmake, pybuild-plugin-pyproject
 Standards-Version: 4.7.0
 Homepage: https://pyrocko.org/
 X-Python3-Version: >= 3.10
 
 Package: pyrocko
-Architecture: amd64
-Multi-Arch: same
-Depends: ${misc:Depends}, ${python3:Depends},
+Architecture: any
+Depends: ${misc:Depends}, ${shlibs:Depends}, ${python3:Depends},
     python3-numpy, python3-numpy-dev, python3-scipy,
     python3-matplotlib, python3-pyqt5, python3-pyqt5.qtopengl,
     python3-pyqt5.qtsvg, python3-yaml,
     python3-jinja2, python3-requests, python3-pyqt5.qtwebengine,
     python3-vtk9, python3-tornado
-Description: Software for Seismology
+Description: Versatile seismology toolkit for Python
+ Pyrocko is an open source toolbox and library for seismology. Its features
+ include waveform archive management and processing, a seismogram browser
+ and picker, Green's function calculation and management, synthetic
+ seismograms, seismic ray theory, and access to FDSN web services and online
+ catalogs.
+ .
+ This package contains the Pyrocko library and its applications, e.g.
+ Snuffler (seismogram browser), Squirrel (data management), Fomosto (Green's
+ function databases), Sparrow (3D visualization), Cake (ray tracing) and
+ Jackseis (waveform conversion).

@@ -1389,11 +1389,17 @@ steps:
   commands:
   - maintenance/deb/build.sh 1 debian-12
 
+- name: install-test
+  image: pyrocko-test-deb-debian-12
+  pull: never
+  commands:
+  - maintenance/deb/install_test.sh debian-12
+
 - name: stage
   image: pyrocko-util
   pull: never
   commands:
-  - maintenance/drone-rsync.sh deb-packages-debian-12 ${DRONE_BUILD_NUMBER}/deb/debian-12
+  - maintenance/drone-rsync.sh deb-packages-debian-12/ ${DRONE_BUILD_NUMBER}/deb/debian-12
   environment:
     RSYNC_HOST:
       from_secret: rsync-host
@@ -1425,11 +1431,17 @@ steps:
   commands:
   - maintenance/deb/build.sh 1 debian-13
 
+- name: install-test
+  image: pyrocko-test-deb-debian-13
+  pull: never
+  commands:
+  - maintenance/deb/install_test.sh debian-13
+
 - name: stage
   image: pyrocko-util
   pull: never
   commands:
-  - maintenance/drone-rsync.sh deb-packages-debian-13 ${DRONE_BUILD_NUMBER}/deb/debian-13
+  - maintenance/drone-rsync.sh deb-packages-debian-13/ ${DRONE_BUILD_NUMBER}/deb/debian-13
   environment:
     RSYNC_HOST:
       from_secret: rsync-host
@@ -1461,11 +1473,17 @@ steps:
   commands:
   - maintenance/deb/build.sh 1 ubuntu-22.04
 
+- name: install-test
+  image: pyrocko-test-deb-ubuntu-22.04
+  pull: never
+  commands:
+  - maintenance/deb/install_test.sh ubuntu-22.04
+
 - name: stage
   image: pyrocko-util
   pull: never
   commands:
-  - maintenance/drone-rsync.sh deb-packages-ubuntu-22.04 ${DRONE_BUILD_NUMBER}/deb/ubuntu-22.04
+  - maintenance/drone-rsync.sh deb-packages-ubuntu-22.04/ ${DRONE_BUILD_NUMBER}/deb/ubuntu-22.04
   environment:
     RSYNC_HOST:
       from_secret: rsync-host
@@ -1497,11 +1515,17 @@ steps:
   commands:
   - maintenance/deb/build.sh 1 ubuntu-24.04
 
+- name: install-test
+  image: pyrocko-test-deb-ubuntu-24.04
+  pull: never
+  commands:
+  - maintenance/deb/install_test.sh ubuntu-24.04
+
 - name: stage
   image: pyrocko-util
   pull: never
   commands:
-  - maintenance/drone-rsync.sh deb-packages-ubuntu-24.04 ${DRONE_BUILD_NUMBER}/deb/ubuntu-24.04
+  - maintenance/drone-rsync.sh deb-packages-ubuntu-24.04/ ${DRONE_BUILD_NUMBER}/deb/ubuntu-24.04
   environment:
     RSYNC_HOST:
       from_secret: rsync-host
@@ -1533,11 +1557,17 @@ steps:
   commands:
   - maintenance/deb/build.sh 1 ubuntu-26.04
 
+- name: install-test
+  image: pyrocko-test-deb-ubuntu-26.04
+  pull: never
+  commands:
+  - maintenance/deb/install_test.sh ubuntu-26.04
+
 - name: stage
   image: pyrocko-util
   pull: never
   commands:
-  - maintenance/drone-rsync.sh deb-packages-ubuntu-26.04 ${DRONE_BUILD_NUMBER}/deb/ubuntu-26.04
+  - maintenance/drone-rsync.sh deb-packages-ubuntu-26.04/ ${DRONE_BUILD_NUMBER}/deb/ubuntu-26.04
   environment:
     RSYNC_HOST:
       from_secret: rsync-host
