@@ -8,7 +8,7 @@ requires = [
 
 [project]
 name = "pyrocko"
-version = "2026.06.02"
+version = "2026.11.03"
 authors = [
     {name = "The Pyrocko Developers", email = "info@pyrocko.org"},
 ]

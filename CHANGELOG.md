@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## Unreleased
 
+*empty*
+
+## v2026.11.03
+
 ### Added
 - Packages for Debian 12 and 13 and Ubuntu 22.04, 24.04 and 26.04, from our
   new apt repository at https://deb.pyrocko.org/.
@@ -83,6 +87,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   `GR.GRA1..BHZ.*`.
 
 ### Changed
+- Windows support is no longer experimental. Known limitations are listed in
+  the installation instructions for Windows.
 - Distances, azimuths and offsets between stations, events and other
   locations are now computed exactly on the WGS84 ellipsoid, instead of with
   approximations accurate to tens of meters. Results change slightly.
@@ -149,6 +155,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   `leapseconds_url` config settings are ignored.
 
 ### Fixed
+- FDSN queries no longer fail with a misleading "Unsupported parameter" error
+  when a data center is temporarily unreachable.
 - Squirrel tools: `--codes` patterns of the forms `STA` and `NET.STA` now
   work as documented. Before, `STA` matched everything and `NET.STA` failed.
 - Events now have zero elevation by default, like other locations. Before,
