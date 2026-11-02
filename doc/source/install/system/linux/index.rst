@@ -5,6 +5,9 @@ Installation under Linux
 This section lists the commands to install Pyrocko and its prerequisites on
 most popular Linux distributions.
 
+For Debian and Ubuntu, prebuilt packages are available from our apt
+repository, see :doc:`deb`.
+
 System-wide installation from source
 ------------------------------------
 

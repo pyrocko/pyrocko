@@ -7,7 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## Unreleased
 
 ### Added
-- Packages for Ubuntu 26.04.
+- Packages for Debian 12 and 13 and Ubuntu 22.04, 24.04 and 26.04, from our
+  new apt repository at https://deb.pyrocko.org/.
 - More FDSN data centers can be selected by name: BGS, EarthScope, EPOS-France,
   the EIDA federator, GeoNet near real-time, GEOSHAKE, IGN, OSDC and RSBR.
   Most data centers are now accessed via https.
