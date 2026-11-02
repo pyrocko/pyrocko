@@ -32,7 +32,20 @@ fi
 shift 2
 
 if [ -n "$DEB_REPO_KEY" ] ; then
-    echo "$DEB_REPO_KEY" | gpg --batch --quiet --import
+    if ! echo "$DEB_REPO_KEY" | gpg --batch --quiet --import ; then
+        # Describe the format without showing any key material.
+        header='-----BEGIN PGP PRIVATE KEY BLOCK-----'
+        if [ "$(echo "$DEB_REPO_KEY" | head -1)" == "$header" ] ; then
+            hasheader=yes
+        else
+            hasheader=no
+        fi
+        echo "Importing DEB_REPO_KEY failed. Expected an ASCII armored secret" \
+             "key (gpg --armor --export-secret-keys). Got" \
+             "$(echo "$DEB_REPO_KEY" | wc -l) lines, first line is" \
+             "armor header: $hasheader."
+        exit 1
+    fi
 fi
 
 if [ -z "$DEB_REPO_KEY_ID" ] ; then
