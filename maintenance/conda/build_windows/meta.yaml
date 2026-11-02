@@ -14,10 +14,10 @@ requirements:
     - {{ compiler('c') }}
     - numpy >=1.25,<3
     - setuptools
-    - m2-patch  # [win]
-    - m2-bash  # [win]
-    - m2-tar  # [win]
-    - m2-gzip  # [win]
+    - msys2-patch  # [win]
+    - msys2-bash  # [win]
+    - msys2-tar  # [win]
+    - msys2-gzip  # [win]
   host:
     - python
     - numpy >=1.25,<3
