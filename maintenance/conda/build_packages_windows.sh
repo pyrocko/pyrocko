@@ -46,3 +46,5 @@ conda-build --python 3.11 build_windows
 conda-build --python 3.12 build_windows
 conda-build --python 3.13 build_windows
 conda-build --python 3.14 build_windows
+# Python 3.15: enable when its dependencies are available.
+# conda-build --python 3.15 build_windows

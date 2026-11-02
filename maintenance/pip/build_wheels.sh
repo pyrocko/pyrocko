@@ -14,6 +14,9 @@ cp313-cp313
 cp314-cp314
 "
 
+# Python 3.15: enable when its dependencies are available.
+# pvs="$pvs cp315-cp315"
+
 for pv in $pvs ; do
     echo "===================================================================="
     echo "Building for ${pv}"
