@@ -1615,6 +1615,42 @@ steps:
 
 kind: pipeline
 type: docker
+name: deploy-deb
+
+depends_on:
+- package-deb-debian-12
+- package-deb-debian-13
+- package-deb-ubuntu-22.04
+- package-deb-ubuntu-24.04
+- package-deb-ubuntu-26.04
+
+trigger:
+  branch:
+  - release
+  - deploy-deb
+
+steps:
+- name: deploy
+  image: pyrocko-util
+  pull: never
+  commands:
+  - maintenance/deb/deploy_repo.sh
+  environment:
+    DEB_RSYNC_HOST:
+      from_secret: deb-rsync-host
+    DEB_RSYNC_USER:
+      from_secret: deb-rsync-user
+    DEB_RSYNC_KEY:
+      from_secret: deb-rsync-key
+    DEB_REPO_KEY:
+      from_secret: deb-repo-key
+    DEB_REPO_KEY_ID:
+      from_secret: deb-repo-key-id
+
+---
+
+kind: pipeline
+type: docker
 name: notify-hive
 
 depends_on:
