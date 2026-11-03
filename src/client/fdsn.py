@@ -229,6 +229,13 @@ class Timeout(DownloadError):
     pass
 
 
+class ConnectionFailed(DownloadError):
+    '''
+    Raised when no connection to the server can be established.
+    '''
+    pass
+
+
 g_session = None
 
 
@@ -287,7 +294,7 @@ def _request(
         response.raise_for_status()
 
     except requests.exceptions.ConnectionError as e:
-        raise DownloadError(
+        raise ConnectionFailed(
             'Failed connection attempt: %s' % str(e))
 
     except requests.exceptions.HTTPError as e:
@@ -1023,7 +1030,8 @@ def cached_wadl(
         try:
             g_wadls[k] = wadl(service, site, url, majorversion, timeout)
 
-        except Timeout:
+        except (Timeout, ConnectionFailed):
+            # Not a missing WADL: don't cache, the server may be back later.
             raise
 
         except DownloadError:
