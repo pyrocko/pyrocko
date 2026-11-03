@@ -1,66 +1,58 @@
 Installation with pip
 =====================
 
-Using pip, Pyrocko can be installed from source or binary packages which we
-have uploaded to the Python Package Index (`PyPI <https://pypi.org/>`_).
+Pyrocko is available from the Python Package Index (`PyPI
+<https://pypi.org/project/pyrocko/>`_), as prebuilt packages for Linux, macOS
+and Windows, and as source package for other platforms.
 
-Depending on your attitude, different install variants are possible (see
-following sections).
+**Always use pip inside a virtual environment** (a directory with its own set
+of Python packages). Don't use pip with ``sudo``, ``--user`` or
+``--break-system-packages``: these install into your system's or your user's
+Python, where pip's packages get mixed up with those of the system's package
+manager (see :ref:`install-mixing`).
 
-**Good to know:**
+There are two variants, depending on where the prerequisites (NumPy, SciPy,
+Qt, etc.) come from.
 
-- Consequently use ``pip3`` instead of ``pip`` if you want to be sure that
-  Python3 versions are installed.
-- Add the ``--user`` to all pip commands if you want to install into your home
-  directory.
-- Consider using `virtual environments
-  <https://docs.python.org/3/tutorial/venv.html>`_ when using pip to lower the
-  risk of package conflicts.
+Variant 1: prerequisites from the system (recommended on Linux)
+---------------------------------------------------------------
 
-Variant 1: allow pip to resolve dependencies
---------------------------------------------
+Install the prerequisites with your system's package manager, create a virtual
+environment with access to them (``--system-site-packages``) and let pip
+install only Pyrocko itself. See :doc:`/install/system/linux/index` for the
+package lists and the commands.
 
-.. code-block:: bash
+Variant 2: everything from pip
+------------------------------
 
-    pip install pyrocko[gui]   # for full install
-
-    # or
-
-    pip install pyrocko        # without dependencies for the GUI apps
-
-**Advantages:**
-
-- Quick and easy.
-
-**Disadvantages:**
-
-- Dependencies installed by pip may shadow native system packages.
-- May turn your system into a big mess
-
-
-Variant 2: use your system's package manager to install dependencies
---------------------------------------------------------------------
-
-Install Pyrocko's requirements through your system's package manager (see
-:doc:`/install/system/index`), then use pip with the ``--no-deps`` option to
-install Pyrocko:
+If suitable system packages are not available, pip can install all
+prerequisites, including those of the GUI applications, into the virtual
+environment:
 
 .. code-block:: bash
+    :caption: **Linux and macOS**
 
-    # First use apt-get/yum/pacman to install prerequisites (see above), then:
-    pip install --no-deps pyrocko
+    python3 -m venv ~/venv/pyrocko
+    source ~/venv/pyrocko/bin/activate
+    pip install "pyrocko[gui]"
 
-    # On some systems it is now neccessary to additionally set the flag
-    # --break-system-packages when installing like this system-wide. Don't
-    # forget to also set --no-deps, or you will really break system packages.
+.. code-block:: bat
+    :caption: **Windows** (command prompt)
 
-**Advantages:**
+    python -m venv %USERPROFILE%\venv\pyrocko
+    %USERPROFILE%\venv\pyrocko\Scripts\activate
+    pip install "pyrocko[gui]"
 
-- Using the well-tested and carefully built system packages is usually more
-  stable and less error-prone (and arguably also more secure) than using a pip
-  managed venv where the dependencies have been built by various different
-  maintainers in completely different build environments.
+The virtual environment then contains its own copies of all prerequisites,
+independent of the system. It needs more disk space, and the GUI libraries from
+pip may integrate less well with the desktop than the system's.
 
-**Disadvantages:**
+Using the virtual environment
+-----------------------------
 
-- Need root access.
+* Activate the virtual environment in every new terminal in which you want to
+  use Pyrocko. Alternatively, start Pyrocko's applications without
+  activating, e.g. ``~/venv/pyrocko/bin/snuffler``.
+* To update Pyrocko, activate the virtual environment and run
+  ``pip install --upgrade pyrocko``.
+* To remove it, simply delete the directory ``~/venv/pyrocko``.

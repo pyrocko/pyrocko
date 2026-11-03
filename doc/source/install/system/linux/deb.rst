@@ -2,8 +2,8 @@ Installation on Ubuntu, Debian, Mint, ...
 =========================================
 
 Prebuilt packages for Debian and Ubuntu are available from our apt
-repository, see :doc:`/install/packages/apt`. For an installation from source,
-use the general Linux installation instructions: :doc:`index`
+repository, see :doc:`/install/packages/apt`. For the installation with pip or
+from source, see the general Linux installation instructions: :doc:`index`
 
 Prerequisites
 -------------
