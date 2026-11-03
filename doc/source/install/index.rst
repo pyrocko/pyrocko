@@ -17,6 +17,13 @@ For **Anaconda** users, prebuilt packages are available (see
 
 For additional information, refer to :doc:`details`.
 
+.. toctree::
+   :maxdepth: 2
+
+   system/index
+   packages/index
+   details
+
 Quick installation for trying out Pyrocko
 -----------------------------------------
 
@@ -31,13 +38,6 @@ This installs the latest release of Pyrocko from PyPI into a virtual
 environment in ``~/.pyrocko/venv``. Afterwards, run ``pvc activate`` to use it
 in a terminal, or ``pvc`` for help. It needs Python 3.10 or newer, with the
 ``venv`` module (on Debian and Ubuntu, install the package ``python3-venv``).
-
-.. toctree::
-   :maxdepth: 2
-
-   system/index
-   packages/index
-   details
 
 Support
 -------
