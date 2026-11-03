@@ -33,16 +33,29 @@ conda remove -n base -q -y m2-patch || true
 
 conda install -q -y conda-build anaconda-client numpy
 
-if [ "$ACTION" == "upload" ] ; then
-    conda config --set anaconda_upload yes
-else
-    conda config --set anaconda_upload no
-fi
+# Upload explicitly instead of via conda-build's anaconda_upload setting:
+# conda-build only logs failed uploads, so they would go unnoticed.
+conda config --set anaconda_upload no
 
-conda-build --python 3.10 build_windows
-conda-build --python 3.11 build_windows
-conda-build --python 3.12 build_windows
-conda-build --python 3.13 build_windows
-conda-build --python 3.14 build_windows
+build() {
+    conda-build --python "$1" "$2"
+    if [ "$ACTION" == "upload" ] ; then
+        local pkgs pkg
+        pkgs=$(conda-build --output --python "$1" "$2")
+        while IFS= read -r pkg ; do
+            if [ ! -f "$pkg" ] ; then
+                echo "built package not found: $pkg"
+                exit 1
+            fi
+            anaconda upload --force "$pkg"
+        done <<< "$pkgs"
+    fi
+}
+
+build 3.10 build_windows
+build 3.11 build_windows
+build 3.12 build_windows
+build 3.13 build_windows
+build 3.14 build_windows
 # Python 3.15: enable when its dependencies are available.
-# conda-build --python 3.15 build_windows
+# build 3.15 build_windows
