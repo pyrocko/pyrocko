@@ -1,16 +1,17 @@
-Python package manager installations
-------------------------------------
+Package manager installations
+-----------------------------
 
-We provide pre-compiled conda and pip packages for use with Python 3,
-running on X86_64 Linux, Mac OS X and Windows. As a fallback for other systems
-and platforms we provide pip source packages which are compiled during
-installation with pip.
+We provide pre-compiled packages for Debian and Ubuntu in our apt repository,
+and pip and conda packages for use with Python 3, running on X86_64 Linux, Mac
+OS X and Windows. As a fallback for other systems and platforms we provide pip
+source packages which are compiled during installation with pip.
 
 .. toctree ::
     :maxdepth: 1
 
-    conda <anaconda>
+    apt <apt>
     pip <pip>
+    conda <anaconda>
 
 .. raw:: html
 
