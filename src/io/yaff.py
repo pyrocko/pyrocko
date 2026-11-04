@@ -89,6 +89,8 @@ class TracesFileIO(File):
 
 
 def iload(filename, load_data=True, offset=0, nsegments=0):
+    f = None
+    tf = None
     try:
         f = open(filename, 'rb')
         f.seek(offset, os.SEEK_SET)
@@ -104,8 +106,10 @@ def iload(filename, load_data=True, offset=0, nsegments=0):
         raise FileLoadError(e)
 
     finally:
-        tf.close()
-        f.close()
+        if tf is not None:
+            tf.close()
+        if f is not None:
+            f.close()
 
 
 def save(traces, filename_template, additional={}, max_open_files=10,

@@ -116,6 +116,11 @@ class IOTestCase(unittest.TestCase):
             for fn in fns:
                 os.remove(fn)
 
+    def testYAFFLoadMissingFile(self):
+        from pyrocko.io import yaff
+        with self.assertRaises(FileLoadError):
+            list(yaff.iload(pjoin(self.tmpdir, 'nonexistent.yaff')))
+
     def testWriteText(self):
         networks = [rn(2) for i in range(5)]
         deltat = 0.1
