@@ -11,6 +11,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   (`Sensor.project_to_trz`) now also accepts the backazimuth directly.
 - YAFF files now also store the extra code of traces.
 
+### Changed
+- Saving traces with an extra code to Mini-SEED now fails with an error,
+  instead of silently dropping the extra code, which Mini-SEED cannot store.
+  Use `squirrel jackseis --rename-extra ''` to remove it, or another format.
+
 ### Fixed
 - Squirrel: waveforms read from SAC files had an end time one sample too late.
 - `squirrel jackseis`: `--rename-extra` had no effect.

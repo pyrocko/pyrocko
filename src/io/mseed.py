@@ -29,7 +29,47 @@ g_bytes_read = 0
 
 
 class CodeTooLong(FileSaveError):
+    '''
+    Raised when a code of a trace is too long to be stored in Mini-SEED.
+    '''
     pass
+
+
+class ExtraCodeNotSupported(FileSaveError):
+    '''
+    Raised when trying to store a trace with an extra code in Mini-SEED.
+    '''
+    pass
+
+
+def check_codes(tr):
+    '''
+    Check that the codes of a trace can be stored in Mini-SEED.
+
+    :param tr:
+        Trace to check.
+    :type tr:
+        :py:class:`~pyrocko.trace.Trace`
+
+    :raises:
+        :py:exc:`CodeTooLong` if a code is too long,
+        :py:exc:`ExtraCodeNotSupported` if the trace has an extra code.
+    '''
+    for code, maxlen, val in zip(
+            ['network', 'station', 'location', 'channel'],
+            [2, 5, 2, 3],
+            tr.nslc_id):
+
+        if len(val) > maxlen:
+            raise CodeTooLong(
+                '%s code too long to be stored in MSeed file: %s' %
+                (code, val))
+
+    if tr.extra:
+        raise ExtraCodeNotSupported(
+            'Mini-SEED cannot store the extra code of trace %s. Remove it '
+            'before saving, e.g. with `squirrel jackseis --rename-extra '
+            '\'\'`, or use another file format.' % '.'.join(tr.codes))
 
 
 def iload(filename, load_data=True, offset=0, segment_size=0, nsegments=0,
@@ -147,15 +187,7 @@ def save(
 
     fn_tr = defaultdict(list)
     for tr in traces:
-        for code, maxlen, val in zip(
-                ['network', 'station', 'location', 'channel'],
-                [2, 5, 2, 3],
-                tr.nslc_id):
-
-            if len(val) > maxlen:
-                raise CodeTooLong(
-                    '%s code too long to be stored in MSeed file: %s' %
-                    (code, val))
+        check_codes(tr)
 
         fn = tr.fill_template(filename_template, **additional)
         if os.path.exists(fn):
@@ -241,15 +273,7 @@ def get_bytes(traces, dataquality='D', record_length=4096, steim=1):
     rl = record_length
     trtups = []
     for tr in traces:
-        for code, maxlen, val in zip(
-                ['network', 'station', 'location', 'channel'],
-                [2, 5, 2, 3],
-                tr.nslc_id):
-
-            if len(val) > maxlen:
-                raise CodeTooLong(
-                    '%s code too long to be stored in MSeed file: %s' %
-                    (code, val))
+        check_codes(tr)
 
         nbytes_approx += math.ceil(
             tr.ydata.nbytes / (rl-MSEED_HEADER_BYTES)) * rl

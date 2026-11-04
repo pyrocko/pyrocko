@@ -79,8 +79,9 @@ Options shared between subcommands are grouped into three categories:
 
     Mini-SEED cannot store the extra code, and it limits the length of the
     other codes to 2 (network), 5 (station), 2 (location) and 3 (channel)
-    characters. When writing Mini-SEED, the extra code is dropped. Codes
-    that are too long cause an error.
+    characters. Writing traces with an extra code or with codes that are too
+    long to Mini-SEED causes an error. To remove the extra code when
+    converting with :app:`squirrel jackseis`, use ``--rename-extra ''``.
 
 Examples
 --------

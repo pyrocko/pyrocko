@@ -147,6 +147,25 @@ class IOTestCase(unittest.TestCase):
                 keys = [key for (key, _, _) in tf.next_record().entries()]
                 assert ('extra' in keys) == bool(extra)
 
+    def testMSeedExtraCode(self):
+        tr = trace.Trace(
+            'NE', 'STA', '', 'BHZ', extra='spec', deltat=0.5,
+            ydata=num.arange(10, dtype=num.int32))
+
+        fn = pjoin(self.tmpdir, 'extra.mseed')
+        with self.assertRaises(mseed.ExtraCodeNotSupported):
+            io.save([tr], fn)
+
+        with self.assertRaises(mseed.ExtraCodeNotSupported):
+            mseed.get_bytes([tr])
+
+        assert not os.path.exists(fn)
+
+        tr.set_codes(extra='')
+        io.save([tr], fn)
+        tr2, = io.load(fn)
+        assert tr2.extra == ''
+
     def testWriteText(self):
         networks = [rn(2) for i in range(5)]
         deltat = 0.1
