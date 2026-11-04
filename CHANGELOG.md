@@ -6,7 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## Unreleased
 
-*empty*
+### Added
+- Squirrel: rotating sensors to transverse, radial and vertical components
+  (`Sensor.project_to_trz`) now also accepts the backazimuth directly.
+
+### Fixed
+- Squirrel: waveforms read from SAC files had an end time one sample too late.
 
 ## v2026.11.03
 
