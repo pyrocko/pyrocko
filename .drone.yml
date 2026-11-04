@@ -752,6 +752,10 @@ steps:
   - conda create --name test_env_${DRONE_BUILD_NUMBER} --yes python=3.12 pytest msys2-tar msys2-gzip msys2-patch setuptools wheel numpy>=1.16 scipy>=1.0 pyyaml matplotlib requests jinja2 pyqt=5
   #- conda run --no-capture-output --name test_env_${DRONE_BUILD_NUMBER} python install.py deps conda --yes
   - conda run --no-capture-output --name test_env_${DRONE_BUILD_NUMBER} python install.py user --yes
+  # After a restart of Windows by itself (e.g. by Windows Update), the
+  # C:\\vagrant symlink to the VirtualBox shared folder only works again once
+  # the share has been accessed directly.
+  - Get-ChildItem //vboxsvr/vagrant | Out-Null
   - New-Item -Path test\\data -ItemType SymbolicLink -Value C:\\vagrant\\test-data
   # ensure config is there to prevent race conditions in parallel test runs
   - conda run --no-capture-output --name test_env_${DRONE_BUILD_NUMBER} python -m pyrocko.config
