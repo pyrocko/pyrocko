@@ -324,6 +324,39 @@ class Record(object):
 
 
 class File(object):
+    '''
+    Record-based binary file container, used by the YAFF and RUG formats.
+
+    A file is a sequence of records, each with a header (file type label,
+    version, sizes, optional SHA1 hash and record type) and a payload of
+    named, typed entries. The entries of each record type are declared in
+    ``record_formats``.
+
+    :param f:
+        Open file object, in binary mode.
+
+    :param type_label:
+        File type label, four characters.
+    :type type_label:
+        str
+
+    :param version:
+        File format version, four characters.
+    :type version:
+        str
+
+    :param record_formats:
+        Entries of each record type, as ``{record_type: {key: type}}``.
+    :type record_formats:
+        dict
+
+    :param optional_entries:
+        Entries which may be missing, as ``{record_type: set of keys}``.
+        Missing optional entries are read as ``None``, and entries with value
+        ``None`` are not written.
+    :type optional_entries:
+        dict
+    '''
 
     def __init__(
             self, f,

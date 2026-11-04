@@ -3749,6 +3749,47 @@ def span_costaper(a, b, c, d, y, x0, dx):
 
 
 def costaper(a, b, c, d, nfreqs, deltaf):
+    '''
+    Get a cosine taper for a frequency domain bandpass filter.
+
+    The taper rises from 0 at ``a`` to 1 at ``b`` and falls from 1 at ``c``
+    to 0 at ``d``, with cosine shaped flanks.
+
+    :param a:
+        Lower frequency [Hz] where the taper starts to rise from 0.
+    :type a:
+        float
+
+    :param b:
+        Lower frequency [Hz] where the taper reaches 1.
+    :type b:
+        float
+
+    :param c:
+        Upper frequency [Hz] where the taper starts to fall from 1.
+    :type c:
+        float
+
+    :param d:
+        Upper frequency [Hz] where the taper reaches 0.
+    :type d:
+        float
+
+    :param nfreqs:
+        Number of frequencies.
+    :type nfreqs:
+        int
+
+    :param deltaf:
+        Frequency spacing [Hz].
+    :type deltaf:
+        float
+
+    :returns:
+        Taper values at frequencies ``0, deltaf, 2*deltaf, ...``.
+    :rtype:
+        :py:class:`numpy.ndarray`
+    '''
     hi = snapper(nfreqs, deltaf)
     tap = num.zeros(nfreqs)
     tap[hi(a):hi(b)] = 0.5 \

@@ -632,6 +632,11 @@ def check_time_class(t, error='raise'):
 
 
 class GeneratorWithLen(object):
+    '''
+    Wrapper for a generator, which also knows the number of its items.
+
+    Supports iteration and :py:func:`len`.
+    '''
 
     def __init__(self, gen, length):
         self.gen = gen
@@ -653,6 +658,59 @@ def iter_windows(
         tmin_content=None,
         tmax_content=None,
         hook_startup=None):
+
+    '''
+    Split a time span into windows.
+
+    :param tmin:
+        Start time [s]. If not given, ``tmin_content + tpad`` is used.
+    :type tmin:
+        :py:func:`~pyrocko.util.get_time_float`
+
+    :param tmax:
+        End time [s]. If not given, ``tmax_content - tpad`` is used.
+    :type tmax:
+        :py:func:`~pyrocko.util.get_time_float`
+
+    :param tinc:
+        Window length [s]. If ``None`` or ``0``, a single window covers the
+        whole span.
+    :type tinc:
+        float
+
+    :param tpad:
+        Padding [s], passed on to the windows.
+    :type tpad:
+        float
+
+    :param snap_window:
+        Align the window boundaries to multiples of ``tinc``.
+    :type snap_window:
+        bool
+
+    :param tmin_content:
+        Start time of the content [s], used when ``tmin`` is not given.
+    :type tmin_content:
+        :py:func:`~pyrocko.util.get_time_float`
+
+    :param tmax_content:
+        End time of the content [s], used when ``tmax`` is not given.
+    :type tmax_content:
+        :py:func:`~pyrocko.util.get_time_float`
+
+    :param hook_startup:
+        Function called with a dict of ``tmin``, ``tmax``, ``tinc``, ``tpad``
+        and ``nwin`` (number of windows) before the first window.
+    :type hook_startup:
+        callable
+
+    :returns:
+        Generator with known length, yielding a
+        :py:class:`~pyrocko.squirrel.base.Batch` for each window, with empty
+        ``traces``. Nothing is yielded if the time span is unknown.
+    :rtype:
+        :py:class:`GeneratorWithLen`
+    '''
 
     from pyrocko.squirrel import Batch
 

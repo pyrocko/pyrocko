@@ -46,6 +46,12 @@ autosummary_imported_members = False
 autosummary_mock_imports = compatibility_modules + [
     'pyrocko.fdsn']
 
+# Words used as types in ":type ...:" fields which are not classes.
+nitpick_ignore = [
+    ('py:class', 'callable'),
+    ('py:class', 'iterable'),
+]
+
 intersphinx_mapping = {
     'numpy': ('https://numpy.org/doc/stable/', None),
     'scipy': ('https://docs.scipy.org/doc/scipy/', None),

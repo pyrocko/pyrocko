@@ -680,6 +680,11 @@ def cut_intervals(channels):
 
 
 class ProjectionError(Exception):
+    '''
+    Raised when a sensor's components cannot be rotated to the requested
+    coordinate system, e.g. because the source geometry is missing or the
+    given arguments conflict.
+    '''
     pass
 
 

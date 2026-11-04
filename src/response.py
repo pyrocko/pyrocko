@@ -885,6 +885,9 @@ class DelayResponse(FrequencyResponse):
 
 
 class InvalidResponseError(Exception):
+    '''
+    Raised when a response is invalid, e.g. inconsistent or incomplete.
+    '''
     pass
 
 
