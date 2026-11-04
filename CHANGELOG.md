@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 - Squirrel: waveforms read from SAC files had an end time one sample too late.
+- `squirrel jackseis`: `--rename-extra` had no effect.
 
 ## v2026.11.03
 

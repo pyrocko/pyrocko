@@ -1318,6 +1318,26 @@ class SquirrelTestCase(unittest.TestCase):
         assert squirrel.merge_codes(codes, 'replace_deep') \
             == C('GR.A0?.*.BH?.*')
 
+    def test_jackseis_rename(self):
+        from pyrocko.squirrel.tool.commands.jackseis import (
+            Converter, Chain, parse_rename_rule_from_string)
+
+        for rule, extra in [
+                ('', ''),
+                ('xyz', 'xyz'),
+                ('/sp/SP/', 'SPec'),
+                ('spec:a,other:b', 'a')]:
+
+            converter = Converter(rename={
+                'extra': parse_rename_rule_from_string(rule),
+                'station': 'STB'})
+
+            rules = converter.get_effective_rename_rules(Chain(converter))
+            tr = trace.Trace('NE', 'STA', '', 'BHZ', extra='spec', tmax=1.)
+            converter.do_rename(rules, tr)
+            assert tr.station == 'STB'
+            assert tr.extra == extra
+
 
 def do_chopper(params):
     ijob, datadir, nfiles, nsamples, tmin, (grouping, mult) = params

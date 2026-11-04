@@ -424,7 +424,7 @@ replacements. Examples: Direct replacement: ```XX``` - set all network codes to
 
     def get_effective_rename_rules(self, chain):
         d = {}
-        for k in ['network', 'station', 'location', 'channel']:
+        for k in ['network', 'station', 'location', 'channel', 'extra']:
             v = chain.dget('rename', k)
             if isinstance(v, str):
                 m = re.match(r'/([^/]+)/([^/]*)/', v)
@@ -451,7 +451,7 @@ replacements. Examples: Direct replacement: ```XX``` - set all network codes to
 
     def do_rename(self, rules, tr):
         rename = {}
-        for k in ['network', 'station', 'location', 'channel']:
+        for k in ['network', 'station', 'location', 'channel', 'extra']:
             v = rules.get(k, None)
             if isinstance(v, str):
                 rename[k] = v
