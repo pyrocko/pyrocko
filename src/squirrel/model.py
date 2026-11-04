@@ -679,6 +679,10 @@ def cut_intervals(channels):
     return channels_out
 
 
+class ProjectionError(Exception):
+    pass
+
+
 class Sensor(ChannelBase):
     '''
     Representation of a channel group.
@@ -840,20 +844,27 @@ class Sensor(ChannelBase):
         '''
         return self.projection_to(num.identity(3), 'ENZ')
 
-    def projection_to_trz(self, source, azimuth=None):
+    def projection_to_trz(self, source, azimuth=None, backazimuth=None):
         '''
         Get projection to Transverse-Radial-Up coordinates.
 
         :param source:
             Source location to compute the backazimuth from, or ``None``
-            if ``azimuth`` is given directly.
+            if ``backazimuth`` or ``azimuth`` is given directly.
         :type source:
             :py:class:`~pyrocko.model.location.Location`
 
         :param azimuth:
-            Azimuth of the sensor as seen from the source [deg], overriding
-            the automatic backazimuth computation from ``source``.
+            Direction of propagation at the sensor [deg], i.e.
+            ``backazimuth + 180``, overriding the automatic computation
+            from ``source``.
         :type azimuth:
+            float
+
+        :param backazimuth:
+            Backazimuth [deg], i.e. direction from the sensor towards the
+            source, overriding the automatic computation from ``source``.
+        :type backazimuth:
             float
 
         :returns:
@@ -862,9 +873,19 @@ class Sensor(ChannelBase):
         :rtype:
             :py:class:`tuple`
         '''
-        if azimuth is not None:
-            assert source is None
-        else:
+        if backazimuth is not None:
+            if azimuth is not None:
+                raise ProjectionError(
+                    'Only one of `azimuth` and `backazimuth` may be given.')
+
+            azimuth = backazimuth + 180.
+
+        if azimuth is None:
+            if source is None:
+                raise ProjectionError(
+                    'Cannot determine backazimuth: Neither `source` nor '
+                    '`backazimuth` given.')
+
             azimuth = source.azibazi_to(self)[1] + 180.
 
         return self.projection_to(num.array([
@@ -892,13 +913,14 @@ class Sensor(ChannelBase):
 
         return trace.project(traces, matrix, in_channels, out_channels)
 
-    def project_to_trz(self, source, traces, azimuth=None):
+    def project_to_trz(
+            self, source, traces, azimuth=None, backazimuth=None):
         '''
         Rotate traces to Transverse-Radial-Up coordinates.
 
         :param source:
             Source location to compute the backazimuth from, or ``None``
-            if ``azimuth`` is given directly.
+            if ``backazimuth`` or ``azimuth`` is given directly.
         :type source:
             :py:class:`~pyrocko.model.location.Location`
 
@@ -908,9 +930,14 @@ class Sensor(ChannelBase):
             :py:class:`list` of :py:class:`~pyrocko.trace.Trace` objects
 
         :param azimuth:
-            Azimuth of the sensor as seen from the source [deg], overriding
-            the automatic backazimuth computation from ``source``.
+            Direction of propagation at the sensor [deg], see
+            :py:meth:`projection_to_trz`.
         :type azimuth:
+            float
+
+        :param backazimuth:
+            Backazimuth [deg], see :py:meth:`projection_to_trz`.
+        :type backazimuth:
             float
 
         :returns:
@@ -921,7 +948,7 @@ class Sensor(ChannelBase):
         from pyrocko import trace
 
         matrix, in_channels, out_channels = self.projection_to_trz(
-            source, azimuth=azimuth)
+            source, azimuth=azimuth, backazimuth=backazimuth)
 
         return trace.project(traces, matrix, in_channels, out_channels)
 
