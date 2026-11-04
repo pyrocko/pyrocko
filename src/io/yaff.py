@@ -3,7 +3,11 @@
 # The Pyrocko Developers, 21st Century
 # ---|P------/S----------~Lg----------
 '''
-File IO module for SICK traces format.
+File IO module for the YAFF traces format.
+
+The extra code of a trace is stored in an optional record entry, only if it
+is not empty, so that files of traces without extra code can still be read by
+older versions of Pyrocko.
 '''
 
 import os
@@ -22,11 +26,16 @@ record_formats = {
         'station': 'string',
         'location': 'string',
         'channel': 'string',
+        'extra': 'string',
         'tmin': 'time_string',
         'tmax': 'time_string',
         'deltat': 'f8',
         'ydata': ('@i2', '@i4', '@i8', '@i2', '@i4', '@i8',  '@f4', '@f8'),
     },
+}
+
+optional_entries = {
+    'trace': {'extra'},
 }
 
 
@@ -44,16 +53,24 @@ class TracesFileIO(File):
             self, file,
             type_label='YAFF',
             version='0000',
-            record_formats=record_formats)
+            record_formats=record_formats,
+            optional_entries=optional_entries)
 
     def get_type(self, key, value):
         return numtype2type[value.dtype.type]
 
     def from_dict(self, d):
+        if d.get('extra') is None:
+            d['extra'] = ''
+
         return trace.Trace(**d)
 
     def to_dict(self, tr):
-        return extract(tr, record_formats['trace'])
+        d = extract(tr, record_formats['trace'])
+        if not d['extra']:
+            d['extra'] = None
+
+        return d
 
     def load(self, load_data=True):
         position = self._f.tell()

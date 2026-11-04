@@ -145,7 +145,7 @@ class MissingRecordValue(Exception):
 class Record(object):
     def __init__(
             self, parent, mode, size_record, size_payload, hash, type, format,
-            do_hash):
+            do_hash, optional=()):
 
         self.mode = mode
         self.size_record = size_record
@@ -165,6 +165,7 @@ class Record(object):
         self._parent = parent
         self._hasher = None
         self.format = format
+        self.optional = optional
         if do_hash and (self.mode == 'w' or self.hash):
             self._hasher = sha1()
         self._closed = False
@@ -287,19 +288,25 @@ class Record(object):
 
         for key in self.format:
             if key not in d:
-                raise FileError('Missing record entry: %s.' % key)
+                if key in self.optional:
+                    d[key] = None
+                else:
+                    raise FileError('Missing record entry: %s.' % key)
 
         return d
 
     def pack(self, d):
         for key in self.format:
-            if key not in d:
+            if key not in d and key not in self.optional:
                 raise MissingRecordValue()
 
         keys = []
         types = []
         values = []
         for key in d.keys():
+            if key in self.optional and d[key] is None:
+                continue
+
             if key in self.format:
                 type = self.format[key]
                 if isinstance(type, tuple):
@@ -322,7 +329,8 @@ class File(object):
             self, f,
             type_label='TEST',
             version='0000',
-            record_formats={}):
+            record_formats={},
+            optional_entries={}):
 
         assert len(type_label) == 4
         assert len(version) == 4
@@ -330,6 +338,7 @@ class File(object):
         self._file_type_label = type_label
         self._file_version = version
         self._record_formats = record_formats
+        self._optional_entries = optional_entries
         self._current_record = None
         self._f = f
 
@@ -384,7 +393,7 @@ class File(object):
         format = self._record_formats[type]
         self._current_record = Record(
             self, 'r', size_record, size_payload, hash, type, format,
-            check_hash)
+            check_hash, self._optional_entries.get(type, ()))
 
         return self._current_record
 
@@ -394,7 +403,8 @@ class File(object):
 
         format = self._record_formats[type]
         self._current_record = Record(
-            self, 'w', size_record, 0, None, type, format, make_hash)
+            self, 'w', size_record, 0, None, type, format, make_hash,
+            self._optional_entries.get(type, ()))
         return self._current_record
 
     def close(self):

@@ -121,6 +121,32 @@ class IOTestCase(unittest.TestCase):
         with self.assertRaises(FileLoadError):
             list(yaff.iload(pjoin(self.tmpdir, 'nonexistent.yaff')))
 
+    def testYAFFExtraCode(self):
+        from pyrocko.io import yaff
+        from pyrocko import file as pfile
+
+        for extra in ['', 'spec']:
+            tr = trace.Trace(
+                'NE', 'STA', '', 'BHZ', extra=extra, deltat=0.5,
+                ydata=num.arange(10, dtype=num.int32))
+
+            fn = pjoin(self.tmpdir, 'extra_%s.yaff' % extra)
+            yaff.save([tr], fn)
+
+            tr2, = list(yaff.iload(fn))
+            assert tr2.extra == extra
+            assert tr2.codes == tr.codes
+            assert tr2 == tr
+
+            # an empty extra code is not stored, files look like before
+            with open(fn, 'rb') as f:
+                tf = pfile.File(
+                    f, type_label='YAFF', version='0000',
+                    record_formats=yaff.record_formats,
+                    optional_entries=yaff.optional_entries)
+                keys = [key for (key, _, _) in tf.next_record().entries()]
+                assert ('extra' in keys) == bool(extra)
+
     def testWriteText(self):
         networks = [rn(2) for i in range(5)]
         deltat = 0.1
