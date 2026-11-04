@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## Unreleased
 
+*empty*
+
+## v2026.11.05
+
 ### Added
 - New experimental features. Their interfaces may still change, and a
   warning is shown when they are used:
