@@ -56,6 +56,10 @@ waveforms in ```data/raw/```.
 Next steps: create overviews with ```squirrel cascade --add
 data/spectrograms/main --out-storage-path data/spectrograms/cascade``` and
 browse the spectrograms with ```squirrel service --add data/spectrograms```.
+
+Note: spectrograms and cascades for continuous recordings use a lot of disk
+space. Use ``--tmin``, ``--tmax`` and ``--codes`` to restrict the computation
+to certain time spans or channels.
 ''')
 
 

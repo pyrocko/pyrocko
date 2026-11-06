@@ -222,6 +222,10 @@ Then view spectrograms and overviews in the web browser (see below)::
 Spectrograms and overviews are stored as *carpets* (see
 :py:mod:`pyrocko.carpet`), in files organized by codes and time.
 
+**Note:** spectrograms and cascades for continuous recordings use a lot of disk
+space. Use ``--tmin``, ``--tmax`` and ``--codes`` to restrict the computation
+to certain time spans or channels.
+
 Explore a dataset in the web browser
 ....................................
 
