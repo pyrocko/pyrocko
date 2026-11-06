@@ -27,6 +27,7 @@ trigger:
     - conda
     - deploy-pip
     - deploy-conda
+    - deploy-deb
     - app
 
 steps:
@@ -105,6 +106,7 @@ trigger:
     - docs
     - deploy-pip
     - deploy-conda
+    - deploy-deb
     - deploy-docs
     - release
     - app
@@ -149,6 +151,7 @@ trigger:
     - docs
     - deploy-pip
     - deploy-conda
+    - deploy-deb
     - deploy-docs
     - release
     - app
@@ -205,6 +208,7 @@ trigger:
     - docs
     - deploy-pip
     - deploy-conda
+    - deploy-deb
     - deploy-docs
     - release
     - app
@@ -249,6 +253,7 @@ trigger:
     - docs
     - deploy-pip
     - deploy-conda
+    - deploy-deb
     - deploy-docs
     - release
     - app
@@ -293,6 +298,7 @@ trigger:
     - docs
     - deploy-pip
     - deploy-conda
+    - deploy-deb
     - deploy-docs
     - release
     - app
@@ -348,6 +354,7 @@ trigger:
     - docs
     - deploy-pip
     - deploy-conda
+    - deploy-deb
     - deploy-docs
     - release
     - app
@@ -392,6 +399,7 @@ trigger:
     - docs
     - deploy-pip
     - deploy-conda
+    - deploy-deb
     - deploy-docs
     - release
     - app
@@ -440,6 +448,7 @@ trigger:
     - docs
     - deploy-pip
     - deploy-conda
+    - deploy-deb
     - deploy-docs
     - release
     - app
@@ -499,6 +508,7 @@ trigger:
     - docs
     - deploy-pip
     - deploy-conda
+    - deploy-deb
     - deploy-docs
     - release
     - app
@@ -547,6 +557,7 @@ trigger:
     - docs
     - deploy-pip
     - deploy-conda
+    - deploy-deb
     - deploy-docs
     - release
     - app
@@ -590,6 +601,7 @@ trigger:
     - docs
     - deploy-pip
     - deploy-conda
+    - deploy-deb
     - deploy-docs
     - release
     - app
@@ -645,6 +657,7 @@ trigger:
     - docs
     - deploy-pip
     - deploy-conda
+    - deploy-deb
     - deploy-docs
     - release
     - app
@@ -694,6 +707,7 @@ trigger:
     - docs
     - deploy-pip
     - deploy-conda
+    - deploy-deb
     - deploy-docs
     - release
     - app
@@ -736,6 +750,7 @@ trigger:
     - docs
     - deploy-pip
     - deploy-conda
+    - deploy-deb
     - deploy-docs
     - release
     - app
@@ -792,6 +807,7 @@ trigger:
     - docs
     - deploy-pip
     - deploy-conda
+    - deploy-deb
     - deploy-docs
     - release
     - app
@@ -1377,14 +1393,10 @@ type: docker
 name: package-deb-debian-12
 trigger:
   branch:
-    exclude:  # special branches
-    - pip
-    - conda
-    - docs
-    - deploy-pip
-    - deploy-conda
-    - deploy-docs
-    - app
+  - release
+  - candidate
+  - packaging
+  - deploy-deb
 
 steps:
 - name: build
@@ -1419,14 +1431,10 @@ type: docker
 name: package-deb-debian-13
 trigger:
   branch:
-    exclude:  # special branches
-    - pip
-    - conda
-    - docs
-    - deploy-pip
-    - deploy-conda
-    - deploy-docs
-    - app
+  - release
+  - candidate
+  - packaging
+  - deploy-deb
 
 steps:
 - name: build
@@ -1461,14 +1469,10 @@ type: docker
 name: package-deb-ubuntu-22.04
 trigger:
   branch:
-    exclude:  # special branches
-    - pip
-    - conda
-    - docs
-    - deploy-pip
-    - deploy-conda
-    - deploy-docs
-    - app
+  - release
+  - candidate
+  - packaging
+  - deploy-deb
 
 steps:
 - name: build
@@ -1503,14 +1507,10 @@ type: docker
 name: package-deb-ubuntu-24.04
 trigger:
   branch:
-    exclude:  # special branches
-    - pip
-    - conda
-    - docs
-    - deploy-pip
-    - deploy-conda
-    - deploy-docs
-    - app
+  - release
+  - candidate
+  - packaging
+  - deploy-deb
 
 steps:
 - name: build
@@ -1545,14 +1545,10 @@ type: docker
 name: package-deb-ubuntu-26.04
 trigger:
   branch:
-    exclude:  # special branches
-    - pip
-    - conda
-    - docs
-    - deploy-pip
-    - deploy-conda
-    - deploy-docs
-    - app
+  - release
+  - candidate
+  - packaging
+  - deploy-deb
 
 steps:
 - name: build
