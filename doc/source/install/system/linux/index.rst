@@ -2,9 +2,34 @@
 Installation under Linux
 ========================
 
-For **Debian and Ubuntu**, prebuilt packages are available from our apt
-repository, see :doc:`/install/packages/apt`. That's the easiest way on these
-systems.
+This page describes the most common ways to install Pyrocko under Linux. Pick
+the one that fits your situation:
+
+.. container:: admonition
+
+    .. list-table::
+        :header-rows: 1
+        :widths: 40 60
+
+        * - Your situation
+          - Way to install
+        * - **Debian or Ubuntu**
+          - :doc:`Prebuilt packages from our apt repository
+            </install/packages/apt>`
+        * - **Any distribution** (recommended)
+          - :ref:`pip in a virtual environment, prerequisites from the system
+            <linux-install-venv-system>`
+        * - | **No suitable system packages,**
+            | **or no permission to install them**
+          - :ref:`pip in an isolated virtual environment
+            <linux-install-venv-isolated>`
+        * - | **Working on Pyrocko itself,**
+            | **or need a special branch**
+          - :ref:`Installation from source <linux-install-from-source>`
+        * - **Conda user**
+          - :doc:`Installation with conda </install/packages/anaconda>`
+
+.. _linux-install-venv-system:
 
 Recommended: pip in a virtual environment, prerequisites from the system
 ------------------------------------------------------------------------
@@ -16,7 +41,10 @@ interfere with the packages of your system, and the system's packages for
 NumPy, Qt, etc. are used, which are well integrated with the rest of your
 system.
 
-**Step 1:** Install the prerequisites with your system's package manager:
+Step 1: Prerequisites
+.....................
+
+Install the prerequisites with your system's package manager:
 
 .. code-block:: bash
     :caption: **Debian, Ubuntu, Mint, ...**
@@ -49,7 +77,10 @@ system.
         python-yaml python-requests python-jinja python-tornado \
         python-pyqt5 vtk
 
-**Step 2:** Create the virtual environment, with access to the system's
+Step 2: Virtual environment and Pyrocko
+.......................................
+
+Create the virtual environment, with access to the system's
 packages, and install Pyrocko into it:
 
 .. code-block:: bash
@@ -74,6 +105,8 @@ start the applications without activating, e.g. ``~/venv/pyrocko/bin/snuffler``.
   for very new Python versions), pip builds Pyrocko from source. This needs a
   C compiler and the Python headers, e.g. on Fedora: ``sudo dnf install gcc
   make patch python3-devel``.
+
+.. _linux-install-venv-isolated:
 
 Alternative: pip in an isolated virtual environment
 ---------------------------------------------------
@@ -100,12 +133,16 @@ have to update the prerequisites yourself (``pip install --upgrade ...``), and
 the GUI libraries from pip may integrate less well with the desktop than the
 system's.
 
+.. _linux-install-from-source:
+
 Installation from source, for development
 -----------------------------------------
 
-To work on Pyrocko itself, install it from source. The following variants use
+To work on Pyrocko itself, or to use a specific branch, install it from
+source. The first three variants use
 Pyrocko's ``install.py`` helper, which can also install the prerequisites with
-your system's package manager.
+your system's package manager. The last one installs a branch directly with
+pip.
 
 System-wide
 ...........
@@ -147,6 +184,24 @@ Into a virtual environment, prerequisites from the system
     source myenv/bin/activate
     python install.py deps system  # installs prerequisites using apt/yum/pacman
     python install.py user         # installs Pyrocko with pip, but uses system deps
+
+Directly from the repository with pip, without cloning
+......................................................
+
+To try out a specific branch (or tag, or commit) without keeping a source
+checkout, pip can fetch and build it directly from the Git repository. Set up
+the prerequisites and the virtual environment as described in
+:ref:`linux-install-venv-system`, then, with the virtual environment activated:
+
+.. code-block:: bash
+    :caption: **Any Linux**
+
+    pip install "git+https://git.pyrocko.org/pyrocko/pyrocko.git@BRANCH"
+
+Replace ``BRANCH`` with the name of the branch, e.g. ``main``. This needs
+``git``, a C compiler and the Python headers (e.g. on Debian/Ubuntu: ``sudo apt
+install git gcc python3-dev``). To pick up new commits on the branch later, run
+the command again with ``--force-reinstall --no-deps`` added.
 
 Distribution specific details and prerequisite package lists
 ------------------------------------------------------------
