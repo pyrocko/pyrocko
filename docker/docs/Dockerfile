@@ -1,4 +1,4 @@
-FROM pyrocko-nest-debian-12
+FROM pyrocko-nest-debian-13
 ENV DEBIAN_FRONTEND=noninteractive
 
 # docs requirements
