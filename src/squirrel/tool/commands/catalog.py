@@ -38,9 +38,9 @@ given time span. If no time span is specified, the latest events available are
 queried and shown. The available information can be filtered by time, magnitude
 and event depth.
 
-Examples: ```squirrel catalog -d :events-gcmt-m6``` -- show latest events in
-the Global-CMT catalog. ```squirrel catalog -d :``` -- shortcut to see list of
-preconfigured datasets. ```squirrel catalog --add events.yaml --tmin 2024
+Examples: ```squirrel catalog -d :events-gcmt_ndk-m6``` -- show latest events
+in the Global-CMT catalog. ```squirrel catalog -d :``` -- shortcut to see list
+of preconfigured datasets. ```squirrel catalog --add events.yaml --tmin 2024
 --tmax 2024-02``` -- show all events defined in the file ```events.yaml```
 which occurred in January 2024.
 ''')

@@ -244,7 +244,7 @@ Collect events in a local event database
 can update from time to time, e.g. for all events of magnitude 6 and above in
 the Global-CMT catalog::
 
-  squirrel catalog --dataset :events-gcmt-m6 --tmin 2020 --tmax 2025 --out events.elk
+  squirrel catalog --dataset :events-gcmt_ndk-m6 --tmin 2020 --tmax 2025 --out events.elk
 
 Running the command again later adds new events and updates revised ones. The
 database file can then be used like any other event source::
