@@ -16,6 +16,7 @@ It is not a complete list, in the sense that many others have influenced the dev
 * Henriette Sudhaus
 * Johanna Lehr
 * Konstantin Weidauer
+* Lucas Wilhelm
 * Lukas Schattenhofer
 * Malte Metz
 * Marin Govorcin
