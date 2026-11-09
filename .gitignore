@@ -31,6 +31,8 @@ __pycache__/
 .idea
 .drone-token
 
+/TODO-*
+
 /test/example_run_dir/
 /test/example_run_dir_local/
 /test/data/
