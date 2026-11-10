@@ -59,3 +59,40 @@ orientation into the SAC headers) needs to be attached while converting with
 :func:`pyrocko.io.save` directly, pass a dict of
 :class:`~pyrocko.model.station.Station` objects, keyed by ``(network,
 station, location)``, as its ``stations`` argument.
+
+
+Plotting spectrograms
+---------------------
+
+The command line tool ``squirrel spectrogram`` computes multi-resolution
+spectrograms and stores them as files, e.g.::
+
+    squirrel spectrogram --add data/raw meta/stations.xml \
+        --out-storage-path data/spectrograms/main
+
+These files can be read with Squirrel, just like waveform files.
+:py:meth:`~pyrocko.squirrel.base.Squirrel.get_carpets` returns one
+:py:class:`~pyrocko.carpet.Carpet` per channel. Its ``data`` attribute holds a
+2D array of the natural logarithm of spectral power (frequency x time), with
+the axes given by ``times`` and ``component_axes['frequency']``. The following
+example plots them with Matplotlib, one figure per channel. It uses an example
+file with a spectrogram of station GR.GRA1, computed from 11.5 hours of
+recording around the North Korean nuclear test on 2017-09-03 and reduced to
+fewer frequency bands to keep the download small.
+
+.. literalinclude :: /../../examples/squirrel_spectrogram_plot.py
+    :language: python
+
+Download :download:`squirrel_spectrogram_plot.py </../../examples/squirrel_spectrogram_plot.py>`
+
+.. figure :: /static/squirrel_spectrogram_plot.png
+    :align: center
+    :width: 100%
+    :alt: Spectrogram of a seismic recording
+
+    Spectrogram at station GR.GRA1 of the North Korean nuclear test on
+    2017-09-03. The P wave arrives at 03:42, followed by the dispersed surface
+    waves from about 04:00. Blank regions have no data: near the start and
+    end of the recording, the long FFT windows needed for the lower
+    frequencies do not fit. The lowest frequencies are only available
+    between 02:20 and 05:55.
