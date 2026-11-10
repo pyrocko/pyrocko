@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 - Snuffler: Support newer Lego seismometer RP2040 ADC.
+### Fixed
+- Corrected the documented meaning of the satellite line-of-sight angles
+  `theta` and `phi` (they were swapped in the help text).
 
 ## v2026.11.05
 
