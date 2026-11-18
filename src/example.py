@@ -24,12 +24,12 @@ def get_example_data(filename, url=None, recursive=False):
 
     :param filename: name of the required file
     :param url: if not ``None`` get file from given URL otherwise fetch it from
-        http://data.pyrocko.org/examples/<filename>.
+        https://data.pyrocko.org/examples/<filename>.
     :returns: ``filename``
     '''
 
     if not os.path.exists(filename):
-        url = 'http://data.pyrocko.org/examples/' + filename
+        url = 'https://data.pyrocko.org/examples/' + filename
         if recursive:
             util.download_dir(url, filename)
         else:

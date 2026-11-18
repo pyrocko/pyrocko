@@ -14,6 +14,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Spectrograms near gaps and at the edges of the data are no longer shown
   with wrong, too bright values in some frequency bands (Squirrel service,
   carpet resampling).
+- No more false warning about a size mismatch when downloading example
+  data.
 
 ## v2026.11.05
 

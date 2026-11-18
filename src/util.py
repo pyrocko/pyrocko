@@ -324,7 +324,8 @@ def _download(url, fpath, username=None, password=None,
 
         def get_content_length(url):
             if url not in url_to_size:
-                r = session.head(url, headers={'Accept-Encoding': ''})
+                r = session.head(
+                    url, headers={'Accept-Encoding': ''}, allow_redirects=True)
 
                 content_length = r.headers.get('content-length', None)
                 if content_length is None:
