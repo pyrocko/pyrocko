@@ -43,6 +43,15 @@ requires response information, e.g. from StationXML files. The values are
 natural logarithms of spectral power. Output codes get ``MS`` appended to the
 extra code. Output files are organized in time windows of length ``--tinc``.
 
+The lowest frequencies require long stretches of continuous data: the longest
+FFT blocks are assembled from ``(2**LEVELS - 1) * 2**BLOCK_SIZE_EXPONENT``
+samples, e.g. about 7.3 h for 20 Hz data with the default settings. Because
+these blocks lie on a fixed time grid and neighbouring blocks are
+interpolated, in this case 9 to 11 h of continuous data are needed to get any
+values at the lowest frequencies. Near the start and end of the data and
+around gaps, only higher frequencies are available. For shorter recordings,
+reduce ``--levels``.
+
 A directory layout which works well with this and the related commands:
 ```data/raw/``` for the waveforms, ```meta/stations.xml``` for station and
 response metadata, ```data/spectrograms/main/``` for the output of this
@@ -82,7 +91,8 @@ def setup(parser):
         type=int,
         metavar='INT',
         default=9,
-        help='Set number of levels for the multi-resolution spectrograms.')
+        help='Set number of levels for the multi-resolution spectrograms. '
+             'Default: 9.')
 
     parser.add_argument(
         '--weighting-exponent',
