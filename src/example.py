@@ -29,7 +29,9 @@ def get_example_data(filename, url=None, recursive=False):
     '''
 
     if not os.path.exists(filename):
-        url = 'https://data.pyrocko.org/examples/' + filename
+        if url is None:
+            url = 'https://data.pyrocko.org/examples/' + filename
+
         if recursive:
             util.download_dir(url, filename)
         else:

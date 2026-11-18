@@ -269,7 +269,9 @@ def _download(url, fpath, username=None, password=None,
     urljoin = requests.compat.urljoin
 
     session = requests.Session()
-    session.header = header
+    if header:
+        session.headers.update(header)
+
     session.auth = None if username is None\
         else HTTPBasicAuth(username, password)
 
