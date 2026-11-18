@@ -433,3 +433,70 @@ class CarpetTestCase(unittest.TestCase):
         amp = num.abs(num.fft.rfft(cp.data, axis=1))
         num.testing.assert_allclose(
             num.median(amp, axis=1), 1.0, rtol=0.3)
+
+    def test_resample_band(self):
+        frequencies = num.linspace(0., 10., 501)
+        log_f = num.log(frequencies[1:])
+        nt = 4
+
+        def make(data, mask=None):
+            return carpet.Carpet(
+                data=data, mask=mask, deltat=1.,
+                component_axes={'frequency': frequencies})
+
+        # Constant: the band averages are exact, also for bands narrower
+        # than the spacing of the input. Component 0 is at 0 Hz, which is
+        # dropped for the logarithmic scale.
+        for nf in [7, 100, 2000]:
+            cp = make(num.full((frequencies.size, nt), 2.)).resample_band(
+                0.05, 9., nf)
+            self.assertEqual(cp.data.shape, (nf, nt))
+            num.testing.assert_allclose(cp.data, 2., rtol=1e-9)
+
+        # Linear in log frequency: the band averages are close to the value
+        # at the band centre, within the resolution of the input (log
+        # spacing < 0.02 above 1 Hz).
+        data = num.zeros((frequencies.size, nt))
+        data[1:, :] = (3. + 2. * log_f)[:, num.newaxis]
+        for nf in [7, 100, 2000]:
+            cp = make(data).resample_band(1., 9., nf)
+            f_out = cp.component_axes['frequency']
+            num.testing.assert_allclose(
+                cp.data, num.repeat(
+                    (3. + 2. * num.log(f_out))[:, num.newaxis], nt, axis=1),
+                atol=0.04)
+
+        # Bands outside the range of the input are NaN.
+        cp = make(data).resample_band(1e-3, 20., 30)
+        f_out = cp.component_axes['frequency']
+        inside = num.logical_and(
+            f_out > frequencies[1], f_out < frequencies[-1])
+        self.assertTrue(num.all(num.isnan(cp.data[f_out < frequencies[1]])))
+        self.assertTrue(num.all(num.isnan(cp.data[f_out > frequencies[-1]])))
+        self.assertTrue(num.all(num.isfinite(cp.data[inside][1:-1])))
+
+        # NaN and masked samples are left out: bands partially covered keep
+        # the value of their valid part, bands without data become NaN.
+        const = num.full((frequencies.size, nt), -25.)
+        gaps = num.zeros(const.shape, dtype=bool)
+        gaps[:100, 0] = True  # low frequencies missing
+        gaps[300:303, 1] = True  # a few components missing
+        gaps[:, 2] = True  # everything missing
+        nan_data = const.copy()
+        nan_data[gaps] = num.nan
+
+        for cp in [make(nan_data), make(const, mask=gaps)]:
+            result = cp.resample_band(0.05, 9., 40).data
+            f_out = cp.resample_band(0.05, 9., 40).component_axes['frequency']
+            ok = num.isfinite(result)
+            num.testing.assert_allclose(result[ok], -25., rtol=1e-12)
+            self.assertTrue(num.all(ok[:, 1]))
+            self.assertTrue(num.all(ok[:, 3]))
+            self.assertTrue(num.all(~ok[:, 2]))
+            self.assertTrue(num.all(~ok[f_out < frequencies[99], 0]))
+            self.assertTrue(num.all(ok[f_out > frequencies[101], 0]))
+
+        # Zero is a valid result.
+        zero = make(num.zeros((frequencies.size, nt))).resample_band(
+            0., 10., 10, scale='lin')
+        num.testing.assert_equal(zero.data, 0.)

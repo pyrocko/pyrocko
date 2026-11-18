@@ -11,6 +11,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 - Corrected the documented meaning of the satellite line-of-sight angles
   `theta` and `phi` (they were swapped in the help text).
+- Spectrograms near gaps and at the edges of the data are no longer shown
+  with wrong, too bright values in some frequency bands (Squirrel service,
+  carpet resampling).
 
 ## v2026.11.05
 

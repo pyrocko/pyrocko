@@ -1986,9 +1986,10 @@ class Carpet(Object):
 
         Components whose axis value does not meet the scale's condition, e.g.
         frequency 0 for logarithmic scale, are dropped first. Masked and NaN
-        input samples count as zero in the integration. Bands outside the
-        range of the component axis, or with a result of exactly zero, are
-        set to NaN. The result has no mask.
+        input samples are excluded from the integration: a band partially
+        covered by them is averaged over its valid parts only. Bands without
+        valid data or outside the range of the component axis are set to
+        NaN. The result has no mask.
 
         :param fmin:
             Lower end of the range of the new bands. Default: lower end of
@@ -2107,33 +2108,62 @@ class Carpet(Object):
         fslice = slice(iok[0], iok[-1]+1)
         fslice_out = slice(iok[0], iok[-1])
 
-        d_log_frequencies_half = num.diff(log_frequencies) * 0.5
+        d_log_frequencies = num.diff(log_frequencies)
         values = self.data.astype(num.float64)
         if self.mask is not None:
             values[self.mask] = num.nan
 
-        int_values = num.zeros_like(values)
-        num.nancumsum(
-            (values[1:, :] + values[:-1, :])
-            * d_log_frequencies_half[:, num.newaxis],
-            axis=0,
-            out=int_values[1:, :])
+        # Trapezoidal integration over the intervals between neighbouring
+        # components. Intervals touching a NaN sample are skipped and their
+        # width is excluded from the normalization, so that each band is
+        # averaged over its valid parts only.
+        segments = (values[1:, :] + values[:-1, :]) \
+            * (0.5 * d_log_frequencies)[:, num.newaxis]
 
-        i = num.searchsorted(log_frequencies, log_frequencies_out[fslice])
+        invalid = num.isnan(segments)
 
-        w1 = (log_frequencies_out[fslice] - log_frequencies[i-1]) \
-            / (log_frequencies[i] - log_frequencies[i-1])
+        # Band edge k lies in interval j[k], at fraction w[k] of its width.
+        log_frequencies_edges = log_frequencies_out[fslice]
+        j = num.clip(
+            num.searchsorted(log_frequencies, log_frequencies_edges),
+            1, log_frequencies.size - 1) - 1
 
-        w0 = 1.0 - w1
+        w = (log_frequencies_edges - log_frequencies[j]) / d_log_frequencies[j]
 
-        int_values_out = int_values[i-1, :] * w0[:, num.newaxis] \
-            + int_values[i, :] * w1[:, num.newaxis]
+        nonempty = (num.diff(j) > 0)[:, num.newaxis]
+
+        def integrate_bands(x):
+            # Sum of x over the intervals from band edge k to edge k+1,
+            # including the partial intervals at the edges. Only the values
+            # at the band edges are needed, so instead of a cumulative sum
+            # over all intervals, the intervals between neighbouring edges
+            # are summed with `reduceat`.
+            x_edges = x[j, :] * w[:, num.newaxis]
+            s = num.add.reduceat(x, j, axis=0)[:-1, :]
+            s *= nonempty  # `reduceat` gives x[j[k]] for empty ranges
+            s += x_edges[1:, :]
+            s -= x_edges[:-1, :]
+            return s
 
         values_out = num.full((nf, self.data.shape[1]), num.nan)
-        values_out[fslice_out, :] = num.diff(int_values_out, axis=0) \
-            / num.diff(log_frequencies_out[fslice])[:, num.newaxis]
+        values_out_band = values_out[fslice_out, :]
 
-        values_out[values_out == 0.0] = num.nan
+        if not num.any(invalid):
+            values_out_band[:, :] = integrate_bands(segments) \
+                / num.diff(log_frequencies_edges)[:, num.newaxis]
+
+        else:
+            segments[invalid] = 0.0
+            widths = num.where(
+                invalid, 0.0, d_log_frequencies[:, num.newaxis])
+
+            int_values = integrate_bands(segments)
+            int_widths = integrate_bands(widths)
+
+            # Tolerance for rounding errors.
+            eps = 1e-9 * num.diff(log_frequencies_edges)[:, num.newaxis]
+            ok = int_widths > eps
+            values_out_band[ok] = int_values[ok] / int_widths[ok]
 
         frequencies_out = exp(
             0.5 * (log_frequencies_out[1:] + log_frequencies_out[:-1]))
