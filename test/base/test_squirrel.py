@@ -1637,6 +1637,70 @@ class SquirrelTestCase(unittest.TestCase):
 
         sq.remove(handle)
 
+    def test_multi_spectrogram_stitching(self):
+        deltat = 1.0
+        tmin = util.str_to_time('1970-01-01 00:00:00')
+        nsamples = 4096
+        traces = [
+            trace.Trace(
+                'N', 'STA', '', 'Z',
+                tmin=tmin,
+                deltat=deltat,
+                ydata=num.random.normal(size=nsamples))]
+
+        database = squirrel.Database()
+        sq = squirrel.Squirrel(database=database)
+        handle = sq.add_volatile_waveforms(traces)
+
+        windowing = squirrel.Pow2Windowing(
+            nblock=2**4, nlevels=4, weighting_exponent=4)
+
+        musop = squirrel.MultiSpectrogramOperator(
+            quantity='counts', windowing=windowing)
+
+        musop.add_input(sq)
+
+        group = musop.get_spectrogram_groups(
+            codes=('N', 'STA', '', 'Z'),
+            tmin=tmin + 1024.,
+            tmax=tmin + 3072.)[0]
+
+        frequencies, weights = windowing.frequencies_and_weights(deltat)
+
+        for interpolation in ['cos', 'nearest_neighbor']:
+            # Same value in all levels: the merged spectrogram has this value
+            # everywhere, also where not all levels contribute.
+            for level in group.levels:
+                level.data[:, :] = 3.0
+
+            carpet = group.get_multi_spectrogram(interpolation=interpolation)
+            num.testing.assert_allclose(carpet.data, 3.0, rtol=1e-12)
+
+            # Deepest level without data in the first half: frequencies
+            # where it has a large weight become NaN, the others keep the
+            # value of the remaining levels.
+            deepest = group.levels[-1]
+            deepest.data[:, :deepest.nsamples // 2] = num.nan
+
+            carpet = group.get_multi_spectrogram(interpolation=interpolation)
+            ifirst = 0
+            weight_deepest = weights[-1] / num.sum(weights, axis=0)
+            ok = num.isfinite(carpet.data[:, ifirst])
+            num.testing.assert_allclose(carpet.data[ok], 3.0, rtol=1e-12)
+            assert num.all(ok[weight_deepest < 0.1 - 1e-9])
+            assert not num.any(ok[weight_deepest > 0.1 + 1e-9])
+            assert num.all(num.isfinite(carpet.data[:, -1]))
+
+            # Strict mode: NaN wherever the deepest level contributes.
+            carpet = group.get_multi_spectrogram(
+                interpolation=interpolation, min_weight=1.0)
+
+            nf_deepest = windowing.nfrequencies
+            assert not num.any(num.isfinite(carpet.data[:nf_deepest, ifirst]))
+            assert num.all(num.isfinite(carpet.data[nf_deepest:, ifirst]))
+
+        sq.remove(handle)
+
     def test_chopper_carpet(self):
 
         database = squirrel.Database()

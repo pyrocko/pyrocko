@@ -197,12 +197,27 @@ class SpectrogramGroup(guts.Object):
     windowing = Pow2Windowing.T()
     levels = guts.List.T(Carpet.T())
 
-    def get_multi_spectrogram(self, interpolation='cos'):
+    def get_multi_spectrogram(self, interpolation='cos', min_weight=0.9):
+        '''
+        Merge the levels into one spectrogram.
+
+        Each frequency is a weighted average over the levels covering it.
+        Levels without data (NaN) at a given time are left out and the
+        weights of the others are renormalized. The result is NaN where the
+        levels with data hold less than ``min_weight`` of the total weight.
+        '''
+
         frequencies, weights = self.windowing.frequencies_and_weights(
             self.deltat)
 
         times = self.levels[0].times
-        spectrogram = num.zeros((frequencies.size, times.size))
+        sum_values = num.zeros((frequencies.size, times.size))
+        sum_weights_all = num.zeros(frequencies.size)
+
+        # Weights of the levels with data, per sample. Only needed once a
+        # level without data is encountered.
+        sum_weights = None
+
         nfcut = frequencies.size
 
         # thalf0 = 0.5 * self.levels[0].deltat
@@ -221,9 +236,7 @@ class SpectrogramGroup(guts.Object):
                     (times + thalf0) - (level.tmin + thalf))
                     / level.deltat).astype(int)
 
-                spectrogram[:nfcut, :] \
-                    += level.data[index_f][:, index_t] \
-                    * weights[ilevel, :nfcut][:, num.newaxis]
+                values = level.data[index_f][:, index_t]
 
             elif interpolation == 'cos':
                 index_t = num.clip(
@@ -239,21 +252,42 @@ class SpectrogramGroup(guts.Object):
 
                 w0 = 1.0 - w1
 
-                spectrogram[:nfcut, :] \
-                    += w0[num.newaxis, :] \
-                    * level.data[index_f][:, index_t] \
-                    * weights[ilevel, :nfcut][:, num.newaxis]
-
-                spectrogram[:nfcut, :] \
-                    += w1[num.newaxis, :] \
-                    * level.data[index_f][:, index_t+1] \
-                    * weights[ilevel, :nfcut][:, num.newaxis]
+                data = level.data[index_f]
+                values = w0[num.newaxis, :] * data[:, index_t] \
+                    + w1[num.newaxis, :] * data[:, index_t+1]
 
             else:
                 raise ValueError(
                     'invalid interpolation method: %s' % interpolation)
 
+            weights_level = weights[ilevel, :nfcut][:, num.newaxis]
+            if num.all(num.isfinite(level.data)):
+                if sum_weights is not None:
+                    sum_weights[:nfcut, :] += weights_level
+
+            else:
+                if sum_weights is None:
+                    sum_weights = num.repeat(
+                        sum_weights_all[:, num.newaxis], times.size, axis=1)
+
+                valid = num.isfinite(values)
+                values[~valid] = 0.0
+                sum_weights[:nfcut, :] += valid * weights_level
+
+            sum_values[:nfcut, :] += values * weights_level
+            sum_weights_all[:nfcut] += weights[ilevel, :nfcut]
+
             nfcut -= self.windowing.nfrequencies // 2
+
+        if sum_weights is None:
+            spectrogram = sum_values / sum_weights_all[:, num.newaxis]
+
+        else:
+            spectrogram = num.full_like(sum_values, num.nan)
+            ok = sum_weights >= (min_weight * (1.0 - 1e-9)) \
+                * sum_weights_all[:, num.newaxis]
+
+            spectrogram[ok] = sum_values[ok] / sum_weights[ok]
 
         return Carpet(
             codes=self.codes,
