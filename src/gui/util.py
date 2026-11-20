@@ -1114,7 +1114,7 @@ class FigureFrame(qw.QFrame):
 
     def __init__(self, parent=None, figure_cls=None):
         qw.QFrame.__init__(self, parent)
-        fgcolor = plot.tango_colors['aluminium5']
+        fgcolor = plot.pyrocko_colors['gray-5']
         dpi = 0.5*(self.logicalDpiX() + self.logicalDpiY())
 
         font = qg.QFont()

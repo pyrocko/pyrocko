@@ -125,7 +125,7 @@ const depthThresholds = [15e3, 30e3, 60e3, 120e3, 240e3, 480e3]
 export const depthThemeName = d3
     .scaleThreshold()
     .domain(depthThresholds)
-    .range(['brick', 'sienna', 'ochre', 'foliage', 'ocean', 'sky', 'plum'])
+    .range(['ape', 'chipmunk', 'lion', 'frog', 'peacock', 'whale', 'hog'])
 
 export const depthColor = d3
     .scaleThreshold()

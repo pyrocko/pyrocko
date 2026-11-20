@@ -90,17 +90,16 @@ def apply_units(x, units):
 
 
 tango_colors = pcolor.g_tango_colors
+pyrocko_colors = pcolor.g_pyrocko_colors_RGB
 
+# Named colors accepted by :py:func:`color` and :py:func:`mpl_color`: Pyrocko
+# palette (e.g. ``'whale'``, ``'ape-dark'``, ``'gray-4'``) and, for backward
+# compatibility, the Tango palette (e.g. ``'skyblue2'``).
+named_colors = dict(tango_colors)
+named_colors.update(pyrocko_colors)
 
 graph_colors = [
-    tango_colors[_x] for _x in (
-        'scarletred2',
-        'skyblue3',
-        'chameleon3',
-        'orange2',
-        'plum2',
-        'chocolate2',
-        'butter2')]
+    pyrocko_colors[_x] for _x in pcolor.g_pyrocko_color_cycle_base]
 
 
 def color(x=None):
@@ -114,8 +113,8 @@ def color(x=None):
             return (0, 0, 0)
 
     elif isinstance(x, str):
-        if x in tango_colors:
-            return tango_colors[x]
+        if x in named_colors:
+            return named_colors[x]
 
     elif isinstance(x, tuple):
         return x
@@ -664,20 +663,15 @@ def mpl_color(x):
     '''
     Convert string into color float tuple ranged 0-1 for use with Matplotlib.
 
-    Accepts tango color names, matplotlib color names, and slash-separated
-    strings. In the latter case, if values are larger than 1., the color
-    is interpreted as 0-255 ranged. Single-valued (grayscale), three-valued
-    (color) and four-valued (color with alpha) are accepted. An
+    Accepts Pyrocko and Tango color names, matplotlib color names, and
+    slash-separated strings. In the latter case, if values are larger than
+    1., the color is interpreted as 0-255 ranged. Single-valued (grayscale),
+    three-valued (color) and four-valued (color with alpha) are accepted. An
     :py:exc:`InvalidColorDef` exception is raised when the convertion fails.
     '''
 
-    try:
-        pcolor.Color(x).rgba
-    except KeyError:
-        pass
-
-    if x in tango_colors:
-        return to01(tango_colors[x])
+    if x in named_colors:
+        return to01(named_colors[x])
 
     s = x.split('/')
     if len(s) in (1, 3, 4):

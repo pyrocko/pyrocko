@@ -6,7 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## Unreleased
 
-*empty*
+### Changed
+- New Pyrocko color palette (`pyrocko.color.g_pyrocko_colors`): calmer
+  colors, used by plots, Cake, Snuffler and the Squirrel service. The color
+  families are now named after animals: `ape`, `chipmunk`, `lion`, `frog`,
+  `turtle`, `peacock`, `whale` and `hog`, each with `-dark` and `-light`
+  shades, plus the grays `gray-1` to `gray-6`. **Breaking:** the old names
+  (`brick`, `sienna`, `ochre`, `foliage`, `pine`, `ocean`, `sky`, `plum`)
+  are removed; replace them in this order with the new names. The Tango
+  names (e.g. `skyblue2`) are unchanged.
 
 ## v2026.11.20
 

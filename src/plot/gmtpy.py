@@ -241,10 +241,13 @@ Unit inch in points.
 '''
 
 tango_colors = pcolor.g_tango_colors
+pyrocko_colors = pcolor.g_pyrocko_colors_RGB
 
-graph_colors = [tango_colors[_x] for _x in (
-    'scarletred2', 'skyblue3', 'chameleon3', 'orange2', 'plum2', 'chocolate2',
-    'butter2')]
+named_colors = dict(tango_colors)
+named_colors.update(pyrocko_colors)
+
+graph_colors = [
+    pyrocko_colors[_x] for _x in pcolor.g_pyrocko_color_cycle_base]
 
 
 def color(x=None):
@@ -253,9 +256,10 @@ def color(x=None):
 
     If ``x`` is None, a random color is returned. If it is an integer, the
     corresponding ``gmtpy.graph_colors[x]`` or black returned. If it is a
-    string and the corresponding ``gmtpy.tango_colors[x]`` exists, this is
-    returned, or the string is passed through. If ``x`` is a tuple, it is
-    transformed into the string form which GMT expects.
+    string and the corresponding ``gmtpy.named_colors[x]`` exists (Pyrocko or
+    Tango color name), this is returned, or the string is passed through. If
+    ``x`` is a tuple, it is transformed into the string form which GMT
+    expects.
     '''
 
     if x is None:
@@ -268,8 +272,8 @@ def color(x=None):
             return '0/0/0'
 
     elif isinstance(x, str):
-        if x in tango_colors:
-            return '%i/%i/%i' % tango_colors[x]
+        if x in named_colors:
+            return '%i/%i/%i' % named_colors[x]
         else:
             return x
 
@@ -287,8 +291,8 @@ def color_tup(x=None):
             return (0, 0, 0)
 
     elif isinstance(x, str):
-        if x in tango_colors:
-            return tango_colors[x]
+        if x in named_colors:
+            return named_colors[x]
 
     return x
 

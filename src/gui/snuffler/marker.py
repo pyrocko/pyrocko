@@ -50,15 +50,16 @@ def myctime(timestamp):
     return mystrftime(None, tt, ms)
 
 
+# Marker colors, three shades per marker kind (0-7). See Marker.select_color.
 g_color_b = [plot.color(x) for x in (
-    'scarletred1', 'scarletred2', 'scarletred3',
-    'chameleon1', 'chameleon2', 'chameleon3',
-    'skyblue1', 'skyblue2', 'skyblue3',
-    'orange1', 'orange2', 'orange3',
-    'plum1', 'plum2', 'plum3',
-    'chocolate1', 'chocolate2', 'chocolate3',
-    'butter1', 'butter2', 'butter3',
-    'aluminium3', 'aluminium4', 'aluminium5')]
+    'ape-light', 'ape', 'ape-dark',
+    'frog-light', 'frog', 'frog-dark',
+    'whale-light', 'whale', 'whale-dark',
+    'lion-light', 'lion', 'lion-dark',
+    'hog-light', 'hog', 'hog-dark',
+    'chipmunk-light', 'chipmunk', 'chipmunk-dark',
+    'peacock-light', 'peacock', 'peacock-dark',
+    'gray-3', 'gray-4', 'gray-5')]
 
 
 class MarkerParseError(Exception):

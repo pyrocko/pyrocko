@@ -6,7 +6,7 @@ import numpy as num
 from matplotlib import image, pyplot as plt
 
 from pyrocko import util
-from pyrocko.plot import smartplot
+from pyrocko.plot import smartplot, mpl_color
 
 from .. import common
 
@@ -89,7 +89,7 @@ class SmartPlotTestCase(unittest.TestCase):
 
         x = num.sin(phi) * phi
         y = num.cos(phi) * phi
-        p(0, 0).plot(x, y, 'o')
+        p(0, 0).plot(x, y, 'o', color=mpl_color('scarletred2'))
         self.save_and_compare(p, 'basic')
 
     def get_rng(self):
@@ -101,9 +101,9 @@ class SmartPlotTestCase(unittest.TestCase):
         rng = self.get_rng()
         x = num.arange(n) * 2.0
         y = rng.normal(size=n)
-        p(0, 0).plot(x, y, 'o')
+        p(0, 0).plot(x, y, 'o', color=mpl_color('scarletred2'))
         y = rng.normal(size=n)
-        p(1, 0).plot(x, y, 'o')
+        p(1, 0).plot(x, y, 'o', color=mpl_color('scarletred2'))
         self.save_and_compare(p, 'pair_v2')
 
 

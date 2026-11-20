@@ -95,15 +95,14 @@ def globe_cross_section():
     _have_registered_gcs = True
 
 
-tango_colors = pcolor.g_tango_colors
+pyrocko_colors = pcolor.g_pyrocko_colors_RGB
 
 
 def path2colorint(path):
     '''
     Calculate an integer representation deduced from path's given name.
     '''
-    s = sum([ord(char) for char in path.phase.given_name()])
-    return s
+    return sum([ord(char) for char in path.phase.given_name()]) - 80
 
 
 def light(color, factor=0.2):
@@ -118,13 +117,20 @@ def to01(c):
     return tuple(x/255. for x in c)
 
 
-colors = [to01(tango_colors[x+i]) for i in '321' for x in
-          'scarletred chameleon skyblue chocolate orange plum'.split()]
-shades = [light(to01(tango_colors['chocolate1']), i*0.1) for i in range(1, 9)]
-shades2 = [light(to01(tango_colors['orange1']), i*0.1) for i in range(1, 9)]
+colors = [to01(pyrocko_colors[x+suffix])
+          for suffix in ('-dark', '')
+          for x in pcolor.g_pyrocko_color_cycle_base]
+
+shades = [
+    light(to01(pyrocko_colors['lion-light']), i*0.05) for i in range(1, 9)]
+shades2 = [
+    light(to01(pyrocko_colors['chipmunk-light']), i*0.05) for i in range(1, 9)]
 
 shades_water = [
-    light(to01(tango_colors['skyblue1']), i*0.1) for i in range(1, 9)]
+    light(to01(pyrocko_colors['whale-light']), i*0.05) for i in range(1, 9)]
+
+color_vp = to01(pyrocko_colors['ape'])
+color_vs = to01(pyrocko_colors['whale'])
 
 
 def plot_xt(
@@ -777,8 +783,8 @@ def my_model_plot(mod, fig=None):
     z = mod.profile('z')
     vp = mod.profile('vp')
     vs = mod.profile('vs')
-    axes.plot(vp, z, color=colors[0], lw=2.)
-    axes.plot(vs, z, color=colors[2], lw=2.)
+    axes.plot(vp, z, color=color_vp, lw=2.)
+    axes.plot(vs, z, color=color_vs, lw=2.)
     ymin, ymax = axes.get_ylim()
     xmin, xmax = axes.get_xlim()
     xmin = 0.

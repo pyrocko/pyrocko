@@ -9,7 +9,7 @@ from .marker import EventMarker, PhaseMarker
 from ..util import make_QPolygonF
 from pyrocko.plot.beachball import mt2beachball, BeachballError
 from pyrocko.moment_tensor import kagan_angle
-from pyrocko.plot import tango_colors
+from pyrocko.plot import pyrocko_colors
 from pyrocko import orthodrome
 from pyrocko.util import time_to_str
 
@@ -128,7 +128,7 @@ class MarkerItemDelegate(qw.QStyledItemDelegate):
                 else:
                     pixmap = BeachballWidget(
                         moment_tensor=mt,
-                        color=qg.QColor(*tango_colors['scarletred3'])
+                        color=qg.QColor(*pyrocko_colors['ape-dark'])
                     ).to_qpixmap()
                     self.bbcache.insert(key, pixmap)
                 a, b, c, d = option.rect.getRect()

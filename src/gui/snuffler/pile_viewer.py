@@ -197,13 +197,12 @@ class ObjectStyle(object):
 
 box_styles = []
 box_alpha = 100
-for color in 'orange skyblue butter chameleon chocolate plum ' \
-             'scarletred'.split():
+for color in 'lion whale peacock frog chipmunk hog ape'.split():
 
     box_styles.append(ObjectStyle(
-        qg.QPen(qg.QColor(*pyrocko.plot.tango_colors[color+'3'])),
+        qg.QPen(qg.QColor(*pyrocko.plot.pyrocko_colors[color+'-dark'])),
         qg.QBrush(qg.QColor(
-            *(pyrocko.plot.tango_colors[color+'1'] + (box_alpha,)))),
+            *(pyrocko.plot.pyrocko_colors[color+'-light'] + (box_alpha,)))),
     ))
 
 box_styles_coverage = {}
@@ -211,39 +210,39 @@ box_styles_coverage = {}
 box_styles_coverage['waveform'] = [
     ObjectStyle(
         qg.QPen(
-            qg.QColor(*pyrocko.plot.tango_colors['aluminium3']),
+            qg.QColor(*pyrocko.plot.pyrocko_colors['gray-3']),
             1, qc.Qt.DashLine),
         qg.QBrush(qg.QColor(
-            *(pyrocko.plot.tango_colors['aluminium1'] + (50,)))),
+            *(pyrocko.plot.pyrocko_colors['gray-1'] + (50,)))),
     ),
     ObjectStyle(
-        qg.QPen(qg.QColor(*pyrocko.plot.tango_colors['aluminium4'])),
+        qg.QPen(qg.QColor(*pyrocko.plot.pyrocko_colors['gray-4'])),
         qg.QBrush(qg.QColor(
-            *(pyrocko.plot.tango_colors['aluminium2'] + (50,)))),
+            *(pyrocko.plot.pyrocko_colors['gray-2'] + (50,)))),
     ),
     ObjectStyle(
-        qg.QPen(qg.QColor(*pyrocko.plot.tango_colors['plum3'])),
+        qg.QPen(qg.QColor(*pyrocko.plot.pyrocko_colors['hog-dark'])),
         qg.QBrush(qg.QColor(
-            *(pyrocko.plot.tango_colors['plum1'] + (50,)))),
+            *(pyrocko.plot.pyrocko_colors['hog-light'] + (50,)))),
     )]
 
 box_styles_coverage['waveform_promise'] = [
     ObjectStyle(
         qg.QPen(
-            qg.QColor(*pyrocko.plot.tango_colors['skyblue3']),
+            qg.QColor(*pyrocko.plot.pyrocko_colors['whale-dark']),
             1, qc.Qt.DashLine),
         qg.QBrush(qg.QColor(
-            *(pyrocko.plot.tango_colors['skyblue1'] + (50,)))),
+            *(pyrocko.plot.pyrocko_colors['whale-light'] + (50,)))),
     ),
     ObjectStyle(
-        qg.QPen(qg.QColor(*pyrocko.plot.tango_colors['skyblue3'])),
+        qg.QPen(qg.QColor(*pyrocko.plot.pyrocko_colors['whale-dark'])),
         qg.QBrush(qg.QColor(
-            *(pyrocko.plot.tango_colors['skyblue1'] + (50,)))),
+            *(pyrocko.plot.pyrocko_colors['whale-light'] + (50,)))),
     ),
     ObjectStyle(
-        qg.QPen(qg.QColor(*pyrocko.plot.tango_colors['skyblue3'])),
+        qg.QPen(qg.QColor(*pyrocko.plot.pyrocko_colors['whale-dark'])),
         qg.QBrush(qg.QColor(
-            *(pyrocko.plot.tango_colors['skyblue2'] + (50,)))),
+            *(pyrocko.plot.pyrocko_colors['whale'] + (50,)))),
     )]
 
 sday = 60*60*24.       # \
@@ -537,7 +536,7 @@ class TimeAx(TimeScaler):
         TimeScaler.__init__(self, *args)
 
     def drawit(self, p, xprojection, yprojection):
-        pen = qg.QPen(qg.QColor(*pyrocko.plot.tango_colors['aluminium5']), 1)
+        pen = qg.QPen(qg.QColor(*pyrocko.plot.pyrocko_colors['gray-5']), 1)
         p.setPen(pen)
         font = qg.QFont()
         font.setBold(True)
@@ -3161,7 +3160,7 @@ def MakePileViewerMainClass(base):
             if printmode:
                 primary_color = (0, 0, 0)
             else:
-                primary_color = pyrocko.plot.tango_colors['aluminium5']
+                primary_color = pyrocko.plot.pyrocko_colors['gray-5']
 
             primary_pen = qg.QPen(qg.QColor(*primary_color))
 

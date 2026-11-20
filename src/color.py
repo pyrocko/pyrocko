@@ -43,8 +43,9 @@ Color formats
         available colors.::
 
             Color('white')
-            Color('butter1')
-            Color('skyblue2')
+            Color('whale')
+            Color('ape-dark')
+            Color('gray-3')
 
 
 .. py:data:: g_named_colors
@@ -85,41 +86,51 @@ g_pattern_rgb = re.compile(
     r'^(RGBA?|rgba?)\(([^,]+),([^,]+),([^,]+)(,([^)]+))?\)$')
 
 
+# Pyrocko palette, see maintenance/color-lab for the evaluation tools.
+# Hue families with dark, base and light shades, plus grays (1: lightest).
+# The cycle order keeps the first few colors distinct also for
+# color-vision deficiencies.
 g_pyrocko_colors = {
-    "plum-dark": "#835a84",
-    "plum": "#a77fa7",
-    "plum-light": "#c59fbe",
-    "sky-dark": "#2d6faa",
-    "sky": "#4693d7",
-    "sky-light": "#94c6fa",
-    "ocean-dark": "#1a979b",
-    "ocean": "#61c1c6",
-    "ocean-light": "#a6e3dd",
-    "foliage-dark": "#538246",
-    "foliage": "#8ead6e",
-    "foliage-light": "#cbdd81",
-    "ochre-dark": "#e68f0c",
-    "ochre": "#f0b01f",
-    "ochre-light": "#f5db85",
-    "sienna-dark": "#924013",
-    "sienna": "#af7050",
-    "sienna-light": "#cdb27d",
-    "brick-dark": "#a41a15",
-    "brick": "#bf4443",
-    "brick-light": "#d08481",
-    "gray-6": "#3c3c3c",
-    "gray-5": "#636363",
-    "gray-4": "#878787",
-    "gray-3": "#a8a8a8",
-    "gray-2": "#c6c6c6",
-    "gray-1": "#dedede",
-    "pine-dark": "#1c725e",
-    "pine": "#3d907f",
-    "pine-light": "#7db3a1",
+    "ape-dark": "#7b0012",
+    "ape": "#bd182d",
+    "ape-light": "#e27e79",
+    "chipmunk-dark": "#814525",
+    "chipmunk": "#ae6946",
+    "chipmunk-light": "#d39c80",
+    "lion-dark": "#ab7324",
+    "lion": "#dca048",
+    "lion-light": "#f2dcbf",
+    "frog-dark": "#516200",
+    "frog": "#869a37",
+    "frog-light": "#c0cf96",
+    "turtle-dark": "#006a4d",
+    "turtle": "#009770",
+    "turtle-light": "#7dc4b5",
+    "peacock-dark": "#006d70",
+    "peacock": "#46b4b0",
+    "peacock-light": "#b8e0e5",
+    "whale-dark": "#1c4579",
+    "whale": "#366ba1",
+    "whale-light": "#95c2f0",
+    "hog-dark": "#8f4a8d",
+    "hog": "#bd6cb7",
+    "hog-light": "#d9acd6",
+    "gray-6": "#3d3d3d",
+    "gray-5": "#5b5b5b",
+    "gray-4": "#7b7b7b",
+    "gray-3": "#9d9d9d",
+    "gray-2": "#c0c0c0",
+    "gray-1": "#e4e4e4",
 }
 
 g_pyrocko_color_cycle_base = [
-    'plum', 'sky', 'ocean', 'foliage', 'ochre', 'sienna', 'brick']
+    'whale', 'ape', 'frog', 'hog', 'lion', 'peacock', 'chipmunk']
+
+#: Pyrocko palette as integer ``(R, G, B)`` tuples, like
+#: :py:data:`g_tango_colors`.
+g_pyrocko_colors_RGB = dict(
+    (k, tuple(int(v[i:i+2], 16) for i in (1, 3, 5)))
+    for (k, v) in g_pyrocko_colors.items())
 
 
 g_tango_colors = {
