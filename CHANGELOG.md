@@ -6,9 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## Unreleased
 
+*empty*
+
+## v2026.11.20
+
 ### Added
 - Snuffler: Support newer Lego seismometer RP2040 ADC.
 ### Fixed
+- `squirrel jackseis` failed with an error on every run in v2026.11.05
+  (regression).
 - Corrected the documented meaning of the satellite line-of-sight angles
   `theta` and `phi` (they were swapped in the help text).
 - Spectrograms near gaps and at the edges of the data are no longer shown
