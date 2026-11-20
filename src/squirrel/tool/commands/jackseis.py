@@ -132,7 +132,7 @@ class OutputDataTypeChoice(StringChoice):
 
 class TraversalChoice(StringChoice):
     choices = ['network', 'station', 'channel', 'sensor']
-    name_to_grouping = {
+    name_to_group_by = {
         'network': '{i.network}....',
         'station': '{i.network}.{i.station}...',
         'sensor': '{i.network}.{i.station}.{i.location}.{i.channel_no_component}.',  # noqa
@@ -567,9 +567,9 @@ replacements. Examples: Direct replacement: ```XX``` - set all network codes to
 
             traversal = chain.get('traversal')
             if traversal is not None:
-                grouping = TraversalChoice.name_to_grouping[traversal]
+                group_by = TraversalChoice.name_to_group_by[traversal]
             else:
-                grouping = None
+                group_by = None
 
             frequency_taper = self.get_effective_frequency_taper(chain)
 
@@ -605,7 +605,7 @@ replacements. Examples: Direct replacement: ```XX``` - set all network codes to
                     codes=codes,
                     codes_exclude=codes_exclude,
                     snap_window=True,
-                    grouping=grouping):
+                    group_by=group_by):
 
                 if task is None:
                     task = make_task(
