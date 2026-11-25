@@ -280,6 +280,8 @@ class Chunk(Object):
                 (self.tmin + tmax_ip) / self.deltat) * self.deltat
 
             n_new = int(round((tmax_new - tmin_new) / self.deltat))
+            if n_new < 1:
+                continue
 
             i_control = num.concatenate((
                 offsets,
