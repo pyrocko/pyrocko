@@ -12,7 +12,7 @@ import numpy as num
 
 import matplotlib.pyplot as plt
 
-from pyrocko import util, guts, plot
+from pyrocko import util, guts, plot, trace
 from pyrocko.squirrel import model, error
 from . import base
 from ...carpet import Carpet
@@ -421,20 +421,30 @@ class MultiSpectrogramOperator(base.Operator):
             tmax_window = tmin_window + self.windowing.nblock * deltat
 
             trs = self._input.get_waveforms(
-                tmin=tmin_window,
-                tmax=tmax_window,
+                tmin=tmin_window-25*deltat,
+                tmax=tmax_window+25*deltat,
                 kind_codes_ids=[kind_codes_id],
-                want_incomplete=False,
+                want_incomplete=True,
+                maxgap=20,
                 accessor_id=self._accessor_id)
 
-            ntraces = len(trs)
+            nblock = self.windowing.nblock
 
-            assert ntraces <= 1
-            if ntraces:
-                tr = trs[0]
-                nblock = self.windowing.nblock
-                assert tr.ydata.size == nblock
-                return make_block(ilevel, self.windowing, tr.ydata)
+            ydata = None
+            for tr in trs:
+                try:
+                    tr_cut = tr.chop(tmin_window, tr.tmax, inplace=False)
+                except trace.NoData:
+                    continue
+
+                ydata = tr_cut.ydata[:nblock]
+                if ydata.size == nblock:
+                    break
+
+                ydata = None
+
+            if ydata is not None:
+                return make_block(ilevel, self.windowing, ydata)
 
             else:
                 return make_block(
