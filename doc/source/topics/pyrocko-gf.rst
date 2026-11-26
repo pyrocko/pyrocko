@@ -1,6 +1,11 @@
-**********************************************************************************
-Pyrocko-GF - *Geophysical forward modelling with pre-calculated Green’s functions*
-**********************************************************************************
+******************************************************************************************
+Pyrocko-GF :subtitle:`Geophysical forward modelling with pre-calculated Green’s functions`
+******************************************************************************************
+
+.. contents:: Contents
+  :local:
+  :depth: 2
+  :backlinks: none
 
 Introduction
 ============
@@ -30,9 +35,6 @@ GFs. It is implemented in the :mod:`pyrocko.gf` sub-package. Also
 included, is a powerful front end tool to create, inspect, and manipulate
 GF stores: the :program:`fomosto` tool ("forward model storage
 tool").
-
-.. contents :: Content
-  :depth: 2
 
 Media models
 ============

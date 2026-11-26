@@ -1,6 +1,6 @@
 
-Installation under Linux
-========================
+Linux :subtitle:`Installation under Linux`
+==========================================
 
 This page describes the most common ways to install Pyrocko under Linux. Pick
 the one that fits your situation:
@@ -209,10 +209,10 @@ Distribution specific details and prerequisite package lists
 .. toctree::
    :maxdepth: 1
 
-   Ubuntu, Debian, Mint, ... (deb based) <deb>
-   Fedora, Centos, ... (rpm based) <rpm>
-   OpenSuse <suse>
-   Arch <arch>
+   deb
+   rpm
+   suse
+   arch
 
 For instructions on how to install Pyrocko on other systems or if the
 installation with any of the above procedures fails, see :doc:`../index` or

@@ -7,11 +7,10 @@ Applications for everyday seismological practice.
 .. toctree::
    :maxdepth: 1
 
+   squirrel/index
    snuffler/index
+   sparrow/index
    cake/index
    fomosto/index
-   jackseis/index
    colosseo/index
-   squirrel/index
-   sparrow/index
    pyrocko/index

@@ -1,5 +1,5 @@
-Squirrel processing pipelines (mantras)
-=======================================
+Mantras :subtitle:`Processing pipelines`
+========================================
 
 .. warning::
 

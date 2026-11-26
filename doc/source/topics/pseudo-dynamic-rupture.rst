@@ -1,6 +1,11 @@
-##########################################################################
-Pseudo Dynamic Rupture - *A stress-based self-similar finite source model*
-##########################################################################
+##################################################################################
+Pseudo-dynamic rupture :subtitle:`A stress-based self-similar finite source model`
+##################################################################################
+
+.. contents:: Contents
+  :local:
+  :depth: 4
+  :backlinks: none
 
 ************
 Introduction
@@ -19,9 +24,6 @@ Theoretical foundation
 .. note ::
     
     Dahm, T., Heimann, S., Metz, M., Isken, M. P. (2021). A self-similar dynamic rupture model based on the simplified wave-rupture analogy. Geophysical Journal International. Volume 225, Issue 3, June 2021, Pages 1586–1604, https://doi.org/10.1093/gji/ggab045
-
-.. contents :: Content
-  :depth: 4
 
 *****************************
 Source implementation details

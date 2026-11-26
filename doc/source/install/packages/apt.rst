@@ -1,5 +1,5 @@
-Installation with apt (Debian, Ubuntu)
-======================================
+apt :subtitle:`Installation with apt (Debian, Ubuntu)`
+======================================================
 
 For Debian 12 (bookworm), Debian 13 (trixie), Ubuntu 22.04 (jammy), Ubuntu
 24.04 (noble) and Ubuntu 26.04 (resolute), prebuilt packages are available from

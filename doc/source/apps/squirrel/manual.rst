@@ -86,9 +86,10 @@ Options shared between subcommands are grouped into three categories:
 Examples
 --------
 
-.. contents :: Content
+.. contents:: Contents
   :local:
   :depth: 4
+  :backlinks: none
 
 Check data integrity
 ....................

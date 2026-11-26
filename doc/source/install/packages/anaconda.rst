@@ -1,5 +1,5 @@
-Installation with conda
-=======================
+conda :subtitle:`Installation with conda`
+=========================================
 
 `Anaconda <https://www.anaconda.com/>`_, is a cross-platform Python
 distribution with its own package manager ``conda``. For a more lightweight

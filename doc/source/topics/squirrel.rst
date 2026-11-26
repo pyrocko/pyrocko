@@ -2,8 +2,8 @@
 .. image:: /static/squirrel.svg
    :align: left
 
-Squirrel - *Data access infrastructure*
-=======================================
+Squirrel :subtitle:`Data access infrastructure`
+===============================================
 
 .. raw:: html
 

@@ -1,5 +1,5 @@
-Installation with pip
-=====================
+pip :subtitle:`Installation with pip`
+=====================================
 
 Pyrocko is available from the Python Package Index (`PyPI
 <https://pypi.org/project/pyrocko/>`_), as prebuilt packages for Linux, macOS
@@ -19,7 +19,7 @@ Variant 1: prerequisites from the system (recommended on Linux)
 
 Install the prerequisites with your system's package manager, create a virtual
 environment with access to them (``--system-site-packages``) and let pip
-install only Pyrocko itself. See :doc:`/install/system/linux/index` for the
+install only Pyrocko itself. See :doc:`Installation under Linux </install/system/linux/index>` for the
 package lists and the commands.
 
 Variant 2: everything from pip

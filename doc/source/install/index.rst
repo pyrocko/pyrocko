@@ -8,18 +8,30 @@ conda and pip, is the most common cause of installation problems (see
 
 Which way to choose:
 
-* **Debian and Ubuntu:** install the Pyrocko package from our apt repository,
-  see :doc:`packages/apt`. Updates come with the regular system updates.
-* **Other Linux distributions**, or if you need a newer version than the one in
-  the apt repository: install the prerequisites with your system's package
-  manager, and Pyrocko with pip into a virtual environment, see
-  :doc:`system/linux/index`.
-* **Anaconda/Miniconda users:** install Pyrocko with conda into a conda
-  environment, see :doc:`packages/anaconda`.
-* **macOS and Windows:** see :doc:`system/mac` and :doc:`system/windows`.
-* **Just trying out Pyrocko:** see the quick installation below.
-* **Development of Pyrocko:** install from source, see
-  :doc:`system/linux/index` and :doc:`details`.
+.. container:: admonition
+
+    .. list-table::
+        :header-rows: 1
+        :widths: 40 60
+
+        * - Your situation
+          - Way to install
+        * - **Debian or Ubuntu**
+          - :doc:`Prebuilt packages from our apt repository <packages/apt>`,
+            updated with the regular system updates
+        * - **Other Linux or need newer version**
+          - :doc:`pip in a virtual environment, prerequisites from the system
+            <system/linux/index>`
+        * - **Conda user**
+          - :doc:`Installation with conda <packages/anaconda>`
+        * - **macOS or Windows**
+          - :doc:`Installation on macOS <system/mac>` or
+            :doc:`Installation on Windows <system/windows>`
+        * - **Just trying out Pyrocko**
+          - :ref:`Quick installation <install-quick>` (see below)
+        * - **Working on Pyrocko itself**
+          - :doc:`Installation from source <details>`, see also
+            :ref:`Linux <linux-install-from-source>`
 
 .. toctree::
    :maxdepth: 2
@@ -27,6 +39,8 @@ Which way to choose:
    system/index
    packages/index
    details
+
+.. _install-quick:
 
 Quick installation for trying out Pyrocko
 -----------------------------------------
@@ -56,7 +70,7 @@ rules of thumb:
 
 * Use pip only inside a virtual environment, and never with ``sudo``.
 * In a conda environment, install everything with conda. The only exception
-  is installing Pyrocko itself from source, see :doc:`packages/anaconda`.
+  is installing Pyrocko itself from source, see :doc:`Installation with conda <packages/anaconda>`.
 * If you have installed Pyrocko with apt, do not install it with pip as well.
 
 To find out which Python you are using, run:
@@ -94,7 +108,7 @@ Support
 -------
 
 If you run into problems during installation, please let us know via `Pyrocko
-Issues <https://git.pyrocko.org/pyrocko/pyrocko/issues>`_ or join our `support forum
+Issues <https://git.pyrocko.org/pyrocko/pyrocko/issues>`_ or join our `Pyrocko Hive
 <https://hive.pyrocko.org/>`_.
 
 

@@ -1,8 +1,8 @@
 
 .. program:: pyrocko
 
-Pyrocko - *package introspection*
-=================================
+Pyrocko :subtitle:`Package introspection`
+=========================================
 
 The :program:`pyrocko` command line tool provides information about the Pyrocko
 installation in use.

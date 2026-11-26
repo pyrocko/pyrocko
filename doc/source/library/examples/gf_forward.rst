@@ -1,8 +1,9 @@
 Forward modeling synthetic seismograms and displacements
 ========================================================
 
-.. contents :: Content
+.. contents:: Contents
   :depth: 4
+  :backlinks: none
 
 Calculate synthetic seismograms from a local GF store
 -----------------------------------------------------
@@ -26,7 +27,7 @@ Download :download:`gf_forward_example1.py </../../examples/gf_forward_example1.
     Synthetic seismograms calculated through :class:`pyrocko.gf` displayed in :doc:`/apps/snuffler/index`. The three traces show the east, north and vertical synthetical displacement stimulated by a double-couple source at 155 km distance.
 
 
-Calculate synthetic seismograms using the Pseudo Dynamic Rupture
+Calculate synthetic seismograms using the pseudo-dynamic rupture
 ----------------------------------------------------------------
 
 Download :download:`gf_forward_pseudo_rupture_waveforms.py </../../examples/gf_forward_pseudo_rupture_waveforms.py>`
@@ -43,7 +44,7 @@ Download :download:`gf_forward_pseudo_rupture_waveforms.py </../../examples/gf_f
     :py:class:`~pyrocko.gf.seismosizer.PseudoDynamicRupture`.
 
 
-Calculate Coulomb Failure Stress (CFS) changes using the Pseudo Dynamic Rupture
+Calculate Coulomb Failure Stress (CFS) changes using the pseudo-dynamic rupture
 --------------------------------------------------------------------------------
 
 Download :download:`gf_forward_pseudo_rupture_cfs.py </../../examples/gf_forward_pseudo_rupture_cfs.py>`
@@ -126,7 +127,7 @@ Download :download:`okada_forward_example.py </../../examples/okada_forward_exam
 .. [#f1] Okada, Y., Gravity and potential changes due to shear and tensile faults in a half-space. In: Journal of Geophysical Research 82.2, 1018–1040. doi:10.1029/92JB00178, 1992.
 
 
-Calculate spatial surface displacement using the Pseudo Dynamic Rupture 
+Calculate spatial surface displacement using the pseudo-dynamic rupture
 -----------------------------------------------------------------------
 
 In this example we create a :class:`~pyrocko.gf.seismosizer.PseudoDynamicRupture` and compute the spatial static displacement at the surface invoked by that rupture [#f2]_.

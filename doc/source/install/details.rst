@@ -1,5 +1,5 @@
-Detailed installation instructions
-==================================
+Installation from source
+========================
 
 Pyrocko can be installed under any operating system where its prerequisites are
 available. This document describes details about its requirements which are

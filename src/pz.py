@@ -181,7 +181,8 @@ def read_to_pyrocko_response(filename=None, file=None, string=None):
     '''
     Read SAC pole-zero file into Pyrocko response object.
 
-    :returns: Response as a :py:class:~pyrocko.trace.PoleZeroResponse` object.
+    :returns: Response as a
+        :py:class:`~pyrocko.response.PoleZeroResponse` object.
     '''
 
     from pyrocko import trace
@@ -205,7 +206,7 @@ def read_to_stationxml_response(
         for the StationXML response should be computed.
     :type normalization_frequency: float
 
-    :returns: Response as a :py:class:~pyrocko.io.stationxml.Response` object
+    :returns: Response as a :py:class:`~pyrocko.io.stationxml.Response` object
         with a single pole-zero response stage.
     '''
 

@@ -1,5 +1,5 @@
-Installation on Windows
-=======================
+Windows :subtitle:`Installation on Windows`
+===========================================
 
 We provide binary pip and Anaconda packages for the Windows platform, for all
 Python versions supported by Pyrocko. If MSVC is installed, it is also possible
@@ -29,13 +29,13 @@ If you run into problems specific to Windows, please let us know in the
 From precompiled Anaconda packages
 ----------------------------------
 
-If you are using Anaconda under Windows, see :doc:`/install/packages/anaconda`.
+If you are using Anaconda under Windows, see :doc:`Installation with conda </install/packages/anaconda>`.
 
 From precompiled PIP packages
 -----------------------------
 
 If you want to use PIP to install Pyrocko under Windows, see
-:doc:`/install/packages/pip`.
+:doc:`Installation with pip </install/packages/pip>`.
 
 .. _windows-install-from-source:
 

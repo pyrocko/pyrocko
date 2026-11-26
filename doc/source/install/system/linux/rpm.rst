@@ -1,7 +1,7 @@
-Installation on Fedora and other rpm-based systems
-==================================================
+Fedora, CentOS :subtitle:`Installation on rpm-based systems`
+============================================================
 
-Use the general Linux installation instructions: :doc:`index`
+Use the general Linux installation instructions: :doc:`Installation under Linux <index>`
 
 Prerequisites
 -------------

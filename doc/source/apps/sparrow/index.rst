@@ -3,8 +3,12 @@
    :align: left
 
 
-Sparrow - *geospatial data visualization*
-=========================================
+Sparrow :subtitle:`Geospatial data visualization`
+=================================================
+
+.. raw:: html
+
+   <div style="clear:both"></div>
 
 The :program:`Sparrow` application provides a virtual globe to visualize
 earthquake hypocenters, earthquake source models, fault traces, topography
@@ -12,41 +16,14 @@ datasets and other geophysical datasets in 3D and over time. Its primary focus
 is on simplicity, allowing for interactive dataset exploration and export of
 short animations.
 
-.. raw:: html
-
-   <div style="clear:both"></div>
-
 .. image:: /static/sparrow/okataina.jpg
    :align: left
-
-.. note::
-
-   **The Sparrow application is currently in an experimental stage.**
-
-   * There may be some bugs for you to discover.
-   * Some essential features might still be missing.
-
-   Please help us by providing feedback through `Issues
-   <https://git.pyrocko.org/pyrocko/pyrocko/issues>`_, `Discussion
-   <https://hive.pyrocko.org/pyrocko-support/channels/sparrow>`_, or `Coding
-   <https://git.pyrocko.org/pyrocko/pyrocko/projects/5>`_. 
-
-   **We are grateful for any feedback**, even if it is just "it worked fine" or
-   "I find it annoying that...".
 
 Requirements
 ------------
 
-* The Sparrow has one additional requirement which (on purpose) is not listed
-  as a hard dependency for a default installation of Pyrocko: `VTK
-  <https://vtk.org/>`_. Please install it with your installation method of
-  choice (e.g. on a deb based Linux, use ``apt install python3-vtk9``, in a
-  pip-managed environment use ``pip install vtk``, or under Anaconda/Miniconda
-  use ``conda install vtk``).
 * Make sure your graphics card driver setup allows for hardware-accelerated
-  OpenGL (e.g. check with ``glxinfo -B``, look for ``OpenGL renderer``). If you
-  have an NVIDIA graphics card, you may want to install their proprietary
-  drivers.
+  OpenGL (e.g. check with ``glxinfo -B``, look for ``OpenGL renderer``).
 * For visualization of InSAR scenes, `Kite <https://pyrocko.org/kite/>`_ is
   needed.
 

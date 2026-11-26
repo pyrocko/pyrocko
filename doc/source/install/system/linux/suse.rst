@@ -1,7 +1,7 @@
-Installation on OpenSuse systems
-================================
+openSUSE :subtitle:`Installation on openSUSE`
+=============================================
 
-Use the general Linux installation instructions: :doc:`index`
+Use the general Linux installation instructions: :doc:`Installation under Linux <index>`
 
 Prerequisites
 -------------

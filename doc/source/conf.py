@@ -15,7 +15,6 @@
 from datetime import datetime as dt
 from pyrocko import version as pyrocko_version
 from pyrocko._compatibility_modules import compatibility_modules
-import sphinx_sleekcat_theme
 
 # If extensions (or modules to document with autodoc) are in another directory,
 # add these directories to sys.path here. If the directory is relative to the
@@ -36,6 +35,7 @@ extensions = [
   'sphinx.ext.intersphinx',
   'sphinx.ext.autosummary',
   'sphinx_qt_documentation',
+  'sphinx_pyrocko_theme',  # py:gattribute / py:gattr for guts objects
 ]
 
 qt_documentation = 'PyQt5'
@@ -122,8 +122,8 @@ add_module_names = False
 # output. They are ignored by default.
 # show_authors = False
 
-# The name of the Pygments (syntax highlighting) style to use.
-pygments_style = 'sphinx'
+# The Pygments (syntax highlighting) style comes from the theme (Pyrocko
+# palette, light and dark).
 
 # A list of ignored prefixes for module index sorting.
 modindex_common_prefix = ['pyrocko.']
@@ -133,33 +133,24 @@ modindex_common_prefix = ['pyrocko.']
 
 # The theme to use for HTML and HTML Help pages.  See the documentation for
 # a list of builtin themes.
-html_theme = 'sphinx_sleekcat_theme'
+# (sphinx-pyrocko-theme, https://git.pyrocko.org/pyrocko/sphinx-pyrocko-theme)
+html_theme = 'pyrocko'
 
 # Theme options are theme-specific and customize the look and feel of a theme
-# further.  For a list of options available for each theme, see the
-# documentation.
+# further. See the README of sphinx-pyrocko-theme for the available options.
 html_theme_options = {
-    'bodyfont': '"Lucida Grande",Arial,sans-serif',
-    'headfont': '"Lucida Grande",Arial,sans-serif',
-    'codefont': 'monospace,sans-serif',
-    'linkcolor': '#204a87',
-    'visitedlinkcolor': '#204a87',
-    'nosidebar': True,
-    # 'appendcss': open('style.css').read(),
-    # 'googlewebfonturl':'https://fonts.googleapis.com/css?family=Roboto+Slab',
-    # 'bodyfont': '"Roboto Slab",Arial,sans-serif',
+    'navbar_links': [
+        ('Code', 'https://git.pyrocko.org/pyrocko/pyrocko'),
+        ('Chat', 'https://hive.pyrocko.org/'),
+    ],
 }
-pygments_style = 'friendly'
-
-# Add any paths that contain custom themes here, relative to this directory.
-html_theme_path = [sphinx_sleekcat_theme.get_html_theme_path()]
 
 # The name for this set of Sphinx documents.  If None, it defaults to
 # "<project> v<release> documentation".
-html_title = u"%s v%s Manual" % (project, release)
+html_title = "%s Manual (v%s)" % (project, release)
 
 # A shorter title for the navigation bar.  Default is the same as html_title.
-# html_short_title = u"%s Manual" % project
+html_short_title = "%s Manual" % project
 
 # The name of an image file (relative to this directory) to place at the top
 # of the sidebar.

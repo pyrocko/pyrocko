@@ -1,9 +1,9 @@
-Installation on Ubuntu, Debian, Mint, ...
-=========================================
+Debian, Ubuntu, Mint :subtitle:`Installation on deb-based systems`
+==================================================================
 
 Prebuilt packages for Debian and Ubuntu are available from our apt
-repository, see :doc:`/install/packages/apt`. For the installation with pip or
-from source, see the general Linux installation instructions: :doc:`index`
+repository, see :doc:`Installation with apt (Debian, Ubuntu) </install/packages/apt>`. For the installation with pip or
+from source, see the general Linux installation instructions: :doc:`Installation under Linux <index>`
 
 Prerequisites
 -------------

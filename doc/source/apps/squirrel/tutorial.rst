@@ -21,9 +21,10 @@ For an introduction on how to use the Squirrel framework in your own code, head
 on over to :doc:`Examples: Squirrel powered data access
 </library/examples/squirrel/index>`.
 
-.. contents :: Content
+.. contents:: Contents
   :local:
   :depth: 4
+  :backlinks: none
 
 
 Downloading data

@@ -308,14 +308,14 @@ Download :download:`dynamic_rupture_map.py
 
 .. figure :: /static/dynamic_map_tractions.png
     :align: center
-    :alt: Stress drop plotted as a map acting on the Pseudo Dynamic Rupture
+    :alt: Stress drop plotted as a map acting on the pseudo-dynamic rupture
 
     Length of the stress drop vectors, which act on each subfault (patch) of
     the :py:class:`~pyrocko.gf.seismosizer.PseudoDynamicRupture`.
 
 .. figure :: /static/dynamic_map_dislocation_3s.png
     :align: center
-    :alt: Dislocation of the Pseudo Dynamic Rupture after 3 s of rupture
+    :alt: Dislocation of the pseudo-dynamic rupture after 3 s of rupture
 
     Shown is the length of the dislocation vectors of each subfault 3 s after
     the rupture initiation. The rupture nucleation point is marked with the
@@ -337,14 +337,14 @@ Download :download:`dynamic_rupture_viewer.py
 
 .. figure :: /static/dynamic_view_source_traction.png
     :align: center
-    :alt: Stress drop on the Pseudo Dynamic Rupture plotted as on plane view
+    :alt: Stress drop on the pseudo-dynamic rupture plotted as on plane view
 
     Length of the stress drop vectors, which act on each subfault (patch) of
     the :py:class:`~pyrocko.gf.seismosizer.PseudoDynamicRupture`.
 
 .. figure :: /static/dynamic_view_source_dislocation.png
     :align: center
-    :alt: Dislocation of the Pseudo Dynamic Rupture after 3 s of rupture
+    :alt: Dislocation of the pseudo-dynamic rupture after 3 s of rupture
 
     Shown is the length of the dislocation vectors of each subfault 3 s after
     the rupture initiation. The rupture nucleation point is marked with the
@@ -352,7 +352,7 @@ Download :download:`dynamic_rupture_viewer.py
 
 .. figure :: /static/dynamic_view_source_moment.png
     :align: center
-    :alt: Cumulative seismic moment release of the Pseudo Dynamic Rupture
+    :alt: Cumulative seismic moment release of the pseudo-dynamic rupture
 
     Shown is the sum of all subfault seismic moment releases of the
     :py:class:`~pyrocko.gf.seismosizer.PseudoDynamicRupture`.

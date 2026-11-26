@@ -1,5 +1,5 @@
-Colosseo - *earthquake scenario generator*
-==========================================
+Colosseo :subtitle:`Earthquake scenario generator`
+==================================================
 
 .. highlight:: sh
 

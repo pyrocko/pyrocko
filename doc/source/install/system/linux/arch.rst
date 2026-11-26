@@ -1,7 +1,7 @@
-Installation on Arch Linux systems
-==================================
+Arch Linux :subtitle:`Installation on Arch Linux`
+=================================================
 
-Use the general Linux installation instructions: :doc:`index`
+Use the general Linux installation instructions: :doc:`Installation under Linux <index>`
 
 Prerequisites
 -------------

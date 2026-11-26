@@ -1,5 +1,5 @@
-Snuffler - *seismogram browser and workbench*
-=============================================
+Snuffler :subtitle:`Seismogram browser and workbench`
+=====================================================
 
 Snuffler is a seismogram browser and workbench.
 
