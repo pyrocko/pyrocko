@@ -35,6 +35,7 @@ steps:
   image: pyrocko-docs
   pull: never
   commands:
+  - pip3 install --no-deps --force-reinstall git+https://git.pyrocko.org/pyrocko/sphinx-pyrocko-theme.git
   - pip3 install --no-deps . && cd doc && make html
   - python3 -m pyrocko.print_version short > build/html/version.txt
 
