@@ -2892,52 +2892,51 @@ def deoverlap(traces, precedence='longest', snap_times_globally=False):
         if precedence == 'longest':
             group.sort(key=lambda tr: -(tr.tmax - tr.tmin))
 
-        for tr in group:
-            keep = tr
-            tr_tmin = tr.tmin
-            tr_tmax = tr.tmax
-
+        def span(x):
             if snap_times_globally:
-                tr_tmin = snap(tr_tmin, tr.deltat)
-                tr_tmax = snap(tr_tmax, tr.deltat)
+                return snap(x.tmin, x.deltat), snap(x.tmax, x.deltat)
+            else:
+                return x.tmin, x.tmax
 
+        def cut(x, tmin, tmax):
+            # Trace.chop is in-place by default, Carpet.chop is
+            # out-of-place; copy first to handle both the same way.
+            x = x.copy()
+            try:
+                x_cut = x.chop(tmin, tmax)
+            except NoData:
+                return []
+
+            return [x if x_cut is None else x_cut]
+
+        for tr in group:
+            # Pieces of tr not covered by any trace with higher precedence.
+            # A trace fully containing one with higher precedence is split
+            # in two.
+            pieces = [tr]
             for have in group_out:
-                have_tmin = have.tmin
-                have_tmax = have.tmax
-                if snap_times_globally:
-                    have_tmin = snap(have_tmin, have.deltat)
-                    have_tmax = snap(have_tmax, have.deltat)
+                have_tmin, have_tmax = span(have)
+                pieces_next = []
+                for piece in pieces:
+                    tr_tmin, tr_tmax = span(piece)
+                    if tr_tmax < have_tmin or tr_tmin > have_tmax:
+                        pieces_next.append(piece)
+                        continue
 
-                if tr_tmax < have_tmin or tr_tmin > have_tmax:
-                    pass
-                elif tr_tmin < have_tmin and tr_tmax >= have_tmin:
-                    if keep is tr:
-                        keep = keep.copy()
-                    try:
-                        # Trace.chop is in-place by default
-                        # Carpet.chop is out-of-place
-                        keep = keep.chop(tr_tmin, have_tmin)
-                    except NoData:
-                        keep = None
-                        break
-                elif tr_tmin >= have_tmin and tr_tmax <= have_tmax:
-                    keep = None
+                    if tr_tmin < have_tmin:
+                        pieces_next.extend(cut(piece, tr_tmin, have_tmin))
+
+                    if tr_tmax > have_tmax:
+                        pieces_next.extend(cut(
+                            piece,
+                            have_tmax+piece.deltat,
+                            tr_tmax+piece.deltat))
+
+                pieces = pieces_next
+                if not pieces:
                     break
-                elif tr_tmin <= have_tmax and tr_tmax > have_tmax:
-                    if keep is tr:
-                        keep = keep.copy()
-                    try:
-                        keep = keep.chop(
-                            have_tmax+tr.deltat, tr_tmax+tr.deltat)
-                    except NoData:
-                        keep = None
-                        break
-                else:
-                    print(tr_tmin, tr_tmax, have_tmin, have_tmax)
-                    assert False
 
-            if keep is not None:
-                group_out.append(keep)
+            group_out.extend(pieces)
 
         traces_out.extend(sorted(group_out, key=lambda tr: tr.tmin))
 

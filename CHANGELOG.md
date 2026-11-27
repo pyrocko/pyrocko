@@ -16,6 +16,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   are removed; replace them in this order with the new names. The Tango
   names (e.g. `skyblue2`) are unchanged.
 
+### Fixed
+- Merging new data into existing files (`squirrel cascade --merge`,
+  `squirrel merge`) could delete the stored data following the newly added
+  part.
+
 ## v2026.11.20
 
 ### Added

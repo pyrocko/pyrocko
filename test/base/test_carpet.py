@@ -188,6 +188,30 @@ class CarpetTestCase(unittest.TestCase):
             self.assertTrue(num.all(cp.data[0, :5] == 1.))
             self.assertTrue(num.all(cp.data[0, 5:] == 2.))
 
+    def test_save_check_append_merge_inside(self):
+        # New carpet strictly inside the stored one: the stored data after
+        # the new carpet must be kept.
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = os.path.join(tmpdir, 'test.rug')
+            rug.save(
+                [self._make_rug_carpet(0., 100, 1.)], path, overwrite=True)
+
+            rug.save(
+                [self._make_rug_carpet(40., 10, 2.)],
+                path,
+                append=True,
+                check_append=True,
+                check_append_merge=True)
+
+            carpets = list(cp for (_, cp) in rug.iload(path))
+            self.assertEqual(len(carpets), 1)
+            cp = carpets[0]
+            self.assertEqual(cp.tmin, 0.)
+            self.assertEqual(cp.nsamples, 100)
+            self.assertTrue(num.all(cp.data[:, :40] == 1.))
+            self.assertTrue(num.all(cp.data[:, 40:50] == 2.))
+            self.assertTrue(num.all(cp.data[:, 50:] == 1.))
+
     def _make_masked_carpet(self, tmin=0., nsamples=12, dtype=float):
         data = num.arange(2 * nsamples, dtype=dtype).reshape(2, nsamples)
         mask = num.zeros(data.shape, dtype=bool)

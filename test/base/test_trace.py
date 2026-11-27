@@ -207,6 +207,23 @@ class TraceTestCase(unittest.TestCase):
                     # print(', '.join(
                     #     '%g - %g' % (tr.tmin, tr.tmax) for tr in xs))
 
+    def testDeoverlapFirstContained(self):
+        # A trace with lower precedence fully containing ones with higher
+        # precedence must be split, not truncated.
+        a = trace.Trace(deltat=1., ydata=num.full(5, -1.), tmin=10.)
+        b = trace.Trace(deltat=1., ydata=num.full(5, -2.), tmin=30.)
+        c = trace.Trace(deltat=1., ydata=num.arange(100.), tmin=0.)
+        xs = trace.deoverlap([a, b, c], precedence='first')
+        trace.check_overlaps(xs)
+        assert [(tr.tmin, tr.tmax) for tr in xs] == [
+            (0., 9.), (10., 14.), (15., 29.), (30., 34.), (35., 99.)]
+
+        for tr in xs:
+            if tr.ydata[0] >= 0.:
+                assert numeq(tr.ydata, tr.get_xdata(), 1e-6)
+
+        assert c.tmin == 0. and c.data_len() == 100
+
     def testRotation(self):
         s2 = math.sqrt(2.)
         ndata = num.array([s2, s2], dtype=float)
