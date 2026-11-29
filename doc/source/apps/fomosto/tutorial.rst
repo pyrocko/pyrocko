@@ -16,8 +16,8 @@ Green's function traces can then be reused several or many times as required in
 a typical application.
 
 Regarding Green's function creation as an independent step in a use-case's
-processing chain encourages the storage of these in an application independant form.
-They can then immediatly be reused when new data is to be processed, they can
+processing chain encourages the storage of these in an application independent form.
+They can then immediately be reused when new data is to be processed, they can
 be shared between different applications and they can also be passed to other
 researchers, allowing them to focus on their own application rather then
 spending days of work to get their Green's function setup ready.
@@ -78,8 +78,8 @@ started without any arguments.
         fomosto <subcommand> --help
 
 The first argument selects the subcommand. All other arguments and options are
-dependant on the subcommand. Options start with a double dash, as in
-``--option``. If an option takes an argument, it must immediatly follow the
+dependent on the subcommand. Options start with a double dash, as in
+``--option``. If an option takes an argument, it must immediately follow the
 option, as in ``--option=argument``.
 
 Creating a new Green's function store
@@ -341,7 +341,7 @@ The initial contents of the QSEIS specific configuration file ``extra/qseis``::
     The syntax for the timings in the ``time_region`` and ``cut`` in the above
     example configuration is described in :py:class:`pyrocko.gf.meta.Timing`.
 
-If configuration values have been changed, it may be neccessary to rebuild the
+If configuration values have been changed, it may be necessary to rebuild the
 tabulated phase arrivals or the Green's functions. By default, Fomosto will
 refuse to overwrite any GF store content. Use the ``--force`` option to override
 this behaviour::
@@ -369,7 +369,7 @@ range by the smallest and largest distances between possible source points and
 receiver positions. How dense the grid has to be made depends on whether we
 want to be able to later interpolate the Green's function between neighboring
 nodes (a requirement for the analysis of extended sources) or if we don't have
-such a requirement. For bilinear interpolation to work fine, it is neccessary
+such a requirement. For bilinear interpolation to work fine, it is necessary
 to make the grid dense enough, so that no aliasing effects can occur. This
 means that the grid spacing *dx* should be (considerably) smaller than *v_min /
 f_max*, where *v_min* is the slowest apparent velocity of the seismic waves at
@@ -602,7 +602,7 @@ For some applications, it can be useful if the sampling rate of the Green's
 functions are variable; for example if the method first analyses the lower
 frequency content of the signal and in a later stage refines the results
 including higher frequencies or if the frequency range to be analysed is
-dependant on the magnitude of the source. Because a lower sampling rate typically
+dependent on the magnitude of the source. Because a lower sampling rate typically
 also means that the Green's functions are required on a less dense spacial grid,
 this can lead to less computational effort and lower memory consumption of the
 application.
@@ -636,7 +636,7 @@ variants can be used::
 How to combine or split Green's function stores
 -----------------------------------------------
 
-Sometimes, it is neccessary to combine or split Green's function stores. For
+Sometimes, it is necessary to combine or split Green's function stores. For
 example if we want to extend an existing store with more additional source
 depths, or if we wish to extract a subset of an existing database.  This is
 done with Fomosto by creating an empty target store with the desired extents
