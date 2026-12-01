@@ -57,5 +57,4 @@ build 3.11 build_windows
 build 3.12 build_windows
 build 3.13 build_windows
 build 3.14 build_windows
-# Python 3.15: enable when its dependencies are available.
-# build 3.15 build_windows
+build 3.15 build_windows

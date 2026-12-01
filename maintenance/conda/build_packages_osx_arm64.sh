@@ -53,5 +53,4 @@ build 3.11 build
 build 3.12 build
 build 3.13 build
 build 3.14 build
-# Python 3.15: enable when its dependencies are available.
-# build 3.15 build
+build 3.15 build

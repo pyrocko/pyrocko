@@ -1073,9 +1073,8 @@ steps:
   - conda create -y -n py314 python=3.14 msys2-tar msys2-gzip msys2-patch setuptools pip numpy>2
   - conda run --no-capture-output -n py314 python -m pip wheel -v -w dist "--only-binary=:all:" .
 
-  # Python 3.15: enable when its dependencies are available.
-  # - conda create -y -n py315 python=3.15 msys2-tar msys2-gzip msys2-patch setuptools pip numpy>2
-  # - conda run --no-capture-output -n py315 python -m pip wheel -v -w dist "--only-binary=:all:" .
+  - conda create -y -n py315 python=3.15 msys2-tar msys2-gzip msys2-patch setuptools pip numpy>2
+  - conda run --no-capture-output -n py315 python -m pip wheel -v -w dist "--only-binary=:all:" .
 
 - name: upload-testing
   when:
@@ -1131,14 +1130,13 @@ platform:
   arch: arm64
 
 steps:
-# Python 3.15: enable when its dependencies are available.
-# - name: build-3.15
-#   commands:
-#   - mkdir -p wheels
-#   - /usr/local/bin/python3.15 -m venv venv-3.15
-#   - venv-3.15/bin/python -m pip install --upgrade pip
-#   - venv-3.15/bin/python -m pip install wheel
-#   - venv-3.15/bin/python -m pip wheel -v . -w dist "--only-binary=:all:"
+- name: build-3.15
+  commands:
+  - mkdir -p wheels
+  - /usr/local/bin/python3.15 -m venv venv-3.15
+  - venv-3.15/bin/python -m pip install --upgrade pip
+  - venv-3.15/bin/python -m pip install wheel
+  - venv-3.15/bin/python -m pip wheel -v . -w dist "--only-binary=:all:"
 - name: build-3.14
   commands:
   - mkdir -p wheels
