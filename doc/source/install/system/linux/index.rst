@@ -98,7 +98,7 @@ start the applications without activating, e.g. ``~/venv/pyrocko/bin/snuffler``.
 * To update Pyrocko, activate the virtual environment and run
   ``pip install --upgrade pyrocko``.
 * To remove it, simply delete the directory ``~/venv/pyrocko``.
-* If pip starts to download NumPy, SciPy, PyQt5 or other prerequisites, one of
+* If pip starts to download NumPy, SciPy, PyQt or other prerequisites, one of
   them is missing on your system. Stop pip (:kbd:`Ctrl-C`), install the missing
   package with your system's package manager (Step 1) and run pip again.
 * If no prebuilt pip package of Pyrocko exists for your Python version (e.g.
@@ -124,7 +124,7 @@ packages, only the Python interpreter itself.
     pip install "pyrocko[gui]"
 
 The ``[gui]`` part also installs the prerequisites of the GUI applications
-(PyQt5 and VTK); leave it out if you don't need them. On Debian and Ubuntu, the
+(PyQt6 and VTK); leave it out if you don't need them. On Debian and Ubuntu, the
 ``venv`` module needs the package ``python3-venv``.
 
 Activating, updating and removing work as described above. Compared to the
@@ -168,7 +168,7 @@ Into a virtual environment, prerequisites from pip
     python -m venv myenv
     source myenv/bin/activate
     pip install .                          # pip auto-resolves prerequisites (!)
-    pip install --only-binary :all: PyQt5 PyQtWebEngine # for Snuffler
+    pip install --only-binary :all: PyQt6 PyQt6-WebEngine # for Snuffler
 
 
 Into a virtual environment, prerequisites from the system

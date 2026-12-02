@@ -9,6 +9,6 @@ requests
 pytest
 jinja2
 pybtex
-PyQt5
-vtk
+PyQt6
+vtk>=9.2
 tornado

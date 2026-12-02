@@ -765,7 +765,7 @@ steps:
   #- C:\\Windows\\System32\\cleanmgr.exe /dC
   #- Remove-Item -Recurse -Force -ErrorAction Ignore C:\\Users\\IEUser\\miniconda3\\Lib\\site-packages\\pyrocko
   # 2024-09-24: current vtk package is incompatible with python 3.12 and using python 3.11 leads to other random dependency issues; omitting vtk
-  - conda create --name test_env_${DRONE_BUILD_NUMBER} --yes python=3.12 pytest msys2-tar msys2-gzip msys2-patch setuptools wheel numpy>=1.16 scipy>=1.0 pyyaml matplotlib requests jinja2 pyqt=5
+  - conda create --name test_env_${DRONE_BUILD_NUMBER} --yes python=3.12 pytest msys2-tar msys2-gzip msys2-patch setuptools wheel numpy>=1.16 scipy>=1.0 pyyaml matplotlib requests jinja2 pyqt>=6
   #- conda run --no-capture-output --name test_env_${DRONE_BUILD_NUMBER} python install.py deps conda --yes
   - conda run --no-capture-output --name test_env_${DRONE_BUILD_NUMBER} python install.py user --yes
   # After a restart of Windows by itself (e.g. by Windows Update), the
@@ -971,7 +971,7 @@ steps:
   commands:
   - pip3 install -f dist pyrocko --no-index --no-deps --break-system-packages
   - pip3 install -f dist pyrocko --break-system-packages
-  - pip3 install --only-binary=PyQt5 PyQt5 jinja2 pytest --break-system-packages
+  - pip3 install --only-binary=PyQt6 PyQt6 jinja2 pytest --break-system-packages
   - xvfb-run -s '-screen 0 640x480x24' python3 -m pytest -v
   environment:
     PYROCKO_TEST_SKIP_INTERNET: 1

@@ -26,14 +26,14 @@ installed from source:
    * `Python <http://www.python.org/>`_ (>= 3.10, with development headers)
    * `NumPy <http://numpy.scipy.org/>`_ (>= 1.16, with development headers)
    * `SciPy <http://scipy.org/>`_ (>= 1.0)
-   * `matplotlib <http://matplotlib.sourceforge.net/>`_ (with Qt5 backend)
+   * `matplotlib <http://matplotlib.sourceforge.net/>`_ (with Qt backend)
    * `pyyaml <https://bitbucket.org/xi/pyyaml>`_
-   * `PyQt5 <http://www.riverbankcomputing.co.uk/software/pyqt/intro>`_ (only needed for the GUI apps)
+   * `PyQt6 <http://www.riverbankcomputing.co.uk/software/pyqt/intro>`_ or PyQt5 (only needed for the GUI apps)
    * `requests <http://docs.python-requests.org/en/master/>`_
    * `tornado <https://www.tornadoweb.org/en/stable/>`_
 
 * Optional Python modules:
-   * `VTK <https://vtk.org>`_ (with Python bindings, required for the :program:`Sparrow` app)
+   * `VTK <https://vtk.org>`_ (with Python bindings, required for the :program:`Sparrow` app; VTK >= 9.2 for use with PyQt6)
    * `Jinja2 <http://jinja.pocoo.org/>`_ (required for the :ref:`fomosto report <fomosto_report>` subcommand)
    * `pytest <https://pytest.org>`_ (to run the unittests)
    * `coverage <https://pypi.python.org/pypi/coverage>`_ (unittest coverage report)
@@ -45,6 +45,11 @@ installed from source:
    * `QSEIS <https://git.pyrocko.org/pyrocko/fomosto-qseis>`_ (optional, needed for the Fomosto ``qseis.2006a`` backend)
    * `QSSP <https://git.pyrocko.org/pyrocko/fomosto-qssp>`_ (optional, needed for the Fomosto ``qssp.2010`` backend)
    * `PSGRN/PSCMP <https://git.pyrocko.org/pyrocko/fomosto-psgrn-pscmp>`_ (optional, needed for the Fomosto ``psgrn.pscmp`` backend)
+
+If both PyQt6 and PyQt5 are installed, the GUI apps use PyQt6, unless VTK
+older than 9.2 is installed (it does not support PyQt6). To choose explicitly,
+set ``gui_toolkit: qt6`` or ``gui_toolkit: qt5`` in ``~/.pyrocko/config.pf``,
+or the environment variable ``PYROCKO_GUI_TOOLKIT`` to ``qt6`` or ``qt5``.
 
 Download, build and install from source
 ---------------------------------------

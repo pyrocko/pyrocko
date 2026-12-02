@@ -49,8 +49,8 @@ dependencies = [
 
 [project.optional-dependencies]
 gui = [
-    "PyQt5",
-    "vtk",
+    "PyQt6",
+    "vtk>=9.2",
 ]
 
 [project.urls]

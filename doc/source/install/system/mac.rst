@@ -22,7 +22,7 @@ Pyrocko with pip into a virtual environment, in a terminal:
     pip install "pyrocko[gui]"
 
 The ``[gui]`` part also installs the prerequisites of the GUI applications
-(PyQt5 and VTK); leave it out if you don't need them. Run ``source
+(PyQt6 and VTK); leave it out if you don't need them. Run ``source
 ~/venv/pyrocko/bin/activate`` in every new terminal in which you want to use
 Pyrocko. For details, see :doc:`Installation with pip </install/packages/pip>`.
 
