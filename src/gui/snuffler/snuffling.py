@@ -17,7 +17,7 @@ import logging
 import traceback
 import tempfile
 
-from ..qt_compat import qc, qw, getSaveFileName
+from ..qt_compat import qc, qg, qw, getSaveFileName
 
 from pyrocko import pile, config
 from pyrocko.util import quote
@@ -419,7 +419,7 @@ class Snuffling(object):
         try:
             box = qw.QMessageBox(self.get_viewer())
             box.setText('%s: %s' % (kind.capitalize(), message))
-            box.exec_()
+            box.exec()
         except NoViewerSet:
             pass
 
@@ -1040,7 +1040,7 @@ class Snuffling(object):
                     # e.g. cleanup actions at startup do not cause track number
                     # changes etc.
                     if time_last[0] + 1. < time_now:
-                        qw.qApp.processEvents()
+                        qw.QApplication.processEvents()
                 else:
                     # redraw about once a second
                     if time_last[0] + 1. < time_now:
@@ -1380,7 +1380,7 @@ class Snuffling(object):
         Create the help menu item for the snuffling.
         '''
 
-        item = qw.QAction(self.get_name(), None)
+        item = qg.QAction(self.get_name(), None)
 
         item.triggered.connect(
             self.help_button_triggered)
@@ -1395,7 +1395,7 @@ class Snuffling(object):
         menu entry is wanted.
         '''
 
-        item = qw.QAction(self.get_name(), None)
+        item = qg.QAction(self.get_name(), None)
         item.setCheckable(
             self._have_pre_process_hook or self._have_post_process_hook)
 
@@ -2010,7 +2010,7 @@ class ChoiceControl(qw.QFrame):
         self.choices = choices
         self.cbox.clear()
         for ichoice, choice in enumerate(choices):
-            self.cbox.addItem(qc.QString(choice))
+            self.cbox.addItem(str(choice))
 
         if selected_choice is not None and selected_choice in choices:
             self.set_value(selected_choice)

@@ -34,7 +34,7 @@ from pyrocko.gui import util as gui_util
 
 from . import pile_viewer     # noqa
 
-from ..qt_compat import qc, qw
+from ..qt_compat import qc, qg, qw
 
 logger = logging.getLogger('pyrocko.gui.snuffler.snuffler_app')
 
@@ -821,7 +821,7 @@ class SnufflerWindow(qw.QMainWindow):
 
         self.toggle_panel(dockwidget, visible)
 
-        mitem = qw.QAction(name, None)
+        mitem = qg.QAction(name, None)
 
         def toggle_panel(checked):
             self.toggle_panel(dockwidget, True)
@@ -856,7 +856,7 @@ class SnufflerWindow(qw.QMainWindow):
             w.setMinimumHeight(w.sizeHint().height() + 5)
 
             def reset_minimum_size():
-                import sip
+                from ..qt_compat import sip
                 if not sip.isdeleted(w):
                     w.setMinimumSize(minsize)
 

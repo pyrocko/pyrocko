@@ -195,7 +195,7 @@ def main(*args, **kwargs):
     app.set_main_window(win)
 
     app.install_sigint_handler()
-    app.exec_()
+    app.exec()
     app.uninstall_sigint_handler()
 
     for source in sources:

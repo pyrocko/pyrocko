@@ -6,12 +6,11 @@ from pyrocko import guts
 have_gui = common.have_gui()
 
 if have_gui:
-    from PyQt5.QtTest import QTest
-    from pyrocko.gui.qt_compat import qc
+    from pyrocko.gui.qt_compat import qtest
     from pyrocko.gui import util as gui_util
     from pyrocko.gui.sparrow.main import SparrowViewer
 
-    Qt = qc.Qt
+    QTest = qtest.QTest
 
 
 @common.require_gui
@@ -131,5 +130,5 @@ class SparrowTest(unittest.TestCase):
     # def test_tour(self):
     #     self.get_menu_action('Help', 'Interactive Tour').trigger()
     #     for i in range(40):
-    #         self.press_key(Qt.Key_PageDown)
+    #         self.press_key(qc.Qt.Key.Key_PageDown)
     #         QTest.qWait(10)

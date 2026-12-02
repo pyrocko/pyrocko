@@ -71,9 +71,10 @@ def print_version(deps=False):
             print('matplotlib: N/A')
 
         try:
-            from pyrocko.gui.qt_compat import Qt
-            print('PyQt: %s' % Qt.PYQT_VERSION_STR)
-            print('Qt: %s' % Qt.QT_VERSION_STR)
+            from pyrocko.gui import qt_compat
+            print('PyQt: %s (%s)' % (
+                qt_compat.PYQT_VERSION_STR, qt_compat.qt_api))
+            print('Qt: %s' % qt_compat.QT_VERSION_STR)
         except ImportError:
             print('PyQt: N/A')
             print('Qt: N/A')

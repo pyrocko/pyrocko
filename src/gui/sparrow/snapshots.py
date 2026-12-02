@@ -6,7 +6,8 @@ from pyrocko import util
 from pyrocko.guts import Object, String, Float, Bytes, clone, \
     dump_all, load_all
 
-from pyrocko.gui.qt_compat import qw, qc, qg, get_em
+from pyrocko.gui.qt_compat import qw, qc, qg, get_em, add_action, \
+    event_global_pos
 from .state import ViewerState, Interpolator, interpolateables
 from vtk.util.numpy_support import vtk_to_numpy
 import vtk
@@ -176,11 +177,11 @@ class SnapshotItemDelegate(qw.QStyledItemDelegate):
 
                     return triggered
 
-                action = qw.QAction(name, menu)
+                action = qg.QAction(name, menu)
                 action.triggered.connect(make_triggered(duration))
                 menu.addAction(action)
 
-            action = qw.QAction('Custom...', menu)
+            action = qg.QAction('Custom...', menu)
 
             def triggered():
                 self.parent().edit(index)
@@ -188,7 +189,7 @@ class SnapshotItemDelegate(qw.QStyledItemDelegate):
             action.triggered.connect(triggered)
 
             menu.addAction(action)
-            menu.exec_(event.globalPos())
+            menu.exec(event_global_pos(event))
 
             return True
 
@@ -291,7 +292,8 @@ class SnapshotsPanel(qw.QFrame):
         self.window_to_image_filter = None
 
     def setup_menu(self, menu):
-        menu.addAction(
+        add_action(
+            menu,
             'New',
             self.take_snapshot,
             qg.QKeySequence(
@@ -300,13 +302,15 @@ class SnapshotsPanel(qw.QFrame):
 
         menu.addSeparator()
 
-        menu.addAction(
+        add_action(
+            menu,
             'Next',
             self.transition_to_next_snapshot,
             qg.QKeySequence(qc.Qt.Key.Key_PageDown)).setShortcutContext(
                 qc.Qt.ShortcutContext.ApplicationShortcut)
 
-        menu.addAction(
+        add_action(
+            menu,
             'Previous',
             self.transition_to_previous_snapshot,
             qg.QKeySequence(qc.Qt.Key.Key_PageUp)).setShortcutContext(
@@ -659,14 +663,14 @@ class SnapshotsModel(qc.QAbstractListModel):
         is_snap = isinstance(item, Snapshot)
         if role == qc.Qt.ItemDataRole.DisplayRole:
             if is_snap:
-                return qc.QVariant(str(item.get_name()))
+                return str(item.get_name())
             else:
-                return qc.QVariant(str(item.get_name()))
+                return str(item.get_name())
 
         elif role == qc.Qt.ItemDataRole.ToolTipRole:
             if is_snap:
-                # return qc.QVariant(str(item.state))
-                return qc.QVariant()
+                # return str(item.state)
+                return None
             else:
                 if item.animate:
                     label = 'Interpolation: %s' % \
@@ -674,22 +678,22 @@ class SnapshotsModel(qc.QAbstractListModel):
                 else:
                     label = 'Not interpolable.'
 
-                return qc.QVariant(label)
+                return label
 
         elif role == qc.Qt.ItemDataRole.TextAlignmentRole and not is_snap:
-            return qc.QVariant(qc.Qt.AlignmentFlag.AlignRight)
+            return qc.Qt.AlignmentFlag.AlignRight
 
         elif role == qc.Qt.ItemDataRole.ForegroundRole and not is_snap:
             if item.duration is None:
-                return qc.QVariant(app.palette().brush(
+                return app.palette().brush(
                     qg.QPalette.ColorGroup.Disabled,
-                    qg.QPalette.ColorRole.Text))
+                    qg.QPalette.ColorRole.Text)
             else:
-                return qc.QVariant(app.palette().brush(
-                    qg.QPalette.ColorGroup.Active, qg.QPalette.ColorRole.Text))
+                return app.palette().brush(
+                    qg.QPalette.ColorGroup.Active, qg.QPalette.ColorRole.Text)
 
         else:
-            qc.QVariant()
+            None
 
     def headerData(self):
         pass

@@ -27,7 +27,7 @@ from pyrocko.dataset.util import set_download_callback
 from pyrocko.gui.state import state_bind_slider
 from pyrocko.gui.util import Progressbars, RangeEdit
 from pyrocko.gui.talkie import TalkieConnectionOwner, equal as state_equal
-from pyrocko.gui.qt_compat import qw, qc, qg
+from pyrocko.gui.qt_compat import qw, qc, qg, add_action, qt_api, qt6
 # from pyrocko.gui import vtk_util
 
 from . import common, light, snapshots as snapshots_mod
@@ -36,10 +36,20 @@ import vtk
 import vtk.qt
 import vtkmodules.qt
 
-vtkmodules.qt.PyQtImpl = 'PyQt5'
-vtk.qt.QVTKRWIBase = 'QGLWidget'
+vtkmodules.qt.PyQtImpl = qt_api
+vtk.qt.QVTKRWIBase = 'QOpenGLWidget' if qt6 else 'QGLWidget'
 
-from vtk.qt.QVTKRenderWindowInteractor import QVTKRenderWindowInteractor  # noqa
+try:
+    from vtk.qt.QVTKRenderWindowInteractor import \
+        QVTKRenderWindowInteractor  # noqa
+except ImportError as e:
+    if qt6:
+        raise ImportError(
+            'Sparrow could not load VTK\'s Qt integration for PyQt6 (VTK '
+            '>= 9.2 is required). To use PyQt5 instead, set the environment '
+            'variable PYROCKO_GUI_TOOLKIT=qt5. Original error: %s' % e) \
+            from None
+    raise
 
 from pyrocko import geometry  # noqa
 from . import state as vstate, elements  # noqa
@@ -347,14 +357,16 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
 
         menu = mbar.addMenu('File')
 
-        menu.addAction(
+        add_action(
+            menu,
             'Export Image...',
             self.export_image,
             qg.QKeySequence(
                 qc.Qt.Modifier.CTRL | qc.Qt.Key.Key_E)).setShortcutContext(
                 qc.Qt.ShortcutContext.ApplicationShortcut)
 
-        menu.addAction(
+        add_action(
+            menu,
             'Quit',
             self.close,
             qg.QKeySequence(
@@ -363,14 +375,16 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
 
         menu = mbar.addMenu('Edit')
 
-        menu.addAction(
+        add_action(
+            menu,
             'Undo',
             self.undo,
             qg.QKeySequence(
                 qc.Qt.Modifier.CTRL | qc.Qt.Key.Key_Z)).setShortcutContext(
                     qc.Qt.ShortcutContext.ApplicationShortcut)
 
-        menu.addAction(
+        add_action(
+            menu,
             'Redo',
             self.redo,
             qg.QKeySequence(
@@ -386,23 +400,24 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
         self.talkie_connect(
             self.gui_state, 'detached', self.update_detached)
 
-        action = qw.QAction('Detach')
+        action = qg.QAction('Detach')
         action.setCheckable(True)
-        action.setShortcut(qc.Qt.Modifier.CTRL | qc.Qt.Key.Key_D)
+        action.setShortcut(
+            qg.QKeySequence(qc.Qt.Modifier.CTRL | qc.Qt.Key.Key_D))
         action.setShortcutContext(qc.Qt.ShortcutContext.ApplicationShortcut)
 
         vstate.state_bind_checkbox(self, self.gui_state, 'detached', action)
         menu.addAction(action)
 
         # hide controls
-        action = qw.QAction('Hide Controls', self)
+        action = qg.QAction('Hide Controls', self)
         action.setCheckable(True)
-        action.setShortcut(qc.Qt.Key.Key_Space)
+        action.setShortcut(qg.QKeySequence(qc.Qt.Key.Key_Space))
         action.setShortcutContext(qc.Qt.ShortcutContext.ApplicationShortcut)
         action.triggered.connect(self.toggle_panel_visibility)
         menu.addAction(action)
         # reset view
-        action = qw.QAction('Reset View', self)
+        action = qg.QAction('Reset View', self)
         action.triggered.connect(self.reset_view)
         menu.addAction(action)
 
@@ -454,7 +469,7 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
 
                 return add_element
 
-            mitem = qw.QAction(name, self)
+            mitem = qg.QAction(name, self)
 
             mitem.triggered.connect(wrap_add_element(estate))
 
@@ -780,7 +795,7 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
 
     def _add_vtk_widget_size_menu_entries(self, menu):
 
-        group = qw.QActionGroup(menu)
+        group = qg.QActionGroup(menu)
         group.setExclusive(True)
 
         def set_variable_size():
@@ -1184,12 +1199,12 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
 
     def add_actor_2d(self, actor):
         if actor not in self._actors_2d:
-            self.ren.AddActor2D(actor)
+            self.ren.AddViewProp(actor)
             self._actors_2d.add(actor)
 
     def remove_actor_2d(self, actor):
         if actor in self._actors_2d:
-            self.ren.RemoveActor2D(actor)
+            self.ren.RemoveViewProp(actor)
             self._actors_2d.remove(actor)
 
     def add_actor(self, actor):
@@ -1597,7 +1612,7 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
         label_effective_tmax.setSizePolicy(
             qw.QSizePolicy.Policy.Minimum, qw.QSizePolicy.Policy.Fixed)
         label_effective_tmin.setMinimumSize(
-            qg.QFontMetrics(label_effective_tmin.font()).width(
+            qg.QFontMetrics(label_effective_tmin.font()).horizontalAdvance(
                 '0000-00-00 00:00:00.000  '), 0)
 
         layout.addWidget(label_effective_tmin, 5, 1)
@@ -1955,7 +1970,7 @@ def main(*args, **kwargs):
     gui_util.app.install_sigint_handler()
 
     try:
-        gui_util.app.exec_()
+        gui_util.app.exec()
     finally:
         gui_util.app.uninstall_sigint_handler()
         app.unset_main_window()

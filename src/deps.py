@@ -26,7 +26,10 @@ _pyrocko_deps = {
         ('tornado', 'tornado', 'version'),
     ],
     'optional': [
-        ('PyQt5', 'PyQt5.Qt', 'PYQT_VERSION_STR'),
+        ('PyQt6', 'PyQt6.QtCore', 'PYQT_VERSION_STR'),
+        ('PyQt6-WebEngine', 'PyQt6.QtWebEngineCore',
+         'PYQT_WEBENGINE_VERSION_STR'),
+        ('PyQt5', 'PyQt5.QtCore', 'PYQT_VERSION_STR'),
         ('PyQtWebEngine', 'PyQt5.QtWebEngine', 'PYQT_WEBENGINE_VERSION_STR'),
         ('vtk', 'vtk', 'VTK_VERSION'),
         ('pyserial', 'serial', '__version__'),
@@ -117,6 +120,44 @@ def import_optional(module_name, needed_for):
                 str(e)))
 
         return None
+
+
+def require_qt():
+    '''
+    Ensure a usable Qt binding (PyQt6 or PyQt5) is available.
+
+    :returns: the :py:mod:`pyrocko.gui.qt_compat` module
+    '''
+    try:
+        from pyrocko.gui import qt_compat
+        return qt_compat
+    except ImportError as e:
+        raise MissingPyrockoDependency('''
+
+Missing Pyrocko requirement: PyQt6 or PyQt5
+
+The Python package 'PyQt6' (preferred) or 'PyQt5' is required to run this
+program, but neither seems to be available or an error occured while importing
+it. Use your package manager of choice (apt / yum / conda / pip) to install it.
+The original error was:
+
+  %s
+''' % str(e)) from None
+
+
+def require_qt_web_engine():
+    '''
+    Ensure Qt WebEngine is available for the selected Qt binding.
+
+    :returns: the ``QWebEngineView`` class
+    '''
+    qt_compat = require_qt()
+    try:
+        return qt_compat.get_web_view_class()
+    except ImportError:
+        return require(
+            'PyQt6.QtWebEngineCore' if qt_compat.qt6
+            else 'PyQt5.QtWebEngine')  # raises with helpful message
 
 
 def require_all(group):

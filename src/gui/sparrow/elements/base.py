@@ -247,9 +247,9 @@ class CPTHandler(Element):
 
             for i, (s, cpt) in enumerate(self._cpts.items()):
                 if s[-2::] != "_r":
-                    cb.insertItem(i, s, qc.QVariant(self._cpts[s]))
+                    cb.insertItem(i, s, self._cpts[s])
                     cb.setItemData(
-                        i, qc.QVariant(s), qc.Qt.ItemDataRole.ToolTipRole)
+                        i, s, qc.Qt.ItemDataRole.ToolTipRole)
 
         cb.setCurrentIndex(cb.findText(self._state.effective_cpt_name))
 

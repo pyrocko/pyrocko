@@ -34,7 +34,8 @@ from ..util import (ValControl, LinValControl, Marker, EventMarker,
                     PhaseMarker, make_QPolygonF, draw_label, Label,
                     Progressbars, ColorbarControl)
 
-from ..qt_compat import qc, qg, qw, qsvg
+from ..qt_compat import qc, qg, qw, qsvg, add_action, event_pos, \
+    event_global_pos, QOpenGLWidget
 
 from .pile_viewer_waterfall import TraceWaterfall
 
@@ -713,7 +714,7 @@ class Projection(object):
 
 
 def add_radiobuttongroup(menu, menudef, target, default=None):
-    group = qw.QActionGroup(menu)
+    group = qg.QActionGroup(menu)
     group.setExclusive(True)
     menuitems = []
 
@@ -865,13 +866,15 @@ def MakePileViewerMainClass(base):
             self.snuffling_help = help_menu.addMenu('Snuffling Help')
             help_menu.addSeparator()
 
-            file_menu.addAction(
+            add_action(
+                file_menu,
                 qg.QIcon.fromTheme('document-open'),
                 'Open waveform files...',
                 self.open_waveforms,
                 qg.QKeySequence.StandardKey.Open)
 
-            file_menu.addAction(
+            add_action(
+                file_menu,
                 qg.QIcon.fromTheme('document-open'),
                 'Open waveform directory...',
                 self.open_waveform_directory)
@@ -893,33 +896,38 @@ def MakePileViewerMainClass(base):
                 'Open marker file...',
                 self.read_markers)
 
-            file_menu.addAction(
+            add_action(
+                file_menu,
                 qg.QIcon.fromTheme('document-save'),
                 'Save markers...',
                 self.write_markers,
                 qg.QKeySequence.StandardKey.Save)
 
-            file_menu.addAction(
+            add_action(
+                file_menu,
                 qg.QIcon.fromTheme('document-save-as'),
                 'Save selected markers...',
                 self.write_selected_markers,
                 qg.QKeySequence.StandardKey.SaveAs)
 
             file_menu.addSeparator()
-            file_menu.addAction(
+            add_action(
+                file_menu,
                 qg.QIcon.fromTheme('document-print'),
                 'Print',
                 self.printit,
                 qg.QKeySequence.StandardKey.Print)
 
-            file_menu.addAction(
+            add_action(
+                file_menu,
                 qg.QIcon.fromTheme('insert-image'),
                 'Save as SVG or PNG',
                 self.savesvg,
-                qg.QKeySequence(qc.Qt.Modifier.CTRL + qc.Qt.Key.Key_E))
+                qg.QKeySequence(qc.Qt.Modifier.CTRL | qc.Qt.Key.Key_E))
 
             file_menu.addSeparator()
-            close = file_menu.addAction(
+            close = add_action(
+                file_menu,
                 qg.QIcon.fromTheme('window-close'),
                 'Close',
                 self.myclose)
@@ -1097,7 +1105,8 @@ def MakePileViewerMainClass(base):
             self.menuitem_showzeroline.setCheckable(True)
 
             view_menu.addSeparator()
-            view_menu.addAction(
+            add_action(
+                view_menu,
                 qg.QIcon.fromTheme('view-fullscreen'),
                 'Fullscreen',
                 self.toggle_fullscreen,
@@ -1162,7 +1171,8 @@ def MakePileViewerMainClass(base):
                     self.toggletest)
                 test_action.setCheckable(True)
 
-            help_menu.addAction(
+            add_action(
+                help_menu,
                 qg.QIcon.fromTheme('preferences-desktop-keyboard'),
                 'Snuffler Controls',
                 self.help,
@@ -1281,7 +1291,7 @@ def MakePileViewerMainClass(base):
         def fail(self, reason):
             box = qw.QMessageBox(self)
             box.setText(reason)
-            box.exec_()
+            box.exec()
 
         def set_trace_filter(self, filter_func):
             self.trace_filter = filter_func
@@ -1607,7 +1617,7 @@ def MakePileViewerMainClass(base):
             def update_progress(label, i, n):
                 abort = False
 
-                qw.qApp.processEvents()
+                qw.QApplication.processEvents()
                 if n != 0:
                     perc = i*100/n
                 else:
@@ -2035,7 +2045,7 @@ def MakePileViewerMainClass(base):
         def mousePressEvent(self, mouse_ev):
             ''
             self.show_all = False
-            point = self.mapFromGlobal(mouse_ev.globalPos())
+            point = self.mapFromGlobal(event_global_pos(mouse_ev))
 
             if mouse_ev.button() == qc.Qt.MouseButton.LeftButton:
                 marker = self.marker_under_cursor(point.x(), point.y())
@@ -2044,8 +2054,8 @@ def MakePileViewerMainClass(base):
                 if self.picking:
                     if self.picking_down is None:
                         self.picking_down = (
-                            self.time_projection.rev(mouse_ev.x()),
-                            mouse_ev.y())
+                            self.time_projection.rev(event_pos(mouse_ev).x()),
+                            event_pos(mouse_ev).y())
 
                 elif marker is not None:
                     if not (mouse_ev.modifiers()
@@ -2055,7 +2065,8 @@ def MakePileViewerMainClass(base):
                     self.emit_selected_markers()
                     self.update()
                 else:
-                    self.track_start = mouse_ev.x(), mouse_ev.y()
+                    pos = event_pos(mouse_ev)
+                    self.track_start = pos.x(), pos.y()
                     self.track_trange = self.tmin, self.tmax
 
                 if mouse_ev.modifiers() & qc.Qt.KeyboardModifier.ShiftModifier:
@@ -2063,7 +2074,7 @@ def MakePileViewerMainClass(base):
 
             if mouse_ev.button() == qc.Qt.MouseButton.RightButton \
                     and isinstance(self.menu, qw.QMenu):
-                self.menu.exec_(qg.QCursor.pos())
+                self.menu.exec(qg.QCursor.pos())
             self.update_status()
 
         def mouseReleaseEvent(self, mouse_ev):
@@ -2073,7 +2084,8 @@ def MakePileViewerMainClass(base):
                 return
 
             if self.picking:
-                self.stop_picking(mouse_ev.x(), mouse_ev.y())
+                pos = event_pos(mouse_ev)
+                self.stop_picking(pos.x(), pos.y())
                 self.emit_selected_markers()
 
             if self.track_start:
@@ -2093,7 +2105,7 @@ def MakePileViewerMainClass(base):
 
         def mouseMoveEvent(self, mouse_ev):
             ''
-            point = self.mapFromGlobal(mouse_ev.globalPos())
+            point = self.mapFromGlobal(event_global_pos(mouse_ev))
 
             if self.picking:
                 self.update_picking(point.x(), point.y())
@@ -2599,7 +2611,7 @@ def MakePileViewerMainClass(base):
             frame.setBackgroundRole(qg.QPalette.ColorRole.Base)
             for h in labels:
                 h.setParent(frame)
-                h.setMargin(3)
+                h.setContentsMargins(3, 3, 3, 3)
                 h.setTextInteractionFlags(
                     qc.Qt.TextInteractionFlag.LinksAccessibleByMouse |
                     qc.Qt.TextInteractionFlag.TextSelectableByMouse)
@@ -2633,8 +2645,8 @@ def MakePileViewerMainClass(base):
             wdelta = amount * n
 
             trmin, trmax = self.track_to_screen.get_in_range()
-            anchor = (self.track_to_screen.rev(wheel_event.y())-trmin) \
-                / (trmax-trmin)
+            anchor = (self.track_to_screen.rev(
+                event_pos(wheel_event).y()) - trmin) / (trmax - trmin)
 
             if wheel_event.modifiers() \
                     & qc.Qt.KeyboardModifier.ControlModifier:
@@ -2860,7 +2872,7 @@ def MakePileViewerMainClass(base):
             dialog = qprint.QPrintDialog(printer, self)
             dialog.setWindowTitle('Print')
 
-            if dialog.exec_() != qw.QDialog.DialogCode.Accepted:
+            if dialog.exec() != qw.QDialog.DialogCode.Accepted:
                 return
 
             painter = qg.QPainter()
@@ -2886,6 +2898,12 @@ def MakePileViewerMainClass(base):
             fn = str(fn)
 
             if fn.lower().endswith('.svg'):
+                if qsvg is None:
+                    self.fail(
+                        'Cannot write SVG file: Qt SVG module (QtSvg) is not '
+                        'installed.')
+                    return
+
                 try:
                     w, h = 842, 595
                     margin = 0.025
@@ -4518,7 +4536,7 @@ def MakePileViewerMainClass(base):
 
 
 PileViewerMain = MakePileViewerMainClass(qw.QWidget)
-GLPileViewerMain = MakePileViewerMainClass(qw.QOpenGLWidget)
+GLPileViewerMain = MakePileViewerMainClass(QOpenGLWidget)
 
 
 class LineEditWithAbort(qw.QLineEdit):

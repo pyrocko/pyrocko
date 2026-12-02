@@ -7,7 +7,8 @@ import math
 import time
 import numpy as num
 
-from pyrocko.gui.qt_compat import qc, qg, qw
+from pyrocko.gui.qt_compat import qc, qg, qw, event_pos, touch_points, \
+    touch_point_pos, touch_point_start_pos
 
 from pyrocko.gui.talkie import TalkieConnectionOwner
 from pyrocko.gui.drum.state import State, TextStyle
@@ -777,8 +778,8 @@ class DrumViewMain(qw.QWidget, TalkieConnectionOwner):
         if event.modifiers() & qc.Qt.KeyboardModifier.ControlModifier:
             proj = self._project_iline_to_screen
 
-            anchor = (
-                proj.y(event.y()) - proj.ymin) / (proj.ymax - proj.ymin)
+            anchor = (proj.y(event_pos(event).y()) - proj.ymin) \
+                / (proj.ymax - proj.ymin)
 
             nlines = max(1, self.state.nlines + int(round(wdelta)))
 
@@ -850,15 +851,15 @@ class DrumGesture(object):
         if not self._active:
             return
 
-        tps = event.touchPoints()
+        tps = touch_points(event)
         proj = self._proj
 
         self._max_len_tps = max(len(tps), self._max_len_tps)
 
         if len(tps) == 1 and self._max_len_tps < 2:
             tp = tps[0]
-            iline = proj.y(tp.pos().y())
-            iline_start = proj.y(tp.startPos().y())
+            iline = proj.y(touch_point_pos(tp).y())
+            iline_start = proj.y(touch_point_start_pos(tp).y())
             idelta = int(round(iline - iline_start))
             iline = self._iline - idelta
             if iline != self._view.state.iline:
@@ -869,15 +870,16 @@ class DrumGesture(object):
             # self._view.state.iline = self._iline
 
             u = [
-                (tp.pos().x(), tp.startPos().x())
+                (touch_point_pos(tp).x(), touch_point_start_pos(tp).x())
                 for tp in tps]
 
             y = [
-                (proj.y(tp.pos().y()), proj.y(tp.startPos().y()))
+                (proj.y(touch_point_pos(tp).y()),
+                 proj.y(touch_point_start_pos(tp).y()))
                 for tp in tps]
 
             v = [
-                (tp.pos().y(), tp.startPos().y())
+                (touch_point_pos(tp).y(), touch_point_start_pos(tp).y())
                 for tp in tps]
 
             if abs(u[0][1] - u[1][1]) < abs(v[0][1] - v[1][1]):

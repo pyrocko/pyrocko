@@ -67,10 +67,10 @@ class BeachballView(qw.QWidget):
                 lines, lines_lower, lines_upper) in beachball.eig2gx(eig):
 
             color = group_to_color[group]
-            brush = qw.QBrush(qw.QColor(*color))
+            brush = qg.QBrush(qg.QColor(*color))
             p.setBrush(brush)
 
-            pen = qw.QPen(qw.QColor(*color))
+            pen = qg.QPen(qg.QColor(*color))
             pen.setWidth(1)
             p.setPen(pen)
 
@@ -80,7 +80,7 @@ class BeachballView(qw.QWidget):
                 p.drawPolygon(points)
 
             color = (0, 0, 0)
-            pen = qw.QPen(qw.QColor(*color))
+            pen = qg.QPen(qg.QColor(*color))
             pen.setWidth(2)
             p.setPen(pen)
 

@@ -15,7 +15,7 @@ import weakref
 
 from matplotlib.colors import Normalize
 
-from .qt_compat import qc, qg, qw
+from .qt_compat import qc, qg, qw, event_pos, event_global_pos, qt6
 
 from .snuffler.marker import Marker, PhaseMarker, EventMarker  # noqa
 from .snuffler.marker import MarkerParseError, MarkerOneNSLCRequired  # noqa
@@ -179,7 +179,12 @@ def rint(x):
 
 def make_QPolygonF(xdata, ydata):
     assert len(xdata) == len(ydata)
-    qpoints = qg.QPolygonF(len(ydata))
+    if qt6:
+        qpoints = qg.QPolygonF()
+        qpoints.resize(len(ydata))
+    else:
+        qpoints = qg.QPolygonF(len(ydata))
+
     vptr = qpoints.data()
     vptr.setsize(len(ydata)*8*2)
     aa = num.ndarray(
@@ -699,18 +704,13 @@ class ColorbarControl(qw.QWidget):
 
         self.colorslider = ColorbarSlider(self)
         self.colorslider.setSizePolicy(
-            qw.QSizePolicy.Policy.MinimumExpanding |
-            qw.QSizePolicy.PolicyFlag.ExpandFlag,
-            qw.QSizePolicy.Policy.MinimumExpanding |
-            qw.QSizePolicy.PolicyFlag.ExpandFlag
-        )
+            qw.QSizePolicy.Policy.MinimumExpanding,
+            qw.QSizePolicy.Policy.MinimumExpanding)
         self.clip_changed = self.colorslider.clip_changed
 
         btn_size = qw.QSizePolicy(
-            qw.QSizePolicy.Policy.Maximum |
-            qw.QSizePolicy.PolicyFlag.ShrinkFlag,
-            qw.QSizePolicy.Policy.Maximum |
-            qw.QSizePolicy.PolicyFlag.ShrinkFlag)
+            qw.QSizePolicy.Policy.Maximum,
+            qw.QSizePolicy.Policy.Maximum)
 
         self.symetry_toggle = qw.QPushButton()
         self.symetry_toggle.setIcon(
@@ -876,8 +876,8 @@ class ColorbarSlider(qw.QWidget):
             self._component_grabbed = None
             return
 
-        dist_left = abs(event.pos().x() - act_rect.left())
-        dist_right = abs(event.pos().x() - act_rect.right())
+        dist_left = abs(event_pos(event).x() - act_rect.left())
+        dist_right = abs(event_pos(event).x() - act_rect.right())
 
         if 0 < dist_left < self.CORNER_THRESHOLD:
             self._component_grabbed = self.COMPONENTS.LeftLine
@@ -915,8 +915,8 @@ class ColorbarSlider(qw.QWidget):
         act_rect = self._get_active_rect()
 
         if not self._component_grabbed:
-            dist_left = abs(event.pos().x() - act_rect.left())
-            dist_right = abs(event.pos().x() - act_rect.right())
+            dist_left = abs(event_pos(event).x() - act_rect.left())
+            dist_right = abs(event_pos(event).x() - act_rect.right())
 
             if 0 <= dist_left < self.CORNER_THRESHOLD or \
                     0 <= dist_right < self.CORNER_THRESHOLD:
@@ -925,7 +925,8 @@ class ColorbarSlider(qw.QWidget):
                 self.setCursor(qg.QCursor())
 
         if self._old_pos and self._component_grabbed:
-            shift = (event.pos() - self._old_pos).x() / self._window.width()
+            shift = (event_pos(event) - self._old_pos).x() \
+                / self._window.width()
 
             if self._component_grabbed is self.COMPONENTS.LeftLine:
                 clip_min_new = max(self.clip_min + shift, 0.)
@@ -941,7 +942,7 @@ class ColorbarSlider(qw.QWidget):
 
             self.set_clip(clip_min_new, clip_max_new)
 
-        self._old_pos = event.pos()
+        self._old_pos = event_pos(event)
 
     def enterEvent(self, e):
         ''
@@ -1136,7 +1137,7 @@ class FigureFrame(qw.QFrame):
 
         import matplotlib
         matplotlib.rcdefaults()
-        matplotlib.rcParams['backend'] = 'Qt5Agg'
+        matplotlib.rcParams['backend'] = 'QtAgg'
 
         matplotlib.rc('xtick', direction='out', labelsize=fontsize)
         matplotlib.rc('ytick', direction='out', labelsize=fontsize)
@@ -1198,10 +1199,10 @@ class FigureFrame(qw.QFrame):
             from matplotlib.figure import Figure
             figure_cls = Figure
 
-        from matplotlib.backends.backend_qt5agg import \
+        from matplotlib.backends.backend_qtagg import \
             NavigationToolbar2QT as NavigationToolbar
 
-        from matplotlib.backends.backend_qt5agg \
+        from matplotlib.backends.backend_qtagg \
             import FigureCanvasQTAgg as FigureCanvas
 
         layout = qw.QGridLayout()
@@ -1281,9 +1282,8 @@ class WebKitFrame(qw.QFrame):
     '''
 
     def __init__(self, url=None, parent=None):
-        from pyrocko.deps import require
-        require('PyQt5.QtWebEngine')
-        from PyQt5.QtWebEngineWidgets import QWebEngineView as WebView
+        from pyrocko.deps import require_qt_web_engine
+        WebView = require_qt_web_engine()
 
         qw.QFrame.__init__(self, parent)
         layout = qw.QGridLayout()
@@ -1342,7 +1342,7 @@ class PixmapFrame(qw.QLabel):
         self.setAlignment(qc.Qt.AlignmentFlag.AlignCenter)
         self.setContentsMargins(0, 0, 0, 0)
         self.menu = qw.QMenu(self)
-        action = qw.QAction('Save as', self.menu)
+        action = qg.QAction('Save as', self.menu)
         action.triggered.connect(self.save_pixmap)
         self.menu.addAction(action)
 
@@ -1455,11 +1455,8 @@ def four_way_arrow(position, size):
             (-0.5*w, r-2*w),
             (-1.5*w, r-2*w)]]
 
-    poly = qg.QPolygon(len(points))
-    for ipoint, point in enumerate(points):
-        poly.setPoint(ipoint, *(int(round(v)) for v in point))
-
-    return poly
+    return qg.QPolygon([
+        qc.QPoint(*(int(round(v)) for v in point)) for point in points])
 
 
 def tmin_effective(tmin, tmax, tduration, tposition):
@@ -1598,25 +1595,17 @@ class RangeEdit(qw.QFrame):
 
         if focus_rect:
             painter.setBrush(palette.light())
-            poly = qg.QPolygon(8)
-            poly.setPoint(
-                0, lower_rect.x(), lower_rect.y())
-            poly.setPoint(
-                1, lower_rect.x(), lower_rect.y()+lower_rect.height())
-            poly.setPoint(
-                2, lower_rect.x() + lower_rect.width(),
-                lower_rect.y() + lower_rect.height())
-            poly.setPoint(
-                3, lower_rect.x() + lower_rect.width(), lower_rect.y())
-            poly.setPoint(
-                4, focus_rect.x() + focus_rect.width(),
-                upper_rect.y() + upper_rect.height())
-            poly.setPoint(
-                5, focus_rect.x() + focus_rect.width(), upper_rect.y())
-            poly.setPoint(
-                6, focus_rect.x(), upper_rect.y())
-            poly.setPoint(
-                7, focus_rect.x(), upper_rect.y() + upper_rect.height())
+            poly = qg.QPolygon([qc.QPoint(x, y) for (x, y) in [
+                (lower_rect.x(), lower_rect.y()),
+                (lower_rect.x(), lower_rect.y()+lower_rect.height()),
+                (lower_rect.x() + lower_rect.width(),
+                 lower_rect.y() + lower_rect.height()),
+                (lower_rect.x() + lower_rect.width(), lower_rect.y()),
+                (focus_rect.x() + focus_rect.width(),
+                 upper_rect.y() + upper_rect.height()),
+                (focus_rect.x() + focus_rect.width(), upper_rect.y()),
+                (focus_rect.x(), upper_rect.y()),
+                (focus_rect.x(), upper_rect.y() + upper_rect.height())]])
             painter.drawPolygon(poly)
         else:
             fill_brush = palette.light()
@@ -1765,16 +1754,17 @@ class RangeEdit(qw.QFrame):
             if None in (self.tmin, self.tmax):
                 self.set_range(*g_initial_time_range)
 
-            self._track_start = mouse_ev.x(), mouse_ev.y()
+            pos = event_pos(mouse_ev)
+            self._track_start = pos.x(), pos.y()
             self._track_range = self.get_range()
             self._track_focus = self.get_focus()
             # upper_projection = self.upper_projection()
             # focus_rect = self.focus_rect(upper_projection)
             upper_rect = self.upper_rect()
             lower_rect = self.lower_rect()
-            if upper_rect.contains(mouse_ev.pos()):
+            if upper_rect.contains(event_pos(mouse_ev)):
                 self._track_what = 'global'
-            elif lower_rect.contains(mouse_ev.pos()):
+            elif lower_rect.contains(event_pos(mouse_ev)):
                 self._track_what = 'focus'
                 if self.tduration is None:
                     frac = 0.02
@@ -1828,7 +1818,7 @@ class RangeEdit(qw.QFrame):
         ''
         if mouse_ev.button() == qc.Qt.MouseButton.LeftButton:
             lower_rect = self.lower_rect()
-            if lower_rect.contains(mouse_ev.pos()) \
+            if lower_rect.contains(event_pos(mouse_ev)) \
                     and self.tduration is not None:
 
                 etmin = self.tmin_effective()
@@ -1837,14 +1827,14 @@ class RangeEdit(qw.QFrame):
                 self.set_focus(None, 0.0)
 
             upper_rect = self.upper_rect()
-            if upper_rect.contains(mouse_ev.pos()) \
+            if upper_rect.contains(event_pos(mouse_ev)) \
                     and self.tduration is not None:
 
                 self.set_focus(None, 0.0)
 
     def mouseMoveEvent(self, mouse_ev):
         ''
-        point = self.mapFromGlobal(mouse_ev.globalPos())
+        point = self.mapFromGlobal(event_global_pos(mouse_ev))
         self._hover_point = point
 
         if self._track_start is not None:

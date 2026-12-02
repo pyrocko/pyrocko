@@ -12,9 +12,8 @@ from pyrocko.pile import make_pile
 from pyrocko import config, trace
 
 if common.have_gui():  # noqa
-    from pyrocko.gui.qt_compat import qc, qw
-    from PyQt5.QtTest import QTest
-    Qt = qc.Qt
+    from pyrocko.gui.qt_compat import qc, qw, qtest
+    QTest = qtest.QTest
 
     from pyrocko.gui.snuffler.snuffler_app import SnufflerWindow
     from pyrocko.gui.snuffler import pile_viewer as pyrocko_pile_viewer
@@ -121,12 +120,12 @@ class SnufflerTest(unittest.TestCase):
         il = pv.inputline
         QTest.keyPress(pv, ':')
         QTest.keyClicks(il, text)
-        QTest.keyPress(il, Qt.Key_Return)
+        QTest.keyPress(il, qc.Qt.Key.Key_Return)
 
     def clear_all_markers(self):
         pv = self.pile_viewer
-        QTest.keyPress(pv, 'A', Qt.ShiftModifier, 10)
-        QTest.keyPress(pv, Qt.Key_Backspace)
+        QTest.keyPress(pv, 'A', qc.Qt.KeyboardModifier.ShiftModifier, 10)
+        QTest.keyPress(pv, qc.Qt.Key.Key_Backspace)
         self.assertEqual(len(pv.viewer.get_markers()), 0)
 
     def trigger_menu_item(self, qmenu, action_text, dialog=False):
@@ -138,7 +137,7 @@ class SnufflerTest(unittest.TestCase):
                 if dialog:
                     def closeDialog():
                         dlg = self.snuffler.activeModalWidget()
-                        QTest.keyClick(dlg, Qt.Key_Escape)
+                        QTest.keyClick(dlg, qc.Qt.Key.Key_Escape)
 
                     qc.QTimer.singleShot(150, closeDialog)
 
@@ -157,17 +156,17 @@ class SnufflerTest(unittest.TestCase):
         button repeat to restore inital state'''
         position = self.get_slider_position(slider)
         QTest.mouseMove(slider, pos=position.topLeft())
-        QTest.mousePress(slider, Qt.LeftButton)
+        QTest.mousePress(slider, qc.Qt.MouseButton.LeftButton)
         QTest.mouseMove(slider, pos=position.bottomRight())
-        QTest.mouseRelease(slider, Qt.LeftButton)
-        QTest.mousePress(slider, Qt.LeftButton)
+        QTest.mouseRelease(slider, qc.Qt.MouseButton.LeftButton)
+        QTest.mousePress(slider, qc.Qt.MouseButton.LeftButton)
         QTest.mouseMove(slider, pos=position.topLeft())
-        QTest.mouseRelease(slider, Qt.LeftButton)
+        QTest.mouseRelease(slider, qc.Qt.MouseButton.LeftButton)
 
     def add_one_pick(self):
         '''Add a single pick to pile_viewer'''
         pv = self.pile_viewer
-        QTest.mouseDClick(pv.viewer, Qt.LeftButton)
+        QTest.mouseDClick(pv.viewer, qc.Qt.MouseButton.LeftButton)
         position_tl = pv.pos()
         geom = pv.frameGeometry()
         QTest.mouseMove(pv.viewer, pos=position_tl)
@@ -175,8 +174,8 @@ class SnufflerTest(unittest.TestCase):
             position_tl.x()+geom.x() // 2, position_tl.y()+geom.y() // 2)))
 
         # This should be done also by mouseDClick().
-        QTest.mouseRelease(pv.viewer, Qt.LeftButton)
-        QTest.mouseClick(pv.viewer, Qt.LeftButton)
+        QTest.mouseRelease(pv.viewer, qc.Qt.MouseButton.LeftButton)
+        QTest.mouseClick(pv.viewer, qc.Qt.MouseButton.LeftButton)
 
     def test_main_control_sliders(self):
         self.drag_slider(self.pile_viewer.highpass_control.slider)
@@ -219,7 +218,7 @@ class SnufflerTest(unittest.TestCase):
 
         # test some false input
         self.write_to_input_line('asdf')
-        QTest.keyPress(self.pile_viewer.inputline, Qt.Key_Escape)
+        QTest.keyPress(self.pile_viewer.inputline, qc.Qt.Key.Key_Escape)
 
     def test_drawing_optimization(self):
         n = 505
@@ -318,7 +317,7 @@ class SnufflerTest(unittest.TestCase):
         self.add_one_pick()
 
         # select all markers
-        QTest.keyPress(pv, 'a', Qt.ShiftModifier, 100)
+        QTest.keyPress(pv, 'a', qc.Qt.KeyboardModifier.ShiftModifier, 100)
 
         # convert to EventMarker
         QTest.keyPress(pv, 'e')
@@ -424,7 +423,7 @@ class SnufflerTest(unittest.TestCase):
         self.add_one_pick()
 
         keys = list('mAhefrRh+-fgc?')
-        keys.extend([Qt.Key_PageUp, Qt.Key_PageDown])
+        keys.extend([qc.Qt.Key.Key_PageUp, qc.Qt.Key.Key_PageDown])
 
         def fire_key(x):
             QTest.keyPress(self.pile_viewer, key)

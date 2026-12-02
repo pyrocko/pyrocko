@@ -6,7 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## Unreleased
 
+### Added
+- Snuffler, Sparrow and Drum now run with PyQt6 as well as PyQt5. PyQt6 is
+  preferred when both are installed. Conda and pip packages now use PyQt6,
+  which makes the conda packages available for Python 3.15.
+
 ### Changed
+- **Breaking for user snufflings:** with PyQt6, Qt enum values must be given
+  with their full names, e.g. `qc.Qt.AlignmentFlag.AlignLeft` instead of
+  `qc.Qt.AlignLeft` (the full names also work with PyQt5). `exec_()` must be
+  written `exec()`. `pyrocko.gui.qt_compat` no longer provides `Qt`, the
+  combined PyQt5 module. To keep using PyQt5, set `gui_toolkit: qt5` in
+  `~/.pyrocko/config.pf` or the environment variable
+  `PYROCKO_GUI_TOOLKIT=qt5`.
 - New Pyrocko color palette (`pyrocko.color.g_pyrocko_colors`): calmer
   colors, used by plots, Cake, Snuffler and the Squirrel service. The color
   families are now named after animals: `ape`, `chipmunk`, `lion`, `frog`,
@@ -17,6 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   names (e.g. `skyblue2`) are unchanged.
 
 ### Fixed
+- Sparrow: fix error with recent VTK versions when showing on-screen text.
 - Merging new data into existing files (`squirrel cascade --merge`,
   `squirrel merge`) could delete the stored data following the newly added
   part.

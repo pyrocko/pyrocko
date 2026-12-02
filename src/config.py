@@ -125,7 +125,7 @@ class PyrockoConfig(ConfigBase):
         2, String.T(),
         optional=True)
     gui_toolkit = StringChoice.T(
-        choices=['auto', 'qt4', 'qt5'],
+        choices=['auto', 'qt4', 'qt5', 'qt6'],
         default='auto')
     use_high_precision_time = Bool.T(default=False)
 
@@ -224,7 +224,9 @@ override_gui_toolkit = None
 
 
 def effective_gui_toolkit():
-    return override_gui_toolkit or config().gui_toolkit
+    return override_gui_toolkit \
+        or os.environ.get('PYROCKO_GUI_TOOLKIT', None) \
+        or config().gui_toolkit
 
 
 if __name__ == '__main__':

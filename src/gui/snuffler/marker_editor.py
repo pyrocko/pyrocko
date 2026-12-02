@@ -235,7 +235,7 @@ class MarkerTableView(qw.QTableView):
 
         self.column_actions = {}
         for hd in self.menu_labels:
-            a = qw.QAction(hd, self.header_menu)
+            a = qg.QAction(hd, self.header_menu)
             a.triggered.connect(
                 self.toggle_columns)
             a.setCheckable(True)
@@ -243,7 +243,7 @@ class MarkerTableView(qw.QTableView):
             self.header_menu.addAction(a)
             self.column_actions[hd] = a
 
-        a = qw.QAction('Numbering', self.header_menu)
+        a = qg.QAction('Numbering', self.header_menu)
         a.setCheckable(True)
         a.setChecked(False)
         a.triggered.connect(
@@ -256,7 +256,7 @@ class MarkerTableView(qw.QTableView):
             self.show_context_menu)
 
         self.right_click_menu = qw.QMenu(self)
-        print_action = qw.QAction('Print Table', self.right_click_menu)
+        print_action = qg.QAction('Print Table', self.right_click_menu)
         print_action.triggered.connect(self.print_menu)
         self.right_click_menu.addAction(print_action)
 
@@ -313,7 +313,7 @@ class MarkerTableView(qw.QTableView):
         printer = qprint.QPrinter(qprint.QPrinter.PrinterMode.ScreenResolution)
         printer.setOutputFormat(qprint.QPrinter.OutputFormat.NativeFormat)
         printer_dialog = qprint.QPrintDialog(printer, self)
-        if printer_dialog.exec_() == qw.QDialog.DialogCode.Accepted:
+        if printer_dialog.exec() == qw.QDialog.DialogCode.Accepted:
 
             scrollbarpolicy = self.verticalScrollBarPolicy()
             self.setVerticalScrollBarPolicy(
@@ -423,16 +423,16 @@ class MarkerTableModel(qc.QAbstractTableModel):
 
         if orientation == qc.Qt.Orientation.Horizontal:
             if role == qc.Qt.ItemDataRole.DisplayRole:
-                return qc.QVariant(_header_data[col])
+                return _header_data[col]
             elif role == qc.Qt.ItemDataRole.SizeHintRole:
                 return qc.QSize(10, 20)
 
         elif orientation == qc.Qt.Orientation.Vertical:
             if role == qc.Qt.ItemDataRole.DisplayRole:
-                return qc.QVariant(str(col))
+                return str(col)
 
         else:
-            return qc.QVariant()
+            return None
 
     def get_marker(self, index):
         return self.pile_viewer.markers[index.row()]
@@ -443,7 +443,7 @@ class MarkerTableModel(qc.QAbstractTableModel):
         '''
 
         if not self.pile_viewer:
-            return qc.QVariant()
+            return None
 
         marker = self.pile_viewer.markers[index.row()]
         column = index.column()
@@ -539,28 +539,28 @@ class MarkerTableModel(qc.QAbstractTableModel):
                         v = '%.1f' % v
 
             elif column == _column_mapping['MT']:
-                return qc.QVariant()
+                return None
 
             elif column == _column_mapping['Event Hash']:
                 if isinstance(marker, (EventMarker, PhaseMarker)):
                     v = marker.get_event_hash()
                 else:
-                    return qc.QVariant()
+                    return None
 
             elif column == _column_mapping['Polarity']:
                 if isinstance(marker, (PhaseMarker)):
                     v = marker.get_polarity_symbol()
                 else:
-                    return qc.QVariant()
+                    return None
 
             elif column == _column_mapping['Uncertainty [s]']:
                 if isinstance(marker, (PhaseMarker)):
                     s = marker._uncertainty
                     v = '' if s is None else str(round(s, 3))
 
-            return qc.QVariant(v)
+            return v
 
-        return qc.QVariant()
+        return None
 
     def handle_active_event_changed(self):
         nmarkers = self.rowCount()

@@ -83,7 +83,7 @@ def snuffle(*args, **kwargs):
 
     from pyrocko import deps
 
-    deps.require('PyQt5.Qt')
+    deps.require_qt()
 
     from pyrocko.gui.snuffler import snuffler
     return snuffler.snuffle(*args, **kwargs)
@@ -99,7 +99,7 @@ def sparrow(*args, **kwargs):
     from pyrocko import deps
 
     deps.require('vtk')
-    deps.require('PyQt5.Qt')
+    deps.require_qt()
     # deps.import_optional('kite', 'InSAR visualization')
 
     from pyrocko.gui.sparrow.main import main
@@ -115,7 +115,7 @@ def drum(*args, **kwargs):
 
     from pyrocko import deps
 
-    deps.require('PyQt5.Qt')
+    deps.require_qt()
     deps.require('serial')
 
     from pyrocko.gui.drum.main import main

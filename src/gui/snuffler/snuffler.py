@@ -141,7 +141,7 @@ def snuffle(pile=None, **kwargs):
     if not win.is_closing():
         app.install_sigint_handler()
         try:
-            app.exec_()
+            app.exec()
 
         finally:
             app.uninstall_sigint_handler()

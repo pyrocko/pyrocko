@@ -196,7 +196,7 @@ class StationsElement(Element):
         pb.clicked.connect(dialog.accept)
         layout.addWidget(pb)
 
-        dialog.exec_()
+        dialog.exec()
 
         site = str(cb.currentText()).lower()
 

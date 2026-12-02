@@ -68,4 +68,4 @@ class TimeRangeOverlay(Overlay):
         print(type(prop), dir(prop))
         # prop.EdgeVisibilityOn()
 
-        self.ren.AddActor2D(act)
+        self.ren.AddViewProp(act)
