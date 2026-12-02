@@ -35,15 +35,28 @@ logger = logging.getLogger('pyrocko.gui.snuffler.snuffling')
 
 
 class MyFrame(qw.QFrame):
+    '''
+    Snuffling panel frame, signalling changes of its visibility.
+
+    Only actual changes are signalled, i.e. no ``False`` is emitted for a
+    panel which has never been shown (Qt may send a hide event in that case).
+    '''
+
     widgetVisibilityChanged = qc.pyqtSignal(bool)
+
+    _panel_visible = False
 
     def showEvent(self, ev):
         ''
-        self.widgetVisibilityChanged.emit(True)
+        if not self._panel_visible:
+            self._panel_visible = True
+            self.widgetVisibilityChanged.emit(True)
 
     def hideEvent(self, ev):
         ''
-        self.widgetVisibilityChanged.emit(False)
+        if self._panel_visible:
+            self._panel_visible = False
+            self.widgetVisibilityChanged.emit(False)
 
 
 class Param(object):

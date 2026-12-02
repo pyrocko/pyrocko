@@ -46,8 +46,9 @@ installed from source:
    * `QSSP <https://git.pyrocko.org/pyrocko/fomosto-qssp>`_ (optional, needed for the Fomosto ``qssp.2010`` backend)
    * `PSGRN/PSCMP <https://git.pyrocko.org/pyrocko/fomosto-psgrn-pscmp>`_ (optional, needed for the Fomosto ``psgrn.pscmp`` backend)
 
-If both PyQt6 and PyQt5 are installed, the GUI apps use PyQt6, unless VTK
-older than 9.2 is installed (it does not support PyQt6). To choose explicitly,
+If both PyQt6 and PyQt5 are installed, the GUI apps use PyQt6, unless PyQt6
+lacks modules installed for PyQt5 (QtSvg, QtWebEngine) or VTK older than 9.2
+is installed (it does not support PyQt6). To choose explicitly,
 set ``gui_toolkit: qt6`` or ``gui_toolkit: qt5`` in ``~/.pyrocko/config.pf``,
 or the environment variable ``PYROCKO_GUI_TOOLKIT`` to ``qt6`` or ``qt5``.
 

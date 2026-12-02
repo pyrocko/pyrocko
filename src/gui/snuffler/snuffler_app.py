@@ -580,9 +580,9 @@ class SnufflerStartWizard(qw.QWizard):
     def __init__(self, parent):
         qw.QWizard.__init__(self, parent)
 
-        self.setOption(self.NoBackButtonOnStartPage)
-        self.setOption(self.NoBackButtonOnLastPage)
-        self.setOption(self.NoCancelButton)
+        self.setOption(qw.QWizard.WizardOption.NoBackButtonOnStartPage)
+        self.setOption(qw.QWizard.WizardOption.NoBackButtonOnLastPage)
+        self.setOption(qw.QWizard.WizardOption.NoCancelButton)
         self.addPageSurvey()
         self.addPageHelp()
         self.setWindowTitle('Welcome to Pyrocko')
@@ -638,7 +638,7 @@ class SnufflerStartWizard(qw.QWizard):
             ))
 
         p.setLayout(lyt)
-        p.setButtonText(self.CommitButton, 'No')
+        p.setButtonText(qw.QWizard.WizardButton.CommitButton, 'No')
 
         yes_btn = qw.QPushButton(p)
         yes_btn.setText('Yes')
@@ -652,12 +652,12 @@ class SnufflerStartWizard(qw.QWizard):
                               data=json.dumps(sys_info))
             except Exception as e:
                 print(e)
-            self.button(self.NextButton).clicked.emit(True)
+            self.button(qw.QWizard.WizardButton.NextButton).clicked.emit(True)
 
         self.customButtonClicked.connect(send_data)
 
-        self.setButton(self.CustomButton1, yes_btn)
-        self.setOption(self.HaveCustomButton1, True)
+        self.setButton(qw.QWizard.WizardButton.CustomButton1, yes_btn)
+        self.setOption(qw.QWizard.WizardOption.HaveCustomButton1, True)
 
         self.addPage(p)
         return p
@@ -695,7 +695,7 @@ snufflings repository</a><br>you also have to pull an update from there.
         lyt.addWidget(text)
 
         def remove_custom_button():
-            self.setOption(self.HaveCustomButton1, False)
+            self.setOption(qw.QWizard.WizardOption.HaveCustomButton1, False)
 
         p.initializePage = remove_custom_button
 
@@ -770,7 +770,7 @@ class SnufflerWindow(qw.QMainWindow):
 
             @qc.pyqtSlot()
             def wizard_finished(result):
-                if result == wizard.Accepted:
+                if result == qw.QDialog.DialogCode.Accepted:
                     snuffler_config.first_start = False
                     config.write_config(snuffler_config, 'snuffler')
 

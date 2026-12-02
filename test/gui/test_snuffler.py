@@ -243,8 +243,10 @@ class SnufflerTest(unittest.TestCase):
         self.viewer.unfollow()
 
     def test_save_image(self):
-        tempfn_svg = self.get_tempfile() + '.svg'
-        self.viewer.savesvg(fn=tempfn_svg)
+        from pyrocko.gui.qt_compat import qsvg
+        if qsvg is not None:
+            tempfn_svg = self.get_tempfile() + '.svg'
+            self.viewer.savesvg(fn=tempfn_svg)
 
         tempfn_png = self.get_tempfile() + '.png'
         self.viewer.savesvg(fn=tempfn_png)

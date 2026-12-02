@@ -11,8 +11,9 @@ binding is selected with the ``gui_toolkit`` setting in Pyrocko's config
 (``auto``, ``qt6``, ``qt5``) or with the environment variable
 ``PYROCKO_GUI_TOOLKIT``, which takes precedence. With ``auto``, PyQt6 is
 used when available, otherwise PyQt5. As an exception, ``auto`` prefers PyQt5
-if both bindings are installed together with VTK < 9.2, which does not
-support PyQt6.
+if both bindings are installed and PyQt6 lacks optional modules which are
+available for PyQt5 (QtSvg, QtWebEngine) or VTK < 9.2 is installed, which does
+not support PyQt6.
 
 All GUI code should import the Qt modules from here (``qc``, ``qg``, ``qw``,
 ...) and use the helpers below where the two bindings differ.
@@ -54,17 +55,39 @@ def _old_vtk_installed():
         return False
 
 
+def _have_module(name):
+    try:
+        return importlib.util.find_spec(name) is not None
+    except ImportError:
+        return False
+
+
+def _optional_modules(binding):
+    # Optional Qt modules, packaged separately on some systems (e.g. Debian).
+    return set(
+        name for name in ('QtSvg', 'QtWebEngineWidgets')
+        if _have_module(binding + '.' + name))
+
+
+def _prefer_pyqt5():
+    # With both bindings installed, prefer PyQt5 if PyQt6 is incomplete or
+    # does not work with the installed VTK.
+    if not (_have_module('PyQt5') and _have_module('PyQt6')):
+        return False
+
+    if not _optional_modules('PyQt5') <= _optional_modules('PyQt6'):
+        return True
+
+    return _old_vtk_installed()
+
+
 def _select_binding():
     candidates = {
         'qt6': ['PyQt6'],
         'qt5': ['PyQt5'],
         'auto': ['PyQt6', 'PyQt5']}.get(gui_toolkit)
 
-    if gui_toolkit == 'auto' \
-            and importlib.util.find_spec('PyQt5') is not None \
-            and _old_vtk_installed():
-
-        # Prefer PyQt5 so that Sparrow works.
+    if gui_toolkit == 'auto' and _prefer_pyqt5():
         candidates = ['PyQt5', 'PyQt6']
 
     if candidates is None:
@@ -133,10 +156,12 @@ for _name in ('QAction', 'QActionGroup', 'QShortcut'):
 import matplotlib  # noqa
 
 try:
-    _qt_backend_available = 'QtAgg' in matplotlib.rcsetup.all_backends
-except AttributeError:
-    _qt_backend_available = \
-        'qtagg' in matplotlib.rcsetup.backend_registry.list_all()
+    from matplotlib.backends import backend_registry
+    _mpl_backends = backend_registry.list_all()
+except ImportError:
+    _mpl_backends = matplotlib.rcsetup.all_backends
+
+_qt_backend_available = 'qtagg' in [b.lower() for b in _mpl_backends]
 
 if not _qt_backend_available:
     logger.warning(
