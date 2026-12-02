@@ -43,7 +43,6 @@ Pushing to specific branches triggers extra pipelines:
 * `docs`: build docs and upload to staging area for inspection
 * `pip`: build pip wheels and sdist, test them and upload to PyPI testing
 * `conda`: anaconda packages are built
-* `app`: build OSX app and upload to staging area
 * `packaging`: build all packages (almost like `candidate` but skip normal
   testing)
 
