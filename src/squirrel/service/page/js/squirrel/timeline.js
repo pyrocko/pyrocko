@@ -2,7 +2,6 @@ import {
     now,
     arraysEqual,
     onResizeDebounced,
-    colors,
     makeEmitter,
 } from './common.js'
 
@@ -17,6 +16,8 @@ import {
     makeMagnitudeScale,
     byMagnitudeAscending,
 } from './context_events.js'
+
+import { coverageStyle, coverageUndetermined } from './coverage_style.js'
 
 const projectionHelper = () => {
     let scale = d3.scaleLinear()
@@ -711,24 +712,7 @@ export const squirrelTimeline = (dataSource) => {
     }
 
     const updateBoxes = (t) => {
-        const boxColorMap = new Map()
-        boxColorMap.set(0, 'none')
-        boxColorMap.set(1, colors.skyblue2)
-        boxColorMap.set(4, colors.plum2)
-        boxColorMap.set(5, colors.butter2)
-        boxColorMap.set(21, colors.aluminium3)
-        boxColorMap.set(53, colors.aluminium3)
-
         const boxes = showBoxes ? getBoxes() : []
-
-        const is_garbled = (value) => {
-            for (let i = 0; i < 5; i++) {
-                if (((value >> (i * 2)) & 3) == 3) {
-                    return true
-                }
-            }
-            return false
-        }
 
         boxesGroup
             .selectAll('rect')
@@ -745,18 +729,22 @@ export const squirrelTimeline = (dataSource) => {
                         .attr('y', (box) => box.ymin + effectiveTrackPadding)
                         .style(
                             'fill',
-                            (box) =>
-                                boxColorMap.get(box.value) ?? colors.scarletred2
+                            (box) => coverageStyle(box.value)?.color ?? 'none'
                         )
                         .style(
                             'stroke',
-                            (box) =>
-                                boxColorMap.get(box.value) ?? colors.scarletred2
+                            (box) => coverageStyle(box.value)?.color ?? 'none'
                         )
-                        .style('fill-opacity', 0.2)
-                        .style('stroke-opacity', 0.4)
+                        .style(
+                            'fill-opacity',
+                            (box) => coverageStyle(box.value)?.fill_opacity
+                        )
+                        .style(
+                            'stroke-opacity',
+                            (box) => coverageStyle(box.value)?.stroke_opacity
+                        )
                         .style('stroke-dasharray', (box) =>
-                            is_garbled(box.value) ? '5,5' : 'none'
+                            coverageUndetermined(box.value) ? '5,5' : 'none'
                         ),
                 //.call((enter) =>
                 //    enter.transition(t).style('fill-opacity', 0.2).style('stroke-opacity', 0.4)

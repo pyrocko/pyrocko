@@ -28,6 +28,7 @@ from pyrocko import util, server, info, trace
 from pyrocko.carpet import CarpetResampleError
 from pyrocko import squirrel as squirrel_module
 from pyrocko.squirrel import model
+from pyrocko.squirrel.coverage_style import get_coverage_style_table
 from pyrocko import guts
 from pyrocko.squirrel.error import ToolError, SquirrelError
 from pyrocko.squirrel.mantra import Mantra
@@ -305,6 +306,9 @@ class SquirrelInfoHandler(SquirrelRequestHandler):
 
     def p_gates(self, parameters):
         return describe_gates()
+
+    def p_coverage_styles(self, parameters):
+        return get_coverage_style_table()
 
 
 class SquirrelRawHandler(SquirrelRequestHandler):

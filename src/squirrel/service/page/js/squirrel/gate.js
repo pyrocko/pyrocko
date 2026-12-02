@@ -3,6 +3,7 @@ const { ref, shallowRef, computed, watch } = Vue
 import { strToTime, timeToStr, tomorrow } from './common.js'
 
 import { squirrelConnection } from './connection.js'
+import { loadCoverageStyles } from './coverage_style.js'
 
 const TIME_MIN = strToTime('1900-01-01 00:00:00')
 const TIME_MAX = tomorrow() + 5 * 365 * 24 * 60 * 60
@@ -200,6 +201,7 @@ export const squirrelBlock = (block, getGateIds) => {
     }
 
     const fetchCoverage = async () => {
+        await loadCoverageStyles(connection.value.request)
         const coverages = await requestAllGates('get_rich_coverage', {
             tmin: timeToStr(my.timeMin),
             tmax: timeToStr(my.timeMax),

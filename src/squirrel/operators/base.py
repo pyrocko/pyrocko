@@ -80,7 +80,8 @@ from pyrocko.gf import Earthmodel1D
 from ..model import (
     QuantityType, CodesNSLCE, CodesMatcher, CHANNEL, WAVEFORM, CARPET,
     get_selection_args, Sensor, Channel, Response, Coverage, join_coverages,
-    codes_patterns_list, make_rich_coverage, ProjectionError
+    codes_patterns_list, make_rich_coverage, g_rich_coverage_kinds,
+    ProjectionError
 )
 
 from ..error import SquirrelError
@@ -1130,12 +1131,7 @@ class BaseOperator(Object):
         :py:meth:`~pyrocko.squirrel.base.Squirrel.get_rich_coverage`.
         '''
 
-        kinds = [
-            'channel',
-            'response',
-            'waveform',
-            'waveform_promise',
-            'carpet']
+        kinds = g_rich_coverage_kinds
 
         coverages_all = []
         for kind in kinds:

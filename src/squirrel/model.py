@@ -2841,6 +2841,18 @@ def join_coverages(coverages, tbleed=0.0):
     return coverage
 
 
+#: Content kinds combined by
+#: :py:meth:`~pyrocko.squirrel.base.Squirrel.get_rich_coverage`, in the
+#: order their coverage states are packed into the combined counts (see
+#: :py:func:`make_rich_coverage`).
+g_rich_coverage_kinds = [
+    'channel',
+    'response',
+    'waveform',
+    'waveform_promise',
+    'carpet']
+
+
 def make_rich_coverage(kinds, coverages):
     '''
     Combine several coverages of the same codes but different content
@@ -2993,6 +3005,7 @@ __all__ = [
     'Nut',
     'Coverage',
     'join_coverages',
+    'g_rich_coverage_kinds',
     'make_rich_coverage',
     'WaveformPromise',
     'QuantityType',

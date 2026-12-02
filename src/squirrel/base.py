@@ -4026,12 +4026,7 @@ class Squirrel(Selection):
         display in a single overview plot.
         '''
 
-        kinds = [
-            'channel',
-            'response',
-            'waveform',
-            'waveform_promise',
-            'carpet']
+        kinds = model.g_rich_coverage_kinds
 
         coverages_all = []
         for kind in kinds:
