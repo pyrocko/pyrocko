@@ -175,7 +175,7 @@ class TraceWaterfall:
         px_x, px_y = data.shape
         img = qg.QImage(
             img_data,
-            px_y, px_x, qg.QImage.Format_RGBA8888)
+            px_y, px_x, qg.QImage.Format.Format_RGBA8888)
 
         self._data_cache = (data, img, data_hash)
         return self._data_cache

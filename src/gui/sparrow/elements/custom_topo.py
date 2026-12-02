@@ -165,10 +165,11 @@ class CustomTopoElement(Element):
 
             layout.addWidget(qw.QLabel('Exaggeration'), 1, 0)
 
-            slider = qw.QSlider(qc.Qt.Horizontal)
+            slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
             slider.setSizePolicy(
                 qw.QSizePolicy(
-                    qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                    qw.QSizePolicy.Policy.Expanding,
+                    qw.QSizePolicy.Policy.Fixed))
             slider.setMinimum(0)
             slider.setMaximum(2000)
             layout.addWidget(slider, 1, 1)
@@ -179,10 +180,11 @@ class CustomTopoElement(Element):
 
             layout.addWidget(qw.QLabel('Opacity'), 2, 0)
 
-            slider = qw.QSlider(qc.Qt.Horizontal)
+            slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
             slider.setSizePolicy(
                 qw.QSizePolicy(
-                    qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                    qw.QSizePolicy.Policy.Expanding,
+                    qw.QSizePolicy.Policy.Fixed))
             slider.setMinimum(0)
             slider.setMaximum(1000)
             layout.addWidget(slider, 2, 1)

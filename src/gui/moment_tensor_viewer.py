@@ -3,7 +3,7 @@
 # The Pyrocko Developers, 21st Century
 # ---|P------/S----------~Lg----------
 
-from .qt_compat import qc, qw
+from .qt_compat import qc, qg, qw
 
 from .util import make_QPolygonF, LinValControl
 from .pile_viewer import Projection
@@ -29,8 +29,8 @@ class BeachballView(qw.QWidget):
         Called by QT whenever widget needs to be painted.
         '''
 
-        painter = qw.QPainter(self)
-        painter.setRenderHint(qw.QPainter.Antialiasing)
+        painter = qg.QPainter(self)
+        painter.setRenderHint(qg.QPainter.RenderHint.Antialiasing)
         self.drawit(painter)
 
     def drawit(self, p):

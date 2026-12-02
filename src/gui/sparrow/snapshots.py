@@ -95,19 +95,22 @@ class SnapshotItemDelegate(qw.QStyledItemDelegate):
         if isinstance(item, Snapshot):
 
             old_pen = painter.pen()
-            if option.state & qw.QStyle.State_Selected:
+            if option.state & qw.QStyle.StateFlag.State_Selected:
                 bg_brush = app.palette().brush(
-                    qg.QPalette.Active, qg.QPalette.Highlight)
+                    qg.QPalette.ColorGroup.Active,
+                    qg.QPalette.ColorRole.Highlight)
 
                 fg_pen = qg.QPen(app.palette().color(
-                    qg.QPalette.Active, qg.QPalette.HighlightedText))
+                    qg.QPalette.ColorGroup.Active,
+                    qg.QPalette.ColorRole.HighlightedText))
 
                 painter.fillRect(frect, bg_brush)
                 painter.setPen(fg_pen)
 
             else:
                 bg_brush = app.palette().brush(
-                    qg.QPalette.Active, qg.QPalette.AlternateBase)
+                    qg.QPalette.ColorGroup.Active,
+                    qg.QPalette.ColorRole.AlternateBase)
 
                 painter.fillRect(frect, bg_brush)
 
@@ -119,20 +122,21 @@ class SnapshotItemDelegate(qw.QStyledItemDelegate):
 
             painter.drawText(
                 trect,
-                qc.Qt.AlignLeft | qc.Qt.AlignTop,
+                qc.Qt.AlignmentFlag.AlignLeft | qc.Qt.AlignmentFlag.AlignTop,
                 item.name)
 
             painter.setPen(
                 app.palette().brush(
-                    qg.QPalette.Disabled
+                    qg.QPalette.ColorGroup.Disabled
                     if item.duration is None
-                    else qg.QPalette.Active,
-                    qg.QPalette.Text).color())
+                    else qg.QPalette.ColorGroup.Active,
+                    qg.QPalette.ColorRole.Text).color())
 
             ed = item.effective_duration
             painter.drawText(
                 trect,
-                qc.Qt.AlignLeft | qc.Qt.AlignBottom,
+                qc.Qt.AlignmentFlag.AlignLeft |
+                qc.Qt.AlignmentFlag.AlignBottom,
                 '%.2f s' % ed if ed != 0.0 else '')
 
             painter.setPen(old_pen)
@@ -142,7 +146,8 @@ class SnapshotItemDelegate(qw.QStyledItemDelegate):
 
             # painter.drawText(
             #     trect,
-            #     qc.Qt.AlignRight | qc.Qt.AlignTop,
+            #     qc.Qt.AlignmentFlag.AlignRight
+            #     | qc.Qt.AlignmentFlag.AlignTop,
             #     '%.2f' % item.effective_duration)
 
     def editorEvent(self, event, model, option, index):
@@ -150,7 +155,7 @@ class SnapshotItemDelegate(qw.QStyledItemDelegate):
         item = self.model.get_item_or_none(index)
 
         if isinstance(event, qg.QMouseEvent) \
-                and event.button() == qc.Qt.RightButton:
+                and event.button() == qc.Qt.MouseButton.RightButton:
 
             menu = qw.QMenu()
 
@@ -212,12 +217,13 @@ class SnapshotItemDelegate(qw.QStyledItemDelegate):
 class SnapshotListView(qw.QListView):
 
     def startDrag(self, supported):
-        if supported & (qc.Qt.CopyAction | qc.Qt.MoveAction):
+        if supported & (qc.Qt.DropAction.CopyAction
+                        | qc.Qt.DropAction.MoveAction):
             drag = qg.QDrag(self)
             selected_indexes = self.selectedIndexes()
             mime_data = self.model().mimeData(selected_indexes)
             drag.setMimeData(mime_data)
-            drag.exec(qc.Qt.MoveAction)
+            drag.exec(qc.Qt.DropAction.MoveAction)
 
     def dropEvent(self, *args):
         mod = self.model()
@@ -235,7 +241,7 @@ class SnapshotListView(qw.QListView):
         scroll_index = None
         for index in indexes:
             if index is not None:
-                smod.select(index, qc.QItemSelectionModel.Select)
+                smod.select(index, qc.QItemSelectionModel.SelectionFlag.Select)
                 if scroll_index is None:
                     scroll_index = index
 
@@ -257,12 +263,13 @@ class SnapshotsPanel(qw.QFrame):
         self.viewer = viewer
 
         lv = SnapshotListView()
-        lv.sizePolicy().setVerticalPolicy(qw.QSizePolicy.Expanding)
+        lv.sizePolicy().setVerticalPolicy(qw.QSizePolicy.Policy.Expanding)
         lv.setModel(self.model)
         lv.doubleClicked.connect(self.goto_snapshot)
-        lv.setSelectionMode(qw.QAbstractItemView.ExtendedSelection)
-        lv.setDragDropMode(qw.QAbstractItemView.InternalMove)
-        lv.setEditTriggers(qw.QAbstractItemView.NoEditTriggers)
+        lv.setSelectionMode(
+            qw.QAbstractItemView.SelectionMode.ExtendedSelection)
+        lv.setDragDropMode(qw.QAbstractItemView.DragDropMode.InternalMove)
+        lv.setEditTriggers(qw.QAbstractItemView.EditTrigger.NoEditTriggers)
         lv.viewport().setAcceptDrops(True)
         self.item_delegate = SnapshotItemDelegate(self.model, lv)
         lv.setItemDelegate(self.item_delegate)
@@ -287,22 +294,23 @@ class SnapshotsPanel(qw.QFrame):
         menu.addAction(
             'New',
             self.take_snapshot,
-            qg.QKeySequence(qc.Qt.CTRL | qc.Qt.Key_N)).setShortcutContext(
-                qc.Qt.ApplicationShortcut)
+            qg.QKeySequence(
+                qc.Qt.Modifier.CTRL | qc.Qt.Key.Key_N)).setShortcutContext(
+                qc.Qt.ShortcutContext.ApplicationShortcut)
 
         menu.addSeparator()
 
         menu.addAction(
             'Next',
             self.transition_to_next_snapshot,
-            qg.QKeySequence(qc.Qt.Key_PageDown)).setShortcutContext(
-                qc.Qt.ApplicationShortcut)
+            qg.QKeySequence(qc.Qt.Key.Key_PageDown)).setShortcutContext(
+                qc.Qt.ShortcutContext.ApplicationShortcut)
 
         menu.addAction(
             'Previous',
             self.transition_to_previous_snapshot,
-            qg.QKeySequence(qc.Qt.Key_PageUp)).setShortcutContext(
-                qc.Qt.ApplicationShortcut)
+            qg.QKeySequence(qc.Qt.Key.Key_PageUp)).setShortcutContext(
+                qc.Qt.ShortcutContext.ApplicationShortcut)
 
         menu.addSeparator()
 
@@ -355,14 +363,15 @@ class SnapshotsPanel(qw.QFrame):
     def get_snapshot_thumbnail(self):
         return self.get_snapshot_image().scaled(
             thumb_size[0], thumb_size[1],
-            qc.Qt.KeepAspectRatio, qc.Qt.SmoothTransformation)
+            qc.Qt.AspectRatioMode.KeepAspectRatio,
+            qc.Qt.TransformationMode.SmoothTransformation)
 
     def get_snapshot_thumbnail_png(self):
         img = self.get_snapshot_thumbnail()
 
         ba = qc.QByteArray()
         buf = qc.QBuffer(ba)
-        buf.open(qc.QIODevice.WriteOnly)
+        buf.open(qc.QIODevice.OpenModeFlag.WriteOnly)
         img.save(buf, format='PNG')
         return ba.data()
 
@@ -587,7 +596,7 @@ class SnapshotsModel(qc.QAbstractListModel):
         self._items = []
 
     def supportedDropActions(self):
-        return qc.Qt.MoveAction
+        return qc.Qt.DropAction.MoveAction
 
     def rowCount(self, parent=None):
         return len(self._items)
@@ -631,18 +640,15 @@ class SnapshotsModel(qc.QAbstractListModel):
         if index.isValid():
             i = index.row()
             if isinstance(self._items[i], Snapshot):
-                return qc.Qt.ItemFlags(
-                    qc.Qt.ItemIsSelectable
-                    | qc.Qt.ItemIsEnabled
-                    | qc.Qt.ItemIsDragEnabled
-                    | qc.Qt.ItemIsEditable)
+                return qc.Qt.ItemFlag.ItemIsSelectable \
+                    | qc.Qt.ItemFlag.ItemIsEnabled \
+                    | qc.Qt.ItemFlag.ItemIsDragEnabled \
+                    | qc.Qt.ItemFlag.ItemIsEditable
 
             else:
-                return qc.Qt.ItemFlags(
-                    qc.Qt.ItemIsEnabled
-                    | qc.Qt.ItemIsEnabled
-                    | qc.Qt.ItemIsDropEnabled
-                    | qc.Qt.ItemIsEditable)
+                return qc.Qt.ItemFlag.ItemIsEnabled \
+                    | qc.Qt.ItemFlag.ItemIsDropEnabled \
+                    | qc.Qt.ItemFlag.ItemIsEditable
         else:
             return qc.QAbstractListModel.flags(self, index)
 
@@ -651,13 +657,13 @@ class SnapshotsModel(qc.QAbstractListModel):
         i = index.row()
         item = self._items[i]
         is_snap = isinstance(item, Snapshot)
-        if role == qc.Qt.DisplayRole:
+        if role == qc.Qt.ItemDataRole.DisplayRole:
             if is_snap:
                 return qc.QVariant(str(item.get_name()))
             else:
                 return qc.QVariant(str(item.get_name()))
 
-        elif role == qc.Qt.ToolTipRole:
+        elif role == qc.Qt.ItemDataRole.ToolTipRole:
             if is_snap:
                 # return qc.QVariant(str(item.state))
                 return qc.QVariant()
@@ -670,16 +676,17 @@ class SnapshotsModel(qc.QAbstractListModel):
 
                 return qc.QVariant(label)
 
-        elif role == qc.Qt.TextAlignmentRole and not is_snap:
-            return qc.QVariant(qc.Qt.AlignRight)
+        elif role == qc.Qt.ItemDataRole.TextAlignmentRole and not is_snap:
+            return qc.QVariant(qc.Qt.AlignmentFlag.AlignRight)
 
-        elif role == qc.Qt.ForegroundRole and not is_snap:
+        elif role == qc.Qt.ItemDataRole.ForegroundRole and not is_snap:
             if item.duration is None:
                 return qc.QVariant(app.palette().brush(
-                    qg.QPalette.Disabled, qg.QPalette.Text))
+                    qg.QPalette.ColorGroup.Disabled,
+                    qg.QPalette.ColorRole.Text))
             else:
                 return qc.QVariant(app.palette().brush(
-                    qg.QPalette.Active, qg.QPalette.Text))
+                    qg.QPalette.ColorGroup.Active, qg.QPalette.ColorRole.Text))
 
         else:
             qc.QVariant()

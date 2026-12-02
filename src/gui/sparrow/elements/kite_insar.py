@@ -300,10 +300,11 @@ class KiteElement(Element):
             if False:
                 layout.addWidget(qw.QLabel('Opacity'), 1, 0)
 
-                slider = qw.QSlider(qc.Qt.Horizontal)
+                slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
                 slider.setSizePolicy(
                     qw.QSizePolicy(
-                        qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                        qw.QSizePolicy.Policy.Expanding,
+                        qw.QSizePolicy.Policy.Fixed))
                 slider.setMinimum(0)
                 slider.setMaximum(1000)
                 layout.addWidget(slider, 1, 1)

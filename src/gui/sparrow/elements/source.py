@@ -485,10 +485,11 @@ class SourceElement(base.Element):
                     layout.addWidget(qw.QLabel(
                         f'{string.capwords(label)} {unit}'), il, 0)
 
-                    slider = qw.QSlider(qc.Qt.Horizontal)
+                    slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
                     slider.setSizePolicy(
                         qw.QSizePolicy(
-                            qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                            qw.QSizePolicy.Policy.Expanding,
+                            qw.QSizePolicy.Policy.Fixed))
                     slider.setMinimum(
                         int(round(source._ranges[label]['min'])))
                     slider.setMaximum(
@@ -519,10 +520,11 @@ class SourceElement(base.Element):
                     ['Sampling int. (s)'], ['deltat']):
                 il += 1
                 layout.addWidget(qw.QLabel(label), il, 0)
-                slider = qw.QSlider(qc.Qt.Horizontal)
+                slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
                 slider.setSizePolicy(
                     qw.QSizePolicy(
-                        qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                        qw.QSizePolicy.Policy.Expanding,
+                        qw.QSizePolicy.Policy.Fixed))
                 slider.setMinimum(1)
                 slider.setMaximum(1000)
                 slider.setSingleStep(1)

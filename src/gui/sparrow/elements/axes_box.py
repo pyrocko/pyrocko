@@ -350,10 +350,11 @@ class AxesBoxElement(Element):
                 layout.addWidget(qw.QLabel(
                     string.capwords(label) + ':'), il, 0)
 
-                slider = qw.QSlider(qc.Qt.Horizontal)
+                slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
                 slider.setSizePolicy(
                     qw.QSizePolicy(
-                        qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                        qw.QSizePolicy.Policy.Expanding,
+                        qw.QSizePolicy.Policy.Fixed))
                 slider.setMinimum(
                     int(round(box_ranges[label]['min'])))
                 slider.setMaximum(
@@ -396,10 +397,11 @@ class AxesBoxElement(Element):
             il += 1
             layout.addWidget(qw.QLabel('Line width'), il, 0)
 
-            slider = qw.QSlider(qc.Qt.Horizontal)
+            slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
             slider.setSizePolicy(
                 qw.QSizePolicy(
-                    qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                    qw.QSizePolicy.Policy.Expanding,
+                    qw.QSizePolicy.Policy.Fixed))
             slider.setMinimum(0)
             slider.setMaximum(100)
             layout.addWidget(slider, il, 1)
@@ -410,10 +412,11 @@ class AxesBoxElement(Element):
             il += 1
             layout.addWidget(qw.QLabel('tick size'), il, 0)
 
-            slider = qw.QSlider(qc.Qt.Horizontal)
+            slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
             slider.setSizePolicy(
                 qw.QSizePolicy(
-                    qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                    qw.QSizePolicy.Policy.Expanding,
+                    qw.QSizePolicy.Policy.Fixed))
             slider.setMinimum(1)
             slider.setMaximum(1000)
             layout.addWidget(slider, il, 1)
@@ -424,10 +427,11 @@ class AxesBoxElement(Element):
             il += 1
             layout.addWidget(qw.QLabel('label size'), il, 0)
 
-            slider = qw.QSlider(qc.Qt.Horizontal)
+            slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
             slider.setSizePolicy(
                 qw.QSizePolicy(
-                    qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                    qw.QSizePolicy.Policy.Expanding,
+                    qw.QSizePolicy.Policy.Fixed))
             slider.setMinimum(1)
             slider.setMaximum(1000)
             layout.addWidget(slider, il, 1)

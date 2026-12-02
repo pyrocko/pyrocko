@@ -402,10 +402,11 @@ class TableElement(base.Element):
 
             layout.addWidget(qw.QLabel('Size'), iy, 0)
 
-            slider = qw.QSlider(qc.Qt.Horizontal)
+            slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
             slider.setSizePolicy(
                 qw.QSizePolicy(
-                    qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                    qw.QSizePolicy.Policy.Expanding,
+                    qw.QSizePolicy.Policy.Fixed))
             slider.setMinimum(0)
             slider.setMaximum(100)
             layout.addWidget(slider, iy, 1)
@@ -451,10 +452,11 @@ class TableElement(base.Element):
             iy += 1
 
             layout.addWidget(qw.QLabel('Depth Min [km]'), iy, 0)
-            slider = gui_util.QSliderFloat(qc.Qt.Horizontal)
+            slider = gui_util.QSliderFloat(qc.Qt.Orientation.Horizontal)
             slider.setSizePolicy(
                 qw.QSizePolicy(
-                    qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                    qw.QSizePolicy.Policy.Expanding,
+                    qw.QSizePolicy.Policy.Fixed))
             slider.setMinimumFloat(-60*km)
             slider.setMaximumFloat(700*km)
             layout.addWidget(slider, iy, 1)
@@ -475,10 +477,11 @@ class TableElement(base.Element):
             iy += 1
 
             layout.addWidget(qw.QLabel('Depth Max [km]'), iy, 0)
-            slider = gui_util.QSliderFloat(qc.Qt.Horizontal)
+            slider = gui_util.QSliderFloat(qc.Qt.Orientation.Horizontal)
             slider.setSizePolicy(
                 qw.QSizePolicy(
-                    qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                    qw.QSizePolicy.Policy.Expanding,
+                    qw.QSizePolicy.Policy.Fixed))
             slider.setMinimumFloat(-60*km)
             slider.setMaximumFloat(700*km)
             layout.addWidget(slider, iy, 1)
@@ -500,10 +503,11 @@ class TableElement(base.Element):
 
             layout.addWidget(qw.QLabel('Time Masking Opacity'), iy, 0)
 
-            slider = qw.QSlider(qc.Qt.Horizontal)
+            slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
             slider.setSizePolicy(
                 qw.QSizePolicy(
-                    qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                    qw.QSizePolicy.Policy.Expanding,
+                    qw.QSizePolicy.Policy.Fixed))
             slider.setMinimum(0)
             slider.setMaximum(100)
             layout.addWidget(slider, iy, 1)

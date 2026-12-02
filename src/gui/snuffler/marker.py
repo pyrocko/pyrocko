@@ -340,7 +340,7 @@ class Marker(object):
         if self.selected or self.alerted or not self.nslc_ids:
             linepen = qg.QPen(pen)
             if self.selected or self.alerted:
-                linepen.setStyle(qc.Qt.CustomDashLine)
+                linepen.setStyle(qc.Qt.PenStyle.CustomDashLine)
                 pat = [5., 3.]
                 linepen.setDashPattern(pat)
                 if self.alerted and not self.selected:
@@ -372,8 +372,8 @@ class Marker(object):
                 drawline(self.tmax)
 
             if draw_triangle:
-                pen.setStyle(qc.Qt.SolidLine)
-                pen.setJoinStyle(qc.Qt.MiterJoin)
+                pen.setStyle(qc.Qt.PenStyle.SolidLine)
+                pen.setJoinStyle(qc.Qt.PenJoinStyle.MiterJoin)
                 pen.setWidth(2)
                 p.setPen(pen)
                 p.setBrush(qg.QColor(*color))
@@ -393,7 +393,7 @@ class Marker(object):
         pen = qg.QPen(qg.QColor(*color))
         pen.setWidth(2)
         p.setPen(pen)
-        p.setBrush(qc.Qt.NoBrush)
+        p.setBrush(qc.Qt.BrushStyle.NoBrush)
 
         def drawpoint(t, y):
             u = time_projection(t)

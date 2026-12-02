@@ -1215,16 +1215,18 @@ class Snuffling(object):
         self._param_controls = {}
         if params or self._force_panel:
             sarea = MyScrollArea(parent.get_panel_parent_widget())
-            sarea.setFrameStyle(qw.QFrame.NoFrame)
+            sarea.setFrameStyle(qw.QFrame.Shape.NoFrame)
             sarea.setSizePolicy(qw.QSizePolicy(
-                qw.QSizePolicy.Expanding, qw.QSizePolicy.Expanding))
+                qw.QSizePolicy.Policy.Expanding,
+                qw.QSizePolicy.Policy.Expanding))
             frame = MyFrame(sarea)
             frame.widgetVisibilityChanged.connect(
                 self.panel_visibility_changed)
 
             frame.setSizePolicy(qw.QSizePolicy(
-                qw.QSizePolicy.Expanding, qw.QSizePolicy.Minimum))
-            frame.setFrameStyle(qw.QFrame.NoFrame)
+                qw.QSizePolicy.Policy.Expanding,
+                qw.QSizePolicy.Policy.Minimum))
+            frame.setFrameStyle(qw.QFrame.Shape.NoFrame)
             sarea.setWidget(frame)
             sarea.setWidgetResizable(True)
             layout = qw.QGridLayout()
@@ -1287,7 +1289,8 @@ class Snuffling(object):
             if have_params:
                 parframe = qw.QFrame(sarea)
                 parframe.setSizePolicy(qw.QSizePolicy(
-                    qw.QSizePolicy.Expanding, qw.QSizePolicy.Minimum))
+                    qw.QSizePolicy.Policy.Expanding,
+                    qw.QSizePolicy.Policy.Minimum))
                 parframe.setLayout(parlayout)
                 layout.addWidget(parframe, irow, 0)
                 irow += 1
@@ -1308,20 +1311,22 @@ class Snuffling(object):
 
                 swframe = qw.QFrame(sarea)
                 swframe.setSizePolicy(qw.QSizePolicy(
-                    qw.QSizePolicy.Expanding, qw.QSizePolicy.Minimum))
+                    qw.QSizePolicy.Policy.Expanding,
+                    qw.QSizePolicy.Policy.Minimum))
                 swframe.setLayout(swlayout)
                 layout.addWidget(swframe, irow, 0)
                 irow += 1
 
             butframe = qw.QFrame(sarea)
             butframe.setSizePolicy(qw.QSizePolicy(
-                qw.QSizePolicy.Expanding, qw.QSizePolicy.Minimum))
+                qw.QSizePolicy.Policy.Expanding,
+                qw.QSizePolicy.Policy.Minimum))
             butlayout = qw.QHBoxLayout()
             butframe.setLayout(butlayout)
 
             live_update_checkbox = qw.QCheckBox('Auto-Run')
             if self._live_update:
-                live_update_checkbox.setCheckState(qc.Qt.Checked)
+                live_update_checkbox.setCheckState(qc.Qt.CheckState.Checked)
 
             butlayout.addWidget(live_update_checkbox)
             live_update_checkbox.toggled.connect(
@@ -1360,7 +1365,8 @@ class Snuffling(object):
 
             irow += 1
             spacer = qw.QSpacerItem(
-                0, 0, qw.QSizePolicy.Expanding, qw.QSizePolicy.Expanding)
+                0, 0, qw.QSizePolicy.Policy.Expanding,
+                qw.QSizePolicy.Policy.Expanding)
 
             layout.addItem(spacer, irow, 0)
 
@@ -1437,7 +1443,7 @@ class Snuffling(object):
             dir = self._previous_input_directory
 
         dn = qw.QFileDialog.getExistingDirectory(
-            None, caption, dir, qw.QFileDialog.ShowDirsOnly)
+            None, caption, dir, qw.QFileDialog.Option.ShowDirsOnly)
 
         if not dn:
             raise UserCancelled()
@@ -1622,7 +1628,8 @@ class Snuffling(object):
             labels.append(doc_src)
 
         for h in labels:
-            h.setAlignment(qc.Qt.AlignTop | qc.Qt.AlignLeft)
+            h.setAlignment(
+                qc.Qt.AlignmentFlag.AlignTop | qc.Qt.AlignmentFlag.AlignLeft)
             h.setWordWrap(True)
 
         self._viewer.show_doc('Help: %s' % self._name, labels, target='panel')

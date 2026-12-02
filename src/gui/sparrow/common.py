@@ -39,7 +39,7 @@ def release_viewer():
 
 def get_err_palette():
     err_palette = qg.QPalette()
-    err_palette.setColor(qg.QPalette.Text, qg.QColor(255, 200, 200))
+    err_palette.setColor(qg.QPalette.ColorRole.Text, qg.QColor(255, 200, 200))
     return err_palette
 
 
@@ -142,7 +142,7 @@ def _paint_cpt_rect(painter, cpt, rect):
 
     img = qg.QImage(
         colors_interp, rect_cpt.width(), rect_cpt.height(),
-        qg.QImage.Format_RGBA8888)
+        qg.QImage.Format.Format_RGBA8888)
 
     painter.drawImage(rect_cpt, img)
 
@@ -159,7 +159,7 @@ class CPTStyleDelegate(qw.QItemDelegate):
         qw.QItemDelegate.__init__(self, parent)
 
     def paint(self, painter, option, index):
-        data = index.model().data(index, qc.Qt.UserRole)
+        data = index.model().data(index, qc.Qt.ItemDataRole.UserRole)
 
         if isinstance(data, automap.CPT):
             painter.save()
@@ -176,24 +176,25 @@ class CPTComboBox(qw.QComboBox):
         super().__init__()
 
         self.setItemDelegate(CPTStyleDelegate(parent=self))
-        self.setInsertPolicy(qw.QComboBox.InsertAtBottom)
+        self.setInsertPolicy(qw.QComboBox.InsertPolicy.InsertAtBottom)
 
     def paintEvent(self, e):
-        data = self.itemData(self.currentIndex(), qc.Qt.UserRole)
+        data = self.itemData(self.currentIndex(), qc.Qt.ItemDataRole.UserRole)
 
         if isinstance(data, automap.CPT):
             spainter = qw.QStylePainter(self)
-            spainter.setPen(self.palette().color(qg.QPalette.Text))
+            spainter.setPen(self.palette().color(qg.QPalette.ColorRole.Text))
 
             opt = qw.QStyleOptionComboBox()
             self.initStyleOption(opt)
-            spainter.drawComplexControl(qw.QStyle.CC_ComboBox, opt)
+            spainter.drawComplexControl(
+                qw.QStyle.ComplexControl.CC_ComboBox, opt)
 
             painter = qg.QPainter(self)
             painter.save()
 
             rect = spainter.style().subElementRect(
-                qw.QStyle.SE_ComboBoxFocusRect, opt, self)
+                qw.QStyle.SubElement.SE_ComboBoxFocusRect, opt, self)
 
             _paint_cpt_rect(painter, data, rect)
 
@@ -209,7 +210,7 @@ class MyDockWidgetTitleBarButton(qw.QPushButton):
         qw.QPushButton.__init__(self, *args, **kwargs)
         self.setFlat(True)
         self.setSizePolicy(
-            qw.QSizePolicy.Fixed, qw.QSizePolicy.Fixed)
+            qw.QSizePolicy.Policy.Fixed, qw.QSizePolicy.Policy.Fixed)
 
     def sizeHint(self):
         s = qw.QPushButton.sizeHint(self)
@@ -316,7 +317,7 @@ class MyDockWidgetTitleBar(qw.QFrame):
             title_label = MyDockWidgetTitleBarLabel(title_label)
 
         title_label.setSizePolicy(
-            qw.QSizePolicy.Expanding, qw.QSizePolicy.Minimum)
+            qw.QSizePolicy.Policy.Expanding, qw.QSizePolicy.Policy.Minimum)
 
         self._title_label = title_label
 
@@ -331,7 +332,7 @@ class MyDockWidgetTitleBar(qw.QFrame):
             layout.addWidget(button, 0, 2 + i)
 
         self.setLayout(layout)
-        self.setBackgroundRole(qg.QPalette.Mid)
+        self.setBackgroundRole(qg.QPalette.ColorRole.Mid)
         self.setAutoFillBackground(True)
         self.button_hide = button_hide
 
@@ -347,10 +348,10 @@ class MyDockWidget(qw.QDockWidget):
         qw.QDockWidget.__init__(self, parent, **kwargs)
 
         self.setFeatures(
-            qw.QDockWidget.DockWidgetClosable
-            | qw.QDockWidget.DockWidgetMovable
-            | qw.QDockWidget.DockWidgetFloatable
-            | qw.QDockWidget.DockWidgetClosable)
+            qw.QDockWidget.DockWidgetFeature.DockWidgetClosable
+            | qw.QDockWidget.DockWidgetFeature.DockWidgetMovable
+            | qw.QDockWidget.DockWidgetFeature.DockWidgetFloatable
+            | qw.QDockWidget.DockWidgetFeature.DockWidgetClosable)
 
         self._visible = False
         self._blocked = False

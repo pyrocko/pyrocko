@@ -67,7 +67,8 @@ except AttributeError:
 
 # Application attribute has to be set for QWebView
 if vers(Qt.QT_VERSION_STR) >= vers('5.4.0'):
-    Qt.QCoreApplication.setAttribute(qc.Qt.AA_ShareOpenGLContexts, True)
+    Qt.QCoreApplication.setAttribute(
+        qc.Qt.ApplicationAttribute.AA_ShareOpenGLContexts, True)
 
 
 def get_em(painter):

@@ -34,7 +34,7 @@ from pyrocko.gui import util as gui_util
 
 from . import pile_viewer     # noqa
 
-from ..qt_compat import qc, qg, qw
+from ..qt_compat import qc, qw
 
 logger = logging.getLogger('pyrocko.gui.snuffler.snuffler_app')
 
@@ -512,7 +512,7 @@ class SimpleConnectionHandler(ConnectionHandler):
 class MyMainWindow(qw.QMainWindow):
 
     def __init__(self, app, *args):
-        qg.QMainWindow.__init__(self, *args)
+        qw.QMainWindow.__init__(self, *args)
         self.app = app
 
     def keyPressEvent(self, ev):
@@ -534,8 +534,8 @@ class SnufflerTabs(qw.QTabWidget):
     def hide_close_button_on_first_tab(self):
         tbar = self.tabBar()
         if hasattr(tbar, 'setTabButton'):
-            tbar.setTabButton(0, qw.QTabBar.LeftSide, None)
-            tbar.setTabButton(0, qw.QTabBar.RightSide, None)
+            tbar.setTabButton(0, qw.QTabBar.ButtonPosition.LeftSide, None)
+            tbar.setTabButton(0, qw.QTabBar.ButtonPosition.RightSide, None)
 
     def append_tab(self, widget, name):
         widget.setParent(self)
@@ -730,7 +730,7 @@ class SnufflerWindow(qw.QMainWindow):
         self.marker_editor = self.pile_viewer.marker_editor()
         self.add_panel(
             'Markers', self.marker_editor, visible=False,
-            where=qc.Qt.RightDockWidgetArea)
+            where=qc.Qt.DockWidgetArea.RightDockWidgetArea)
         if stations:
             self.get_view().add_stations(stations)
 
@@ -755,7 +755,7 @@ class SnufflerWindow(qw.QMainWindow):
         self.add_panel('Main Controls', self.main_controls, visible=controls)
         self.show()
 
-        self.get_view().setFocus(qc.Qt.OtherFocusReason)
+        self.get_view().setFocus(qc.Qt.FocusReason.OtherFocusReason)
 
         self.status_messages = gui_util.StatusMessages()
         self.statusBar().addPermanentWidget(self.status_messages)
@@ -803,7 +803,7 @@ class SnufflerWindow(qw.QMainWindow):
         self.tabs.remove_tab(widget)
 
     def add_panel(self, name, panel, visible=False, volatile=False,
-                  where=qc.Qt.BottomDockWidgetArea):
+                  where=qc.Qt.DockWidgetArea.BottomDockWidgetArea):
 
         if not self.dockwidgets:
             self.dockwidgets = []
@@ -842,7 +842,7 @@ class SnufflerWindow(qw.QMainWindow):
         if pile_viewer.is_macos:
             tabbars = self.findChildren(qw.QTabBar)
             for tabbar in tabbars:
-                tabbar.setShape(qw.QTabBar.TriangularNorth)
+                tabbar.setShape(qw.QTabBar.Shape.TriangularNorth)
                 tabbar.setDocumentMode(True)
 
     def toggle_panel(self, dockwidget, visible):
@@ -886,10 +886,11 @@ class SnufflerWindow(qw.QMainWindow):
             self,
             'Snuffler',
             'Close Snuffler window?',
-            qw.QMessageBox.Cancel | qw.QMessageBox.Ok,
-            qw.QMessageBox.Ok)
+            qw.QMessageBox.StandardButton.Cancel |
+            qw.QMessageBox.StandardButton.Ok,
+            qw.QMessageBox.StandardButton.Ok)
 
-        return ret == qw.QMessageBox.Ok
+        return ret == qw.QMessageBox.StandardButton.Ok
 
     def closeEvent(self, event):
         if self.instant_close or self.confirm_close():

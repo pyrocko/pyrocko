@@ -211,7 +211,7 @@ box_styles_coverage['waveform'] = [
     ObjectStyle(
         qg.QPen(
             qg.QColor(*pyrocko.plot.pyrocko_colors['gray-3']),
-            1, qc.Qt.DashLine),
+            1, qc.Qt.PenStyle.DashLine),
         qg.QBrush(qg.QColor(
             *(pyrocko.plot.pyrocko_colors['gray-1'] + (50,)))),
     ),
@@ -230,7 +230,7 @@ box_styles_coverage['waveform_promise'] = [
     ObjectStyle(
         qg.QPen(
             qg.QColor(*pyrocko.plot.pyrocko_colors['whale-dark']),
-            1, qc.Qt.DashLine),
+            1, qc.Qt.PenStyle.DashLine),
         qg.QBrush(qg.QColor(
             *(pyrocko.plot.pyrocko_colors['whale-light'] + (50,)))),
     ),
@@ -752,8 +752,7 @@ def sort_actions(menu):
 
 
 fkey_map = dict(zip(
-    (qc.Qt.Key_F1, qc.Qt.Key_F2, qc.Qt.Key_F3, qc.Qt.Key_F4, qc.Qt.Key_F5,
-     qc.Qt.Key_F6, qc.Qt.Key_F7, qc.Qt.Key_F8, qc.Qt.Key_F9, qc.Qt.Key_F10),
+    [getattr(qc.Qt.Key, 'Key_F%i' % i) for i in range(1, 11)],
     range(10)))
 
 
@@ -771,7 +770,7 @@ class PileViewerMenuBarButton(qw.QPushButton):
         qw.QPushButton.__init__(self, text, *args, **kwargs)
         self.setFlat(True)
         self.setSizePolicy(
-            qw.QSizePolicy.Preferred, qw.QSizePolicy.Preferred)
+            qw.QSizePolicy.Policy.Preferred, qw.QSizePolicy.Policy.Preferred)
         self.setContentsMargins(0, 0, 0, 0)
         s = self.fontMetrics().boundingRect(text)
         self.setMaximumHeight(s.height() + 3)
@@ -839,15 +838,15 @@ def MakePileViewerMainClass(base):
             self.config = pyrocko.config.config('snuffler')
 
             self.tax = TimeAx()
-            self.setBackgroundRole(qg.QPalette.Base)
+            self.setBackgroundRole(qg.QPalette.ColorRole.Base)
             self.setAutoFillBackground(True)
             poli = qw.QSizePolicy(
-                qw.QSizePolicy.Expanding,
-                qw.QSizePolicy.Expanding)
+                qw.QSizePolicy.Policy.Expanding,
+                qw.QSizePolicy.Policy.Expanding)
 
             self.setSizePolicy(poli)
             self.setMinimumSize(300, 200)
-            self.setFocusPolicy(qc.Qt.ClickFocus)
+            self.setFocusPolicy(qc.Qt.FocusPolicy.ClickFocus)
 
             self.menu = menu
 
@@ -870,7 +869,7 @@ def MakePileViewerMainClass(base):
                 qg.QIcon.fromTheme('document-open'),
                 'Open waveform files...',
                 self.open_waveforms,
-                qg.QKeySequence.Open)
+                qg.QKeySequence.StandardKey.Open)
 
             file_menu.addAction(
                 qg.QIcon.fromTheme('document-open'),
@@ -898,26 +897,26 @@ def MakePileViewerMainClass(base):
                 qg.QIcon.fromTheme('document-save'),
                 'Save markers...',
                 self.write_markers,
-                qg.QKeySequence.Save)
+                qg.QKeySequence.StandardKey.Save)
 
             file_menu.addAction(
                 qg.QIcon.fromTheme('document-save-as'),
                 'Save selected markers...',
                 self.write_selected_markers,
-                qg.QKeySequence.SaveAs)
+                qg.QKeySequence.StandardKey.SaveAs)
 
             file_menu.addSeparator()
             file_menu.addAction(
                 qg.QIcon.fromTheme('document-print'),
                 'Print',
                 self.printit,
-                qg.QKeySequence.Print)
+                qg.QKeySequence.StandardKey.Print)
 
             file_menu.addAction(
                 qg.QIcon.fromTheme('insert-image'),
                 'Save as SVG or PNG',
                 self.savesvg,
-                qg.QKeySequence(qc.Qt.CTRL + qc.Qt.Key_E))
+                qg.QKeySequence(qc.Qt.Modifier.CTRL + qc.Qt.Key.Key_E))
 
             file_menu.addSeparator()
             close = file_menu.addAction(
@@ -925,20 +924,20 @@ def MakePileViewerMainClass(base):
                 'Close',
                 self.myclose)
             close.setShortcuts(
-                (qg.QKeySequence(qc.Qt.Key_Q),
-                 qg.QKeySequence(qc.Qt.Key_X)))
+                (qg.QKeySequence(qc.Qt.Key.Key_Q),
+                 qg.QKeySequence(qc.Qt.Key.Key_X)))
 
             # Scale Menu
             menudef = [
                 ('Individual Scale',
                  lambda tr: tr.nslc_id,
-                 qg.QKeySequence(qc.Qt.Key_S, qc.Qt.Key_I)),
+                 qg.QKeySequence(qc.Qt.Key.Key_S, qc.Qt.Key.Key_I)),
                 ('Common Scale',
                  lambda tr: None,
-                 qg.QKeySequence(qc.Qt.Key_S, qc.Qt.Key_C)),
+                 qg.QKeySequence(qc.Qt.Key.Key_S, qc.Qt.Key.Key_C)),
                 ('Common Scale per Station',
                  lambda tr: (tr.network, tr.station),
-                 qg.QKeySequence(qc.Qt.Key_S, qc.Qt.Key_S)),
+                 qg.QKeySequence(qc.Qt.Key.Key_S, qc.Qt.Key.Key_S)),
                 ('Common Scale per Station Location',
                  lambda tr: (tr.network, tr.station, tr.location)),
                 ('Common Scale per Component',
@@ -985,13 +984,13 @@ def MakePileViewerMainClass(base):
             menudef = [
                 ('Sort by Names',
                     lambda tr: (),
-                    qg.QKeySequence(qc.Qt.Key_S, qc.Qt.Key_N)),
+                    qg.QKeySequence(qc.Qt.Key.Key_S, qc.Qt.Key.Key_N)),
                 ('Sort by Distance',
                     lambda tr: self.station_attrib(
                         tr,
                         lambda sta: (m_float_or_none(sta.dist_m),),
                         lambda tr: (None,)),
-                    qg.QKeySequence(qc.Qt.Key_S, qc.Qt.Key_D)),
+                    qg.QKeySequence(qc.Qt.Key.Key_S, qc.Qt.Key.Key_D)),
                 ('Sort by Azimuth',
                     lambda tr: self.station_attrib(
                         tr,
@@ -1102,14 +1101,14 @@ def MakePileViewerMainClass(base):
                 qg.QIcon.fromTheme('view-fullscreen'),
                 'Fullscreen',
                 self.toggle_fullscreen,
-                qg.QKeySequence(qc.Qt.Key_F11))
+                qg.QKeySequence(qc.Qt.Key.Key_F11))
 
             # Options Menu
             self.menuitem_demean = options_menu.addAction('Demean')
             self.menuitem_demean.setCheckable(True)
             self.menuitem_demean.setChecked(self.config.demean)
             self.menuitem_demean.setShortcut(
-                qg.QKeySequence(qc.Qt.Key_Underscore))
+                qg.QKeySequence(qc.Qt.Key.Key_Underscore))
 
             self.menuitem_remove_resp = options_menu.addAction(
                 'Deconvolution')
@@ -1167,7 +1166,7 @@ def MakePileViewerMainClass(base):
                 qg.QIcon.fromTheme('preferences-desktop-keyboard'),
                 'Snuffler Controls',
                 self.help,
-                qg.QKeySequence(qc.Qt.Key_Question))
+                qg.QKeySequence(qc.Qt.Key.Key_Question))
 
             help_menu.addAction(
                 'About',
@@ -2038,7 +2037,7 @@ def MakePileViewerMainClass(base):
             self.show_all = False
             point = self.mapFromGlobal(mouse_ev.globalPos())
 
-            if mouse_ev.button() == qc.Qt.LeftButton:
+            if mouse_ev.button() == qc.Qt.MouseButton.LeftButton:
                 marker = self.marker_under_cursor(point.x(), point.y())
                 self._last_y = point.y()
 
@@ -2049,7 +2048,8 @@ def MakePileViewerMainClass(base):
                             mouse_ev.y())
 
                 elif marker is not None:
-                    if not (mouse_ev.modifiers() & qc.Qt.ShiftModifier):
+                    if not (mouse_ev.modifiers()
+                            & qc.Qt.KeyboardModifier.ShiftModifier):
                         self.deselect_all()
                     marker.selected = True
                     self.emit_selected_markers()
@@ -2058,10 +2058,10 @@ def MakePileViewerMainClass(base):
                     self.track_start = mouse_ev.x(), mouse_ev.y()
                     self.track_trange = self.tmin, self.tmax
 
-                if mouse_ev.modifiers() & qc.Qt.ShiftModifier:
+                if mouse_ev.modifiers() & qc.Qt.KeyboardModifier.ShiftModifier:
                     self.set_uncertainty_y = self.time_projection(point.y())
 
-            if mouse_ev.button() == qc.Qt.RightButton \
+            if mouse_ev.button() == qc.Qt.MouseButton.RightButton \
                     and isinstance(self.menu, qw.QMenu):
                 self.menu.exec_(qg.QCursor.pos())
             self.update_status()
@@ -2207,7 +2207,7 @@ def MakePileViewerMainClass(base):
 
         def event(self, event):
             ''
-            if event.type() == qc.QEvent.KeyPress:
+            if event.type() == qc.QEvent.Type.KeyPress:
                 self.keyPressEvent(event)
                 return True
             else:
@@ -2225,36 +2225,38 @@ def MakePileViewerMainClass(base):
             except UnicodeEncodeError:
                 return
 
-            if key == qc.Qt.Key_Space:
+            if key == qc.Qt.Key.Key_Space:
                 self.interrupt_following()
                 self.set_time_range(self.tmin+dt, self.tmax+dt)
 
-            elif key == qc.Qt.Key_Up:
+            elif key == qc.Qt.Key.Key_Up:
                 for m in self.floating_or_selected_markers():
                     if isinstance(m, PhaseMarker):
-                        if key_event.modifiers() & qc.Qt.ShiftModifier:
+                        if key_event.modifiers() \
+                                & qc.Qt.KeyboardModifier.ShiftModifier:
                             p = 0
                         else:
                             p = 1 if m.get_polarity() != 1 else None
                         m.set_polarity(p)
                 self.emit_selected_markers()
 
-            elif key == qc.Qt.Key_Down:
+            elif key == qc.Qt.Key.Key_Down:
                 for m in self.floating_or_selected_markers():
                     if isinstance(m, PhaseMarker):
-                        if key_event.modifiers() & qc.Qt.ShiftModifier:
+                        if key_event.modifiers() \
+                                & qc.Qt.KeyboardModifier.ShiftModifier:
                             p = 0
                         else:
                             p = -1 if m.get_polarity() != -1 else None
                         m.set_polarity(p)
                 self.emit_selected_markers()
 
-            elif key == qc.Qt.Key_B:
+            elif key == qc.Qt.Key.Key_B:
                 dt = self.tmax - self.tmin
                 self.interrupt_following()
                 self.set_time_range(self.tmin-dt, self.tmax-dt)
 
-            elif key in (qc.Qt.Key_Tab, qc.Qt.Key_Backtab):
+            elif key in (qc.Qt.Key.Key_Tab, qc.Qt.Key.Key_Backtab):
                 self.interrupt_following()
 
                 tgo = None
@@ -2281,7 +2283,7 @@ def MakePileViewerMainClass(base):
                 pmarkers.sort(key=lambda m: (
                     marker_to_itrack(m), (m.tmin + m.tmax) / 2.0))
 
-                if key == qc.Qt.Key_Backtab:
+                if key == qc.Qt.Key.Key_Backtab:
                     pmarkers.reverse()
 
                 smarkers = self.selected_markers()
@@ -2373,7 +2375,7 @@ def MakePileViewerMainClass(base):
             elif keytext == 'R':
                 self.setup_snufflings()
 
-            elif key == qc.Qt.Key_Backspace:
+            elif key == qc.Qt.Key.Key_Backspace:
                 self.remove_selected_markers()
 
             elif keytext == 'a':
@@ -2436,33 +2438,33 @@ def MakePileViewerMainClass(base):
             elif key in fkey_map:
                 self.handle_fkeys(key)
 
-            elif key == qc.Qt.Key_Escape:
+            elif key == qc.Qt.Key.Key_Escape:
                 if self.picking:
                     self.stop_picking(0, 0, abort=True)
                 else:
                     self.start_picking(batch=True)
 
-            elif key == qc.Qt.Key_PageDown:
+            elif key == qc.Qt.Key.Key_PageDown:
                 self.scroll_tracks(
                     self.shown_tracks_range[1]-self.shown_tracks_range[0])
 
-            elif key == qc.Qt.Key_PageUp:
+            elif key == qc.Qt.Key.Key_PageUp:
                 self.scroll_tracks(
                     self.shown_tracks_range[0]-self.shown_tracks_range[1])
 
-            elif key == qc.Qt.Key_Plus:
+            elif key == qc.Qt.Key.Key_Plus:
                 self.zoom_tracks(0., 1.)
 
-            elif key == qc.Qt.Key_Minus:
+            elif key == qc.Qt.Key.Key_Minus:
                 self.zoom_tracks(0., -1.)
 
-            elif key == qc.Qt.Key_Equal:
+            elif key == qc.Qt.Key.Key_Equal:
                 ntracks_shown = self.shown_tracks_range[1] - \
                     self.shown_tracks_range[0]
                 dtracks = self.initial_ntracks_shown_max - ntracks_shown
                 self.zoom_tracks(0., dtracks)
 
-            elif key == qc.Qt.Key_Colon:
+            elif key == qc.Qt.Key.Key_Colon:
                 self.want_input.emit()
 
             elif keytext == 'f':
@@ -2480,12 +2482,13 @@ def MakePileViewerMainClass(base):
             elif keytext == 'c':
                 self.toggle_main_controls()
 
-            elif key_event.key() in (qc.Qt.Key_Left, qc.Qt.Key_Right):
+            elif key_event.key() in (qc.Qt.Key.Key_Left, qc.Qt.Key.Key_Right):
                 dir = 1
                 amount = 1
-                if key_event.key() == qc.Qt.Key_Left:
+                if key_event.key() == qc.Qt.Key.Key_Left:
                     dir = -1
-                if key_event.modifiers() & qc.Qt.ShiftModifier:
+                if key_event.modifiers() \
+                        & qc.Qt.KeyboardModifier.ShiftModifier:
                     amount = 10
                 self.nudge_selected_markers(dir*amount)
             else:
@@ -2538,8 +2541,9 @@ def MakePileViewerMainClass(base):
                     marker.tmax += npixels * (d-c)/b
 
         def toggle_fullscreen(self):
-            if self.window().windowState() & qc.Qt.WindowFullScreen or \
-                    self.window().windowState() & qc.Qt.WindowMaximized:
+            state = self.window().windowState()
+            if state & (qc.Qt.WindowState.WindowFullScreen
+                        | qc.Qt.WindowState.WindowMaximized):
                 self.window().showNormal()
             else:
                 if is_macos:
@@ -2552,7 +2556,9 @@ def MakePileViewerMainClass(base):
             with open(pyrocko.util.data_file('snuffler_about.html')) as f:
                 txt = f.read()
             label = qw.QLabel(txt % {'logo': fn})
-            label.setAlignment(qc.Qt.AlignVCenter | qc.Qt.AlignHCenter)
+            label.setAlignment(
+                qc.Qt.AlignmentFlag.AlignVCenter
+                | qc.Qt.AlignmentFlag.AlignHCenter)
             self.show_doc('About', [label], target='tab')
 
         def help(self):
@@ -2573,7 +2579,9 @@ def MakePileViewerMainClass(base):
                 hepilog = qw.QLabel(f.read())
 
             for h in [hcheat, hepilog]:
-                h.setAlignment(qc.Qt.AlignTop | qc.Qt.AlignHCenter)
+                h.setAlignment(
+                    qc.Qt.AlignmentFlag.AlignTop
+                    | qc.Qt.AlignmentFlag.AlignHCenter)
                 h.setWordWrap(True)
 
             self.show_doc('Help', [hcheat, hepilog], target='panel')
@@ -2588,13 +2596,14 @@ def MakePileViewerMainClass(base):
             frame.setLayout(layout)
             scroller.setWidget(frame)
             scroller.setWidgetResizable(True)
-            frame.setBackgroundRole(qg.QPalette.Base)
+            frame.setBackgroundRole(qg.QPalette.ColorRole.Base)
             for h in labels:
                 h.setParent(frame)
                 h.setMargin(3)
                 h.setTextInteractionFlags(
-                    qc.Qt.LinksAccessibleByMouse | qc.Qt.TextSelectableByMouse)
-                h.setBackgroundRole(qg.QPalette.Base)
+                    qc.Qt.TextInteractionFlag.LinksAccessibleByMouse |
+                    qc.Qt.TextInteractionFlag.TextSelectableByMouse)
+                h.setBackgroundRole(qg.QPalette.ColorRole.Base)
                 layout.addWidget(h)
                 h.linkActivated.connect(
                     self.open_link)
@@ -2627,7 +2636,8 @@ def MakePileViewerMainClass(base):
             anchor = (self.track_to_screen.rev(wheel_event.y())-trmin) \
                 / (trmax-trmin)
 
-            if wheel_event.modifiers() & qc.Qt.ControlModifier:
+            if wheel_event.modifiers() \
+                    & qc.Qt.KeyboardModifier.ControlModifier:
                 self.zoom_tracks(anchor, wdelta)
             else:
                 self.scroll_tracks(-wdelta)
@@ -2636,7 +2646,7 @@ def MakePileViewerMainClass(base):
             ''
             if event.mimeData().hasUrls():
                 if any(url.toLocalFile() for url in event.mimeData().urls()):
-                    event.setDropAction(qc.Qt.LinkAction)
+                    event.setDropAction(qc.Qt.DropAction.LinkAction)
                     event.accept()
 
         def dropEvent(self, event):
@@ -2845,12 +2855,12 @@ def MakePileViewerMainClass(base):
         def printit(self):
             from ..qt_compat import qprint
             printer = qprint.QPrinter()
-            printer.setOrientation(qprint.QPrinter.Landscape)
+            printer.setPageOrientation(qg.QPageLayout.Orientation.Landscape)
 
             dialog = qprint.QPrintDialog(printer, self)
             dialog.setWindowTitle('Print')
 
-            if dialog.exec_() != qw.QDialog.Accepted:
+            if dialog.exec_() != qw.QDialog.DialogCode.Accepted:
                 return
 
             painter = qg.QPainter()
@@ -2923,7 +2933,7 @@ def MakePileViewerMainClass(base):
             painter = qg.QPainter(self)
 
             if self.menuitem_antialias.isChecked():
-                painter.setRenderHint(qg.QPainter.Antialiasing)
+                painter.setRenderHint(qg.QPainter.RenderHint.Antialiasing)
 
             self.drawit(painter)
 
@@ -3039,7 +3049,7 @@ def MakePileViewerMainClass(base):
 
                 pen = qg.QPen(primary_pen)
                 pen.setWidth(2)
-                pen.setStyle(qc.Qt.DotLine)
+                pen.setStyle(qc.Qt.PenStyle.DotLine)
                 # pat = [5., 3.]
                 # pen.setDashPattern(pat)
                 p.setPen(pen)
@@ -4103,7 +4113,7 @@ def MakePileViewerMainClass(base):
             if not self.picking:
                 self.batch_picking = batch
                 self.deselect_all()
-                self.picking = qw.QRubberBand(qw.QRubberBand.Rectangle)
+                self.picking = qw.QRubberBand(qw.QRubberBand.Shape.Rectangle)
                 point = self.mapFromGlobal(qg.QCursor.pos())
 
                 gpoint = self.mapToGlobal(qc.QPoint(point.x(), 0))
@@ -4518,11 +4528,11 @@ class LineEditWithAbort(qw.QLineEdit):
     history_up = qc.pyqtSignal()
 
     def keyPressEvent(self, key_event):
-        if key_event.key() == qc.Qt.Key_Escape:
+        if key_event.key() == qc.Qt.Key.Key_Escape:
             self.aborted.emit()
-        elif key_event.key() == qc.Qt.Key_Down:
+        elif key_event.key() == qc.Qt.Key.Key_Down:
             self.history_down.emit()
-        elif key_event.key() == qc.Qt.Key_Up:
+        elif key_event.key() == qc.Qt.Key.Key_Up:
             self.history_up.emit()
         else:
             return qw.QLineEdit.keyPressEvent(self, key_event)
@@ -4567,8 +4577,8 @@ class PileViewer(qw.QFrame):
 
         self.marker_editor_sortable = marker_editor_sortable
 
-        # self.setFrameShape(qw.QFrame.StyledPanel)
-        # self.setFrameShadow(qw.QFrame.Sunken)
+        # self.setFrameShape(qw.QFrame.Shape.StyledPanel)
+        # self.setFrameShadow(qw.QFrame.Shadow.Sunken)
 
         self.input_area = qw.QFrame(self)
         ia_layout = qw.QGridLayout()
@@ -4594,7 +4604,7 @@ class PileViewer(qw.QFrame):
         self.inputline.setPlaceholderText(
             u"Quick commands: e.g. 'c HH?' to select channels. "
             u'Use ↑ or ↓ to navigate.')
-        self.inputline.setFocusPolicy(qc.Qt.ClickFocus)
+        self.inputline.setFocusPolicy(qc.Qt.FocusPolicy.ClickFocus)
         self.input_area.hide()
         self.history = None
 
@@ -4612,7 +4622,7 @@ class PileViewer(qw.QFrame):
         layout.addWidget(pb, 2, 0, 1, 2)
         self.progressbars = pb
 
-        scrollbar = qw.QScrollBar(qc.Qt.Vertical)
+        scrollbar = qw.QScrollBar(qc.Qt.Orientation.Vertical)
         self.scrollbar = scrollbar
         layout.addWidget(scrollbar, 1, 1)
         self.scrollbar.valueChanged.connect(
@@ -4644,7 +4654,7 @@ class PileViewer(qw.QFrame):
             self.load_inputline_history()
 
         self.input_area.show()
-        self.inputline.setFocus(qc.Qt.OtherFocusReason)
+        self.inputline.setFocus(qc.Qt.FocusReason.OtherFocusReason)
         self.inputline.selectAll()
 
     def inputline_set_error(self, string):
@@ -4690,7 +4700,7 @@ class PileViewer(qw.QFrame):
             self.inputline.blockSignals(False)
 
         if hideit and not error:
-            self.viewer.setFocus(qc.Qt.OtherFocusReason)
+            self.viewer.setFocus(qc.Qt.FocusReason.OtherFocusReason)
             self.input_area.hide()
 
         self.hist_ind = len(self.history)
@@ -4699,7 +4709,7 @@ class PileViewer(qw.QFrame):
         '''
         Hide the input line.
         '''
-        self.viewer.setFocus(qc.Qt.OtherFocusReason)
+        self.viewer.setFocus(qc.Qt.FocusReason.OtherFocusReason)
         self.hist_ind = len(self.history)
         self.input_area.hide()
 
@@ -4824,7 +4834,8 @@ class PileViewer(qw.QFrame):
                 layout.addWidget(widget, icontrol, iwidget)
 
         spacer = qw.QSpacerItem(
-            0, 0, qw.QSizePolicy.Expanding, qw.QSizePolicy.Expanding)
+            0, 0, qw.QSizePolicy.Policy.Expanding,
+            qw.QSizePolicy.Policy.Expanding)
         layout.addItem(spacer, 4, 0, 1, 3)
 
         self.adjust_controls()

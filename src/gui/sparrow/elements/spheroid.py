@@ -161,9 +161,10 @@ class SpheroidElement(Element):
 
                 layout.addWidget(qw.QLabel(param.capitalize()), iy, 0)
 
-                slider = qw.QSlider(qc.Qt.Horizontal)
+                slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
                 slider.setSizePolicy(qw.QSizePolicy(
-                    qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                    qw.QSizePolicy.Policy.Expanding,
+                    qw.QSizePolicy.Policy.Fixed))
 
                 slider.setMinimum(int(round(vmin * 100.)))
                 slider.setMaximum(int(round(vmax * 100.)))

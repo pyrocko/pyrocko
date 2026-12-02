@@ -770,7 +770,7 @@ class CatalogElement(TableElement):
 
         vstate = self._parent.state
 
-        if dialog.result() == qw.QDialog.Accepted:
+        if dialog.result() == qw.QDialog.DialogCode.Accepted:
             setattr(self._state, target, OnlineCatalogSelection(
                 site=site,
                 tmin=vstate.tmin,
@@ -805,10 +805,11 @@ class CatalogElement(TableElement):
 
             layout.addWidget(qw.QLabel('Interpolation'), 2, 0)
 
-            slider = qw.QSlider(qc.Qt.Horizontal)
+            slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
             slider.setSizePolicy(
                 qw.QSizePolicy(
-                    qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                    qw.QSizePolicy.Policy.Expanding,
+                    qw.QSizePolicy.Policy.Fixed))
             slider.setMinimum(0)
             slider.setMaximum(1000)
             layout.addWidget(slider, 2, 1)

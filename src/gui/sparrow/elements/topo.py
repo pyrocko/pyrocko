@@ -349,10 +349,11 @@ class TopoElement(Element):
 
             layout.addWidget(qw.QLabel('Exaggeration'), iy, 0)
 
-            slider = qw.QSlider(qc.Qt.Horizontal)
+            slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
             slider.setSizePolicy(
                 qw.QSizePolicy(
-                    qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                    qw.QSizePolicy.Policy.Expanding,
+                    qw.QSizePolicy.Policy.Fixed))
             slider.setMinimum(0)
             slider.setMaximum(2000)
             layout.addWidget(slider, iy, 1)
@@ -365,10 +366,11 @@ class TopoElement(Element):
 
             layout.addWidget(qw.QLabel('Opacity'), iy, 0)
 
-            slider = qw.QSlider(qc.Qt.Horizontal)
+            slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
             slider.setSizePolicy(
                 qw.QSizePolicy(
-                    qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                    qw.QSizePolicy.Policy.Expanding,
+                    qw.QSizePolicy.Policy.Fixed))
             slider.setMinimum(0)
             slider.setMaximum(1000)
             layout.addWidget(slider, iy, 1)
@@ -381,10 +383,11 @@ class TopoElement(Element):
 
             layout.addWidget(qw.QLabel('High-Res Factor'), iy, 0)
 
-            slider = qw.QSlider(qc.Qt.Horizontal)
+            slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
             slider.setSizePolicy(
                 qw.QSizePolicy(
-                    qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                    qw.QSizePolicy.Policy.Expanding,
+                    qw.QSizePolicy.Policy.Fixed))
             slider.setMinimum(500)
             slider.setMaximum(4000)
             layout.addWidget(slider, iy, 1)
@@ -398,10 +401,11 @@ class TopoElement(Element):
 
             layout.addWidget(qw.QLabel('Low-Res Factor'), iy, 0)
 
-            slider = qw.QSlider(qc.Qt.Horizontal)
+            slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
             slider.setSizePolicy(
                 qw.QSizePolicy(
-                    qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                    qw.QSizePolicy.Policy.Expanding,
+                    qw.QSizePolicy.Policy.Fixed))
             slider.setMinimum(500)
             slider.setMaximum(4000)
             layout.addWidget(slider, iy, 1)
@@ -415,10 +419,11 @@ class TopoElement(Element):
 
             layout.addWidget(qw.QLabel('Coverage Factor'), iy, 0)
 
-            slider = qw.QSlider(qc.Qt.Horizontal)
+            slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
             slider.setSizePolicy(
                 qw.QSizePolicy(
-                    qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                    qw.QSizePolicy.Policy.Expanding,
+                    qw.QSizePolicy.Policy.Fixed))
             slider.setMinimum(500)
             slider.setMaximum(4000)
             layout.addWidget(slider, iy, 1)

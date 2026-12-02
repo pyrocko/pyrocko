@@ -121,7 +121,7 @@ class Label(object):
             oldpen = p.pen()
             oldbrush = p.brush()
             if not self.style.outline:
-                p.setPen(qg.QPen(qc.Qt.NoPen))
+                p.setPen(qg.QPen(qc.Qt.PenStyle.NoPen))
 
             p.setBrush(self.style.background_color.qt_color)
             if poly:
@@ -458,7 +458,7 @@ class DrumViewMain(qw.QWidget, TalkieConnectionOwner):
     def __init__(self, pile, *args):
         qw.QWidget.__init__(self, *args)
 
-        self.setAttribute(qc.Qt.WA_AcceptTouchEvents, True)
+        self.setAttribute(qc.Qt.WidgetAttribute.WA_AcceptTouchEvents, True)
 
         st = self.state = State()
         self.markers = MarkerStore()
@@ -702,7 +702,7 @@ class DrumViewMain(qw.QWidget, TalkieConnectionOwner):
         color = self.state.style.background_color.qt_color
 
         p = qg.QPalette()
-        p.setColor(qg.QPalette.Background, color)
+        p.setColor(qg.QPalette.ColorRole.Window, color)
         self.setAutoFillBackground(True)
         self.setPalette(p)
 
@@ -721,17 +721,17 @@ class DrumViewMain(qw.QWidget, TalkieConnectionOwner):
         plotenv.widget = self
 
         if plotenv.style.antialiasing:
-            plotenv.setRenderHint(qg.QPainter.Antialiasing)
+            plotenv.setRenderHint(qg.QPainter.RenderHint.Antialiasing)
 
         self._draw(plotenv)
 
     def event(self, event):
 
         if event.type() in (
-                qc.QEvent.TouchBegin,
-                qc.QEvent.TouchUpdate,
-                qc.QEvent.TouchEnd,
-                qc.QEvent.TouchCancel):
+                qc.QEvent.Type.TouchBegin,
+                qc.QEvent.Type.TouchUpdate,
+                qc.QEvent.Type.TouchEnd,
+                qc.QEvent.Type.TouchCancel):
 
             return self._touch_event(event)
 
@@ -741,19 +741,19 @@ class DrumViewMain(qw.QWidget, TalkieConnectionOwner):
         self._gesture = None
 
     def _touch_event(self, event):
-        if event.type() == qc.QEvent.TouchBegin:
+        if event.type() == qc.QEvent.Type.TouchBegin:
             self._gesture = DrumGesture(self)
             self._gesture.update(event)
 
-        elif event.type() == qc.QEvent.TouchUpdate:
+        elif event.type() == qc.QEvent.Type.TouchUpdate:
             self._gesture.update(event)
 
-        elif event.type() == qc.QEvent.TouchEnd:
+        elif event.type() == qc.QEvent.Type.TouchEnd:
             self._gesture.update(event)
             self._gesture.end()
             self._gesture = None
 
-        elif event.type() == qc.QEvent.TouchCancel:
+        elif event.type() == qc.QEvent.Type.TouchCancel:
             self._gesture.update(event)
             self._gesture.cancel()
             self._gesture = None
@@ -774,7 +774,7 @@ class DrumViewMain(qw.QWidget, TalkieConnectionOwner):
         amount = max(1., self.state.nlines/24.)
         wdelta = amount * n
 
-        if event.modifiers() & qc.Qt.ControlModifier:
+        if event.modifiers() & qc.Qt.KeyboardModifier.ControlModifier:
             proj = self._project_iline_to_screen
 
             anchor = (
@@ -800,11 +800,11 @@ class DrumViewMain(qw.QWidget, TalkieConnectionOwner):
 
         keytext = str(event.text())
 
-        if event.key() == qc.Qt.Key_PageDown:
+        if event.key() == qc.Qt.Key.Key_PageDown:
             self.interrupt_following()
             self.state.iline += self.state.nlines
 
-        elif event.key() == qc.Qt.Key_PageUp:
+        elif event.key() == qc.Qt.Key.Key_PageUp:
             self.interrupt_following()
             self.state.iline -= self.state.nlines
 

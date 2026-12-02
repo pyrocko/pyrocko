@@ -202,7 +202,7 @@ def get_colormap_qimage(cmap_name, vmin=None, vmax=None):
         plot.mpl_get_cmap(cmap_name)(
             norm(num.linspace(0., 1., NCOLORS)),
             alpha=None, bytes=True),
-        NCOLORS, 1, qg.QImage.Format_RGBX8888)
+        NCOLORS, 1, qg.QImage.Format.Format_RGBX8888)
 
 
 class Label(object):
@@ -298,7 +298,7 @@ def draw_label(p, x, y, label_str, label_bg, anchor='BL', outline=False):
 
 def get_err_palette():
     err_palette = qg.QPalette()
-    err_palette.setColor(qg.QPalette.Base, qg.QColor(255, 200, 200))
+    err_palette.setColor(qg.QPalette.ColorRole.Base, qg.QColor(255, 200, 200))
     return err_palette
 
 
@@ -479,20 +479,24 @@ class ValControl(qw.QWidget):
 
         self.lname = qw.QLabel('name')
         self.lname.setSizePolicy(
-            qw.QSizePolicy(qw.QSizePolicy.Minimum, qw.QSizePolicy.Minimum))
+            qw.QSizePolicy(
+                qw.QSizePolicy.Policy.Minimum,
+                qw.QSizePolicy.Policy.Minimum))
         self.lvalue = MyValueEdit(
             low_is_none=low_is_none,
             high_is_none=high_is_none,
             low_is_zero=low_is_zero)
         self.lvalue.setFixedWidth(100)
-        self.slider = QSliderNoWheel(qc.Qt.Horizontal)
+        self.slider = QSliderNoWheel(qc.Qt.Orientation.Horizontal)
         self.slider.setSizePolicy(
-            qw.QSizePolicy(qw.QSizePolicy.Expanding, qw.QSizePolicy.Minimum))
+            qw.QSizePolicy(
+                qw.QSizePolicy.Policy.Expanding,
+                qw.QSizePolicy.Policy.Minimum))
         self.slider.setMaximum(10000)
         self.slider.setSingleStep(100)
         self.slider.setPageStep(1000)
-        self.slider.setTickPosition(qw.QSlider.NoTicks)
-        self.slider.setFocusPolicy(qc.Qt.ClickFocus)
+        self.slider.setTickPosition(qw.QSlider.TickPosition.NoTicks)
+        self.slider.setFocusPolicy(qc.Qt.FocusPolicy.ClickFocus)
 
         self.low_is_none = low_is_none
         self.high_is_none = high_is_none
@@ -671,7 +675,9 @@ class ColorbarControl(qw.QWidget):
 
         self.lname = qw.QLabel('Colormap')
         self.lname.setSizePolicy(
-            qw.QSizePolicy(qw.QSizePolicy.Minimum, qw.QSizePolicy.Minimum))
+            qw.QSizePolicy(
+                qw.QSizePolicy.Policy.Minimum,
+                qw.QSizePolicy.Policy.Minimum))
 
         self.cmap_options = qw.QComboBox()
         self.cmap_options.setIconSize(qc.QSize(64, 12))
@@ -681,23 +687,30 @@ class ColorbarControl(qw.QWidget):
             icon = qg.QIcon(pixmap.scaled(64, 12))
 
             self.cmap_options.addItem(icon, '', cmap)
-            self.cmap_options.setItemData(ic, cmap, qc.Qt.ToolTipRole)
+            self.cmap_options.setItemData(
+                ic, cmap, qc.Qt.ItemDataRole.ToolTipRole)
 
         # self.cmap_options.setCurrentIndex(self.cmap_name)
         self.cmap_options.currentIndexChanged.connect(self.set_cmap)
         self.cmap_options.setSizePolicy(
-            qw.QSizePolicy(qw.QSizePolicy.Minimum, qw.QSizePolicy.Minimum))
+            qw.QSizePolicy(
+                qw.QSizePolicy.Policy.Minimum,
+                qw.QSizePolicy.Policy.Minimum))
 
         self.colorslider = ColorbarSlider(self)
         self.colorslider.setSizePolicy(
-            qw.QSizePolicy.MinimumExpanding | qw.QSizePolicy.ExpandFlag,
-            qw.QSizePolicy.MinimumExpanding | qw.QSizePolicy.ExpandFlag
+            qw.QSizePolicy.Policy.MinimumExpanding |
+            qw.QSizePolicy.PolicyFlag.ExpandFlag,
+            qw.QSizePolicy.Policy.MinimumExpanding |
+            qw.QSizePolicy.PolicyFlag.ExpandFlag
         )
         self.clip_changed = self.colorslider.clip_changed
 
         btn_size = qw.QSizePolicy(
-            qw.QSizePolicy.Maximum | qw.QSizePolicy.ShrinkFlag,
-            qw.QSizePolicy.Maximum | qw.QSizePolicy.ShrinkFlag)
+            qw.QSizePolicy.Policy.Maximum |
+            qw.QSizePolicy.PolicyFlag.ShrinkFlag,
+            qw.QSizePolicy.Policy.Maximum |
+            qw.QSizePolicy.PolicyFlag.ShrinkFlag)
 
         self.symetry_toggle = qw.QPushButton()
         self.symetry_toggle.setIcon(
@@ -736,8 +749,8 @@ class ColorbarControl(qw.QWidget):
         self.int_toggle.toggled.connect(self.show_integrate_toggled.emit)
 
         v_splitter = qw.QFrame()
-        v_splitter.setFrameShape(qw.QFrame.VLine)
-        v_splitter.setFrameShadow(qw.QFrame.Sunken)
+        v_splitter.setFrameShape(qw.QFrame.Shape.VLine)
+        v_splitter.setFrameShadow(qw.QFrame.Shadow.Sunken)
 
         self.controls = qw.QWidget()
         layout = qw.QHBoxLayout()
@@ -954,8 +967,8 @@ class ColorbarSlider(qw.QWidget):
 
         pen = qg.QPen()
         pen.setWidth(2)
-        pen.setStyle(qc.Qt.DotLine)
-        pen.setBrush(qc.Qt.white)
+        pen.setStyle(qc.Qt.PenStyle.DotLine)
+        pen.setBrush(qc.Qt.GlobalColor.white)
         p.setPen(pen)
         p.setCompositionMode(
             qg.QPainter.CompositionMode.CompositionMode_Difference)
@@ -968,27 +981,27 @@ class ColorbarSlider(qw.QWidget):
         label_rect.setRight(label_rect.right() - 5)
         label_left_rect = qc.QRectF(label_rect)
         label_right_rect = qc.QRectF(label_rect)
-        label_left_align = qc.Qt.AlignLeft
-        label_right_align = qc.Qt.AlignRight
+        label_left_align = qc.Qt.AlignmentFlag.AlignLeft
+        label_right_align = qc.Qt.AlignmentFlag.AlignRight
 
         if label_rect.left() > 50:
             label_left_rect.setRight(label_rect.left() - 10)
             label_left_rect.setLeft(0)
-            label_left_align = qc.Qt.AlignRight
+            label_left_align = qc.Qt.AlignmentFlag.AlignRight
 
         if self._window.right() - label_rect.right() > 50:
             label_right_rect.setLeft(label_rect.right() + 10)
             label_right_rect.setRight(self._window.right())
-            label_right_align = qc.Qt.AlignLeft
+            label_right_align = qc.Qt.AlignmentFlag.AlignLeft
 
         if self._mouse_inside or self._component_grabbed:
             p.drawText(
                 label_left_rect,
-                label_left_align | qc.Qt.AlignVCenter,
+                label_left_align | qc.Qt.AlignmentFlag.AlignVCenter,
                 '%d%%' % round(self.clip_min * 100))
             p.drawText(
                 label_right_rect,
-                label_right_align | qc.Qt.AlignVCenter,
+                label_right_align | qc.Qt.AlignmentFlag.AlignVCenter,
                 '%d%%' % round(self.clip_max * 100))
 
 
@@ -1199,17 +1212,17 @@ class FigureFrame(qw.QFrame):
         canvas_frame_layout = qw.QHBoxLayout()
         canvas_frame_layout.setContentsMargins(0, 0, 0, 0)
         canvas_frame.setLayout(canvas_frame_layout)
-        canvas_frame.setFrameShape(qw.QFrame.StyledPanel)
+        canvas_frame.setFrameShape(qw.QFrame.Shape.StyledPanel)
 
         self.figure = figure_cls(dpi=dpi)
         self.canvas = FigureCanvas(self.figure)
         canvas_frame_layout.addWidget(self.canvas)
         self.canvas.setSizePolicy(
             qw.QSizePolicy(
-                qw.QSizePolicy.Expanding,
-                qw.QSizePolicy.Expanding))
+                qw.QSizePolicy.Policy.Expanding,
+                qw.QSizePolicy.Policy.Expanding))
         toolbar_frame = qw.QFrame()
-        toolbar_frame.setFrameShape(qw.QFrame.StyledPanel)
+        toolbar_frame.setFrameShape(qw.QFrame.Shape.StyledPanel)
         toolbar_frame_layout = qw.QHBoxLayout()
         toolbar_frame_layout.setContentsMargins(0, 0, 0, 0)
         toolbar_frame.setLayout(toolbar_frame_layout)
@@ -1326,7 +1339,7 @@ class PixmapFrame(qw.QLabel):
     def __init__(self, filename=None, parent=None):
 
         qw.QLabel.__init__(self, parent)
-        self.setAlignment(qc.Qt.AlignCenter)
+        self.setAlignment(qc.Qt.AlignmentFlag.AlignCenter)
         self.setContentsMargins(0, 0, 0, 0)
         self.menu = qw.QMenu(self)
         action = qw.QAction('Save as', self.menu)
@@ -1473,13 +1486,14 @@ class RangeEdit(qw.QFrame):
 
     def __init__(self, parent=None):
         qw.QFrame.__init__(self, parent)
-        self.setFrameStyle(qw.QFrame.StyledPanel | qw.QFrame.Plain)
-        # self.setBackgroundRole(qg.QPalette.Button)
+        self.setFrameStyle(
+            qw.QFrame.Shape.StyledPanel | qw.QFrame.Shadow.Plain)
+        # self.setBackgroundRole(qg.QPalette.ColorRole.Button)
         # self.setAutoFillBackground(True)
         self.setMouseTracking(True)
         poli = qw.QSizePolicy(
-            qw.QSizePolicy.Expanding,
-            qw.QSizePolicy.Fixed)
+            qw.QSizePolicy.Policy.Expanding,
+            qw.QSizePolicy.Policy.Fixed)
 
         self.setSizePolicy(poli)
         self.setMinimumSize(100, 3*24)
@@ -1549,7 +1563,7 @@ class RangeEdit(qw.QFrame):
         return qg.QBitmap.fromData(
             qc.QSize(nbins, h),
             bitmap.tobytes(),
-            qg.QImage.Format_MonoLSB)
+            qg.QImage.Format.Format_MonoLSB)
 
     def draw_time_ticks(self, painter, projection, rect):
 
@@ -1579,7 +1593,7 @@ class RangeEdit(qw.QFrame):
         lower_rect = self.lower_rect()
         focus_rect = self.focus_rect(upper_projection)
 
-        fill_brush = palette.brush(qg.QPalette.Button)
+        fill_brush = palette.brush(qg.QPalette.ColorRole.Button)
         painter.fillRect(upper_rect, fill_brush)
 
         if focus_rect:
@@ -1616,7 +1630,7 @@ class RangeEdit(qw.QFrame):
         if focus_rect and self.tduration:
             self.draw_time_ticks(painter, lower_projection, lower_rect)
 
-        xpen = qg.QPen(palette.color(qg.QPalette.ButtonText))
+        xpen = qg.QPen(palette.color(qg.QPalette.ColorRole.ButtonText))
         painter.setPen(xpen)
         painter.drawPixmap(
             0, upper_rect.x(),
@@ -1627,7 +1641,7 @@ class RangeEdit(qw.QFrame):
                 0, lower_rect.y(),
                 self.get_histogram(lower_projection, lower_rect.height()))
 
-        # frame_pen = qg.QPen(palette.color(qg.QPalette.ButtonText))
+        # frame_pen = qg.QPen(palette.color(qg.QPalette.ColorRole.ButtonText))
         # painter.setPen(frame_pen)
         # painter.drawRect(upper_rect)
         # if self.tduration:
@@ -1739,13 +1753,13 @@ class RangeEdit(qw.QFrame):
     def paintEvent(self, paint_ev):
         ''
         painter = qg.QPainter(self)
-        painter.setRenderHint(qg.QPainter.Antialiasing)
+        painter.setRenderHint(qg.QPainter.RenderHint.Antialiasing)
         self.drawit(painter)
         qw.QFrame.paintEvent(self, paint_ev)
 
     def mousePressEvent(self, mouse_ev):
         ''
-        if mouse_ev.button() == qc.Qt.LeftButton:
+        if mouse_ev.button() == qc.Qt.MouseButton.LeftButton:
             self.rangeEditPressed.emit()
 
             if None in (self.tmin, self.tmax):
@@ -1812,7 +1826,7 @@ class RangeEdit(qw.QFrame):
 
     def mouseDoubleClickEvent(self, mouse_ev):
         ''
-        if mouse_ev.button() == qc.Qt.LeftButton:
+        if mouse_ev.button() == qc.Qt.MouseButton.LeftButton:
             lower_rect = self.lower_rect()
             if lower_rect.contains(mouse_ev.pos()) \
                     and self.tduration is not None:

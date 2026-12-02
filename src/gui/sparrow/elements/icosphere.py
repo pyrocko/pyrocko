@@ -155,10 +155,11 @@ class IcosphereElement(Element):
             layout = qw.QGridLayout()
             frame.setLayout(layout)
 
-            slider = qw.QSlider(qc.Qt.Horizontal)
+            slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
             slider.setSizePolicy(
                 qw.QSizePolicy(
-                    qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                    qw.QSizePolicy.Policy.Expanding,
+                    qw.QSizePolicy.Policy.Fixed))
             slider.setMinimum(0)
             slider.setMaximum(5)
             slider.setSingleStep(1)
@@ -193,10 +194,11 @@ class IcosphereElement(Element):
             def add_slider(title, param, irow):
                 layout.addWidget(qw.QLabel(title), irow, 0)
 
-                slider = qw.QSlider(qc.Qt.Horizontal)
+                slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
                 slider.setSizePolicy(
                     qw.QSizePolicy(
-                        qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                        qw.QSizePolicy.Policy.Expanding,
+                        qw.QSizePolicy.Policy.Fixed))
                 slider.setMinimum(0)
                 slider.setMaximum(1000)
                 layout.addWidget(slider, irow, 1)

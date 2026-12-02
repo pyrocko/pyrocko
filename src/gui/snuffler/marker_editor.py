@@ -64,7 +64,7 @@ class BeachballWidget(qw.QWidget):
         self.color = color
         self.moment_tensor = moment_tensor
         self.setGeometry(0, 0, 100, 100)
-        self.setAttribute(qc.Qt.WA_TranslucentBackground)
+        self.setAttribute(qc.Qt.WidgetAttribute.WA_TranslucentBackground)
 
         self.flipy = qg.QTransform()
         self.flipy.translate(0, self.height())
@@ -79,7 +79,8 @@ class BeachballWidget(qw.QWidget):
             data = mt2beachball(
                 self.moment_tensor, size=self.height()/2.2,
                 position=(center.x(), center.y()),
-                color_t=self.color, color_p=qc.Qt.white, edgecolor=qc.Qt.black)
+                color_t=self.color, color_p=qc.Qt.GlobalColor.white,
+                edgecolor=qc.Qt.GlobalColor.black)
             for pdata in data:
                 paths, fill, edges, thickness = pdata
 
@@ -91,7 +92,7 @@ class BeachballWidget(qw.QWidget):
 
                 polygon = qg.QPolygonF()
                 polygon = make_QPolygonF(*paths.T)
-                painter.setRenderHint(qg.QPainter.Antialiasing)
+                painter.setRenderHint(qg.QPainter.RenderHint.Antialiasing)
                 painter.setPen(pen)
                 painter.drawPolygon(polygon)
         except BeachballError as e:
@@ -112,7 +113,7 @@ class MarkerItemDelegate(qw.QStyledItemDelegate):
 
     def __init__(self, *args, **kwargs):
         qw.QStyledItemDelegate.__init__(self, *args, **kwargs)
-        self.c_alignment = qc.Qt.AlignHCenter
+        self.c_alignment = qc.Qt.AlignmentFlag.AlignHCenter
         self.bbcache = QPixmapCache()
 
     def paint(self, painter, option, index):
@@ -133,13 +134,14 @@ class MarkerItemDelegate(qw.QStyledItemDelegate):
                     self.bbcache.insert(key, pixmap)
                 a, b, c, d = option.rect.getRect()
                 painter.save()
-                painter.setRenderHint(qg.QPainter.Antialiasing)
+                painter.setRenderHint(qg.QPainter.RenderHint.Antialiasing)
                 painter.drawPixmap(int(round(a+d/2.)), b, d, d, pixmap)
                 painter.restore()
 
         else:
             if index.column() == 0:
-                option.state = option.state & ~qw.QStyle.State_Selected
+                option.state = option.state \
+                    & ~qw.QStyle.StateFlag.State_Selected
 
             qw.QStyledItemDelegate.paint(self, painter, option, index)
 
@@ -187,8 +189,8 @@ class MarkerSortFilterProxyModel(qc.QSortFilterProxyModel):
 
     def __init__(self, *args, **kwargs):
         qc.QSortFilterProxyModel.__init__(self, *args, **kwargs)
-        self.setSortRole(qc.Qt.UserRole)
-        self.sort(1, qc.Qt.AscendingOrder)
+        self.setSortRole(qc.Qt.ItemDataRole.UserRole)
+        self.sort(1, qc.Qt.SortOrder.AscendingOrder)
 
     def get_marker(self, index):
         return self.sourceModel().get_marker(self.mapToSource(index))
@@ -198,15 +200,17 @@ class MarkerTableView(qw.QTableView):
     def __init__(self, *args, **kwargs):
         sortable = kwargs.pop('sortable', True)
         qw.QTableView.__init__(self, *args, **kwargs)
-        self.setSelectionBehavior(qw.QAbstractItemView.SelectRows)
-        self.setHorizontalScrollMode(qw.QAbstractItemView.ScrollPerPixel)
-        self.setEditTriggers(qw.QAbstractItemView.DoubleClicked)
+        self.setSelectionBehavior(
+            qw.QAbstractItemView.SelectionBehavior.SelectRows)
+        self.setHorizontalScrollMode(
+            qw.QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self.setEditTriggers(qw.QAbstractItemView.EditTrigger.DoubleClicked)
         self.setSortingEnabled(sortable)
         self.setStyleSheet(
             'QTableView{selection-background-color: \
             rgba(130, 130, 130, 100% );}')
 
-        self.sortByColumn(1, qc.Qt.AscendingOrder)
+        self.sortByColumn(1, qc.Qt.SortOrder.AscendingOrder)
         self.setAlternatingRowColors(True)
 
         self.setShowGrid(False)
@@ -247,7 +251,7 @@ class MarkerTableView(qw.QTableView):
         self.header_menu.addAction(a)
 
         header = self.horizontalHeader()
-        header.setContextMenuPolicy(qc.Qt.CustomContextMenu)
+        header.setContextMenuPolicy(qc.Qt.ContextMenuPolicy.CustomContextMenu)
         header.customContextMenuRequested.connect(
             self.show_context_menu)
 
@@ -257,7 +261,7 @@ class MarkerTableView(qw.QTableView):
         self.right_click_menu.addAction(print_action)
 
     def wheelEvent(self, wheel_event):
-        if wheel_event.modifiers() & qc.Qt.ControlModifier:
+        if wheel_event.modifiers() & qc.Qt.KeyboardModifier.ControlModifier:
             height = self.rowAt(self.height())
             ci = self.indexAt(
                 qc.QPoint(self.viewport().rect().x(), height))
@@ -285,7 +289,7 @@ class MarkerTableView(qw.QTableView):
     def keyPressEvent(self, key_event):
         # Propagate key_event to pile_viewer, unless up/down pressed
 
-        if key_event.key() in [qc.Qt.Key_Up, qc.Qt.Key_Down]:
+        if key_event.key() in [qc.Qt.Key.Key_Up, qc.Qt.Key.Key_Down]:
             qw.QTableView.keyPressEvent(self, key_event)
             self.pile_viewer.go_to_selection()
         else:
@@ -306,13 +310,14 @@ class MarkerTableView(qw.QTableView):
 
     def print_menu(self):
         from ..qt_compat import qprint
-        printer = qprint.QPrinter(qprint.QPrinter.ScreenResolution)
-        printer.setOutputFormat(qprint.QPrinter.NativeFormat)
+        printer = qprint.QPrinter(qprint.QPrinter.PrinterMode.ScreenResolution)
+        printer.setOutputFormat(qprint.QPrinter.OutputFormat.NativeFormat)
         printer_dialog = qprint.QPrintDialog(printer, self)
-        if printer_dialog.exec_() == qw.QDialog.Accepted:
+        if printer_dialog.exec_() == qw.QDialog.DialogCode.Accepted:
 
             scrollbarpolicy = self.verticalScrollBarPolicy()
-            self.setVerticalScrollBarPolicy(qc.Qt.ScrollBarAlwaysOff)
+            self.setVerticalScrollBarPolicy(
+                qc.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             rect = printer.pageRect()
             painter = qg.QPainter()
             painter.begin(printer)
@@ -323,8 +328,8 @@ class MarkerTableView(qw.QTableView):
                               rect.y() + rect.height()/2.)
             painter.scale(scale, scale)
             painter.translate(-self.width()/2., -self.height()/2.)
-            painter.setRenderHints(qg.QPainter.HighQualityAntialiasing |
-                                   qg.QPainter.TextAntialiasing)
+            painter.setRenderHints(qg.QPainter.RenderHint.Antialiasing |
+                                   qg.QPainter.RenderHint.TextAntialiasing)
             self.render(painter)
             painter.end()
             self.setVerticalScrollBarPolicy(scrollbarpolicy)
@@ -416,14 +421,14 @@ class MarkerTableModel(qc.QAbstractTableModel):
         Get header data entry.
         '''
 
-        if orientation == qc.Qt.Horizontal:
-            if role == qc.Qt.DisplayRole:
+        if orientation == qc.Qt.Orientation.Horizontal:
+            if role == qc.Qt.ItemDataRole.DisplayRole:
                 return qc.QVariant(_header_data[col])
-            elif role == qc.Qt.SizeHintRole:
+            elif role == qc.Qt.ItemDataRole.SizeHintRole:
                 return qc.QSize(10, 20)
 
-        elif orientation == qc.Qt.Vertical:
-            if role == qc.Qt.DisplayRole:
+        elif orientation == qc.Qt.Orientation.Vertical:
+            if role == qc.Qt.ItemDataRole.DisplayRole:
                 return qc.QVariant(str(col))
 
         else:
@@ -443,21 +448,22 @@ class MarkerTableModel(qc.QAbstractTableModel):
         marker = self.pile_viewer.markers[index.row()]
         column = index.column()
 
-        if role == qc.Qt.BackgroundRole:
+        if role == qc.Qt.ItemDataRole.BackgroundRole:
             if marker.active or column == _column_mapping['T']:
                 return qg.QBrush(
                     qg.QColor(*marker.select_color(g_color_b_faint)))
 
-        if role == qc.Qt.ForegroundRole:
+        if role == qc.Qt.ItemDataRole.ForegroundRole:
             if marker.active or column == _column_mapping['T']:
                 return qg.QBrush(
                     qg.QColor(*marker.select_color(g_color_b)))
 
-        elif role in (qc.Qt.DisplayRole, qc.Qt.UserRole):
+        elif role in (qc.Qt.ItemDataRole.DisplayRole,
+                      qc.Qt.ItemDataRole.UserRole):
 
             v = None
             if column == _column_mapping['Time']:
-                if role == qc.Qt.UserRole:
+                if role == qc.Qt.ItemDataRole.UserRole:
                     v = marker.tmin
                 else:
                     v = time_to_str(marker.tmin)
@@ -509,7 +515,7 @@ class MarkerTableModel(qc.QAbstractTableModel):
                         active_event)
 
                     v = dist
-                    if role == qc.Qt.DisplayRole:
+                    if role == qc.Qt.ItemDataRole.DisplayRole:
                         v = '%.5g' % (v/1000.)
 
             elif column == _column_mapping['NSLCs']:
@@ -529,7 +535,7 @@ class MarkerTableModel(qc.QAbstractTableModel):
                         active_event.moment_tensor,
                         marker.get_event().moment_tensor)
 
-                    if role == qc.Qt.DisplayRole:
+                    if role == qc.Qt.ItemDataRole.DisplayRole:
                         v = '%.1f' % v
 
             elif column == _column_mapping['MT']:
@@ -575,7 +581,7 @@ class MarkerTableModel(qc.QAbstractTableModel):
         Set model data entry.
         '''
 
-        if role == qc.Qt.EditRole:
+        if role == qc.Qt.ItemDataRole.EditRole:
             imarker = index.row()
             marker = self.pile_viewer.markers[imarker]
             if index.column() in [_column_mapping[c] for c in [
@@ -627,15 +633,19 @@ class MarkerTableModel(qc.QAbstractTableModel):
         Set flags for cells which the user can edit.
         '''
 
+        readonly = qc.Qt.ItemFlag.ItemIsSelectable \
+            | qc.Qt.ItemFlag.ItemIsEnabled
+        editable = readonly | qc.Qt.ItemFlag.ItemIsEditable
+
         if index.column() not in self.marker_table_view.editable_columns:
-            return qc.Qt.ItemFlags(33)
+            return readonly
         else:
             if isinstance(self.pile_viewer.markers[index.row()], EventMarker):
                 if index.column() in self.marker_table_view.editable_columns:
-                    return qc.Qt.ItemFlags(35)
+                    return editable
             if index.column() == _column_mapping['Label']:
-                return qc.Qt.ItemFlags(35)
-        return qc.Qt.ItemFlags(33)
+                return editable
+        return readonly
 
 
 class MarkerEditor(qw.QFrame):
@@ -667,7 +677,8 @@ class MarkerEditor(qw.QFrame):
 
         header = self.marker_table_view.horizontalHeader()
         for i_s, s in enumerate(_header_sizes):
-            header.setSectionResizeMode(i_s, qw.QHeaderView.Interactive)
+            header.setSectionResizeMode(
+                i_s, qw.QHeaderView.ResizeMode.Interactive)
             header.resizeSection(i_s, s)
 
         header.setStretchLastSection(True)
@@ -754,10 +765,10 @@ class MarkerEditor(qw.QFrame):
         '''
         self.selection_model.clearSelection()
         selections = qc.QItemSelection()
-        selection_flags = qc.QItemSelectionModel.SelectionFlags(int(
-            qc.QItemSelectionModel.Select |
-            qc.QItemSelectionModel.Rows |
-            qc.QItemSelectionModel.Current))
+        selection_flags = \
+            qc.QItemSelectionModel.SelectionFlag.Select \
+            | qc.QItemSelectionModel.SelectionFlag.Rows \
+            | qc.QItemSelectionModel.SelectionFlag.Current
 
         for chunk in indices:
             mi_start = self.marker_model.index(chunk[0], 0)

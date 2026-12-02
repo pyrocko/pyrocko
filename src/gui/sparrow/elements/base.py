@@ -248,7 +248,8 @@ class CPTHandler(Element):
             for i, (s, cpt) in enumerate(self._cpts.items()):
                 if s[-2::] != "_r":
                     cb.insertItem(i, s, qc.QVariant(self._cpts[s]))
-                    cb.setItemData(i, qc.QVariant(s), qc.Qt.ToolTipRole)
+                    cb.setItemData(
+                        i, qc.QVariant(s), qc.Qt.ItemDataRole.ToolTipRole)
 
         cb.setCurrentIndex(cb.findText(self._state.effective_cpt_name))
 
@@ -428,10 +429,10 @@ class CPTHandler(Element):
         iy += 1
         layout.addWidget(qw.QLabel('Lightness'), iy, 1)
 
-        slider = qw.QSlider(qc.Qt.Horizontal)
+        slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
         slider.setSizePolicy(
             qw.QSizePolicy(
-                qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                qw.QSizePolicy.Policy.Expanding, qw.QSizePolicy.Policy.Fixed))
         slider.setMinimum(0)
         slider.setMaximum(1000)
         layout.addWidget(slider, iy, 2)
@@ -446,10 +447,10 @@ class CPTHandler(Element):
         iy += 1
         layout.addWidget(qw.QLabel('Fontsize'), iy, 1)
 
-        slider = qw.QSlider(qc.Qt.Horizontal)
+        slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
         slider.setSizePolicy(
             qw.QSizePolicy(
-                qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                qw.QSizePolicy.Policy.Expanding, qw.QSizePolicy.Policy.Fixed))
         slider.setMinimum(0)
         slider.setMaximum(100)
         layout.addWidget(slider, iy, 2)
@@ -465,10 +466,10 @@ class CPTHandler(Element):
         iy += 1
         layout.addWidget(qw.QLabel('Height'), iy, 1)
 
-        slider = qw.QSlider(qc.Qt.Horizontal)
+        slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
         slider.setSizePolicy(
             qw.QSizePolicy(
-                qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                qw.QSizePolicy.Policy.Expanding, qw.QSizePolicy.Policy.Fixed))
         slider.setMinimum(1)
         slider.setMaximum(200)
         layout.addWidget(slider, iy, 2)
@@ -483,10 +484,10 @@ class CPTHandler(Element):
         iy += 1
         layout.addWidget(qw.QLabel('Width'), iy, 1)
 
-        slider = qw.QSlider(qc.Qt.Horizontal)
+        slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
         slider.setSizePolicy(
             qw.QSizePolicy(
-                qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                qw.QSizePolicy.Policy.Expanding, qw.QSizePolicy.Policy.Fixed))
         slider.setMinimum(1)
         slider.setMaximum(200)
         layout.addWidget(slider, iy, 2)

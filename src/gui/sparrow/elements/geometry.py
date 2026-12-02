@@ -307,7 +307,7 @@ class GeometryElement(base.Element):
 
             frame = qw.QFrame()
             layout = qw.QGridLayout()
-            layout.setAlignment(qc.Qt.AlignTop)
+            layout.setAlignment(qc.Qt.AlignmentFlag.AlignTop)
             frame.setLayout(layout)
 
             # load geometry
@@ -348,10 +348,11 @@ class GeometryElement(base.Element):
                 # times slider
                 if state.geometry.times is not None:
                     il = layout.rowCount() + 1
-                    slider = qw.QSlider(qc.Qt.Horizontal)
+                    slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
                     slider.setSizePolicy(
                         qw.QSizePolicy(
-                            qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                            qw.QSizePolicy.Policy.Expanding,
+                            qw.QSizePolicy.Policy.Fixed))
 
                     def iround(x):
                         return int(round(x))
@@ -372,10 +373,11 @@ class GeometryElement(base.Element):
                     self._time_slider = slider
 
                 il = layout.rowCount() + 1
-                slider_opacity = qw.QSlider(qc.Qt.Horizontal)
+                slider_opacity = qw.QSlider(qc.Qt.Orientation.Horizontal)
                 slider_opacity.setSizePolicy(
                     qw.QSizePolicy(
-                        qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                        qw.QSizePolicy.Policy.Expanding,
+                        qw.QSizePolicy.Policy.Fixed))
                 slider_opacity.setMinimum(0)
                 slider_opacity.setMaximum(1000)
 
@@ -403,10 +405,11 @@ class GeometryElement(base.Element):
                 il += 1
                 layout.addWidget(qw.QLabel('Line Width'), il, 0)
 
-                slider = qw.QSlider(qc.Qt.Horizontal)
+                slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
                 slider.setSizePolicy(
                     qw.QSizePolicy(
-                        qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                        qw.QSizePolicy.Policy.Expanding,
+                        qw.QSizePolicy.Policy.Fixed))
                 slider.setMinimum(0)
                 slider.setMaximum(100)
                 layout.addWidget(slider, il, 1)

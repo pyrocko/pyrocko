@@ -177,15 +177,16 @@ class PlatesBoundsElement(Element):
 
             frame = qw.QFrame()
             layout = qw.QGridLayout()
-            layout.setAlignment(qc.Qt.AlignTop)
+            layout.setAlignment(qc.Qt.AlignmentFlag.AlignTop)
             frame.setLayout(layout)
 
             layout.addWidget(qw.QLabel('Opacity'), 0, 0)
 
-            slider = qw.QSlider(qc.Qt.Horizontal)
+            slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
             slider.setSizePolicy(
                 qw.QSizePolicy(
-                    qw.QSizePolicy.Expanding, qw.QSizePolicy.Fixed))
+                    qw.QSizePolicy.Policy.Expanding,
+                    qw.QSizePolicy.Policy.Fixed))
             slider.setMinimum(0)
             slider.setMaximum(10)
             slider.setSingleStep(1)

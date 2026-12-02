@@ -110,12 +110,12 @@ class QVTKWidget(QVTKRenderWindowInteractor):
         return self._viewer.myWheelEvent(event)
 
     def keyPressEvent(self, event):
-        if event.key() == qc.Qt.Key_Control:
+        if event.key() == qc.Qt.Key.Key_Control:
             self._update_ctrl_state(True)
         QVTKRenderWindowInteractor.keyPressEvent(self, event)
 
     def keyReleaseEvent(self, event):
-        if event.key() == qc.Qt.Key_Control:
+        if event.key() == qc.Qt.Key.Key_Control:
             self._update_ctrl_state(False)
         QVTKRenderWindowInteractor.keyReleaseEvent(self, event)
 
@@ -140,7 +140,8 @@ class QVTKWidget(QVTKRenderWindowInteractor):
             app = common.get_app()
             if not app:
                 return
-            state = app.keyboardModifiers() == qc.Qt.ControlModifier
+            state = app.keyboardModifiers(
+                ) == qc.Qt.KeyboardModifier.ControlModifier
         if self._ctrl_state != state:
             self._viewer.gui_state.next_focal_point()
             self._ctrl_state = state
@@ -166,10 +167,12 @@ class DetachedViewer(qw.QMainWindow):
 class CenteringScrollArea(qw.QScrollArea):
     def __init__(self):
         qw.QScrollArea.__init__(self)
-        self.setAlignment(qc.Qt.AlignCenter)
-        self.setVerticalScrollBarPolicy(qc.Qt.ScrollBarAlwaysOff)
-        self.setHorizontalScrollBarPolicy(qc.Qt.ScrollBarAlwaysOff)
-        self.setFrameShape(qw.QFrame.NoFrame)
+        self.setAlignment(qc.Qt.AlignmentFlag.AlignCenter)
+        self.setVerticalScrollBarPolicy(
+            qc.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setHorizontalScrollBarPolicy(
+            qc.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setFrameShape(qw.QFrame.Shape.NoFrame)
 
     def resizeEvent(self, ev):
         retval = qw.QScrollArea.resizeEvent(self, ev)
@@ -192,8 +195,8 @@ class YAMLEditor(qw.QTextEdit):
 
     def event(self, ev):
         if isinstance(ev, qg.QKeyEvent) \
-                and ev.key() == qc.Qt.Key_Return \
-                and ev.modifiers() & qc.Qt.ShiftModifier:
+                and ev.key() == qc.Qt.Key.Key_Return \
+                and ev.modifiers() & qc.Qt.KeyboardModifier.ShiftModifier:
             self._parent.state_changed()
             return True
 
@@ -224,7 +227,7 @@ class StateEditor(qw.QFrame, TalkieConnectionOwner):
         self.error_display.setReadOnly(True)
 
         self.error_display.setSizePolicy(
-            qw.QSizePolicy.Minimum, qw.QSizePolicy.Minimum)
+            qw.QSizePolicy.Policy.Minimum, qw.QSizePolicy.Policy.Minimum)
 
         self.error_display_label.hide()
         self.error_display.hide()
@@ -241,7 +244,8 @@ class StateEditor(qw.QFrame, TalkieConnectionOwner):
 
         self.viewer = viewer
         # recommended way, but resulted in a variable-width font being used:
-        # font = qg.QFontDatabase.systemFont(qg.QFontDatabase.FixedFont)
+        # font = qg.QFontDatabase.systemFont(
+        #     qg.QFontDatabase.SystemFont.FixedFont)
         self.bind_state()
         self.source_editor.textChanged.connect(self.text_changed_handler)
         self.destroyed.connect(self.unbind_state)
@@ -314,7 +318,8 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
         self.setWindowTitle('Sparrow')
 
         self.setTabPosition(
-            qc.Qt.AllDockWidgetAreas, qw.QTabWidget.West)
+            qc.Qt.DockWidgetArea.AllDockWidgetAreas,
+            qw.QTabWidget.TabPosition.West)
 
         self.planet_radius = cake.earthradius
         self.feature_radius_min = cake.earthradius - 1000. * km
@@ -345,14 +350,16 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
         menu.addAction(
             'Export Image...',
             self.export_image,
-            qg.QKeySequence(qc.Qt.CTRL | qc.Qt.Key_E)).setShortcutContext(
-                qc.Qt.ApplicationShortcut)
+            qg.QKeySequence(
+                qc.Qt.Modifier.CTRL | qc.Qt.Key.Key_E)).setShortcutContext(
+                qc.Qt.ShortcutContext.ApplicationShortcut)
 
         menu.addAction(
             'Quit',
             self.close,
-            qg.QKeySequence(qc.Qt.CTRL | qc.Qt.Key_Q)).setShortcutContext(
-                qc.Qt.ApplicationShortcut)
+            qg.QKeySequence(
+                qc.Qt.Modifier.CTRL | qc.Qt.Key.Key_Q)).setShortcutContext(
+                qc.Qt.ShortcutContext.ApplicationShortcut)
 
         menu = mbar.addMenu('Edit')
 
@@ -360,15 +367,16 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
             'Undo',
             self.undo,
             qg.QKeySequence(
-                qc.Qt.CTRL | qc.Qt.Key_Z)).setShortcutContext(
-                    qc.Qt.ApplicationShortcut)
+                qc.Qt.Modifier.CTRL | qc.Qt.Key.Key_Z)).setShortcutContext(
+                    qc.Qt.ShortcutContext.ApplicationShortcut)
 
         menu.addAction(
             'Redo',
             self.redo,
             qg.QKeySequence(
-                qc.Qt.CTRL | qc.Qt.SHIFT | qc.Qt.Key_Z)).setShortcutContext(
-                    qc.Qt.ApplicationShortcut)
+                qc.Qt.Modifier.CTRL | qc.Qt.Modifier.SHIFT |
+                qc.Qt.Key.Key_Z)).setShortcutContext(
+                    qc.Qt.ShortcutContext.ApplicationShortcut)
 
         menu = mbar.addMenu('View')
         menu_sizes = menu.addMenu('Size')
@@ -380,8 +388,8 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
 
         action = qw.QAction('Detach')
         action.setCheckable(True)
-        action.setShortcut(qc.Qt.CTRL | qc.Qt.Key_D)
-        action.setShortcutContext(qc.Qt.ApplicationShortcut)
+        action.setShortcut(qc.Qt.Modifier.CTRL | qc.Qt.Key.Key_D)
+        action.setShortcutContext(qc.Qt.ShortcutContext.ApplicationShortcut)
 
         vstate.state_bind_checkbox(self, self.gui_state, 'detached', action)
         menu.addAction(action)
@@ -389,8 +397,8 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
         # hide controls
         action = qw.QAction('Hide Controls', self)
         action.setCheckable(True)
-        action.setShortcut(qc.Qt.Key_Space)
-        action.setShortcutContext(qc.Qt.ApplicationShortcut)
+        action.setShortcut(qc.Qt.Key.Key_Space)
+        action.setShortcutContext(qc.Qt.ShortcutContext.ApplicationShortcut)
         action.triggered.connect(self.toggle_panel_visibility)
         menu.addAction(action)
         # reset view
@@ -468,7 +476,7 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
         self.detached_window = None
 
         self.main_frame = qw.QFrame()
-        self.main_frame.setFrameShape(qw.QFrame.NoFrame)
+        self.main_frame.setFrameShape(qw.QFrame.Shape.NoFrame)
 
         self.vtk_frame = CenteringScrollArea()
 
@@ -477,7 +485,8 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
 
         self.main_layout = qw.QVBoxLayout()
         self.main_layout.setContentsMargins(0, 0, 0, 0)
-        self.main_layout.addWidget(self.vtk_frame, qc.Qt.AlignCenter)
+        self.main_layout.addWidget(
+            self.vtk_frame, qc.Qt.AlignmentFlag.AlignCenter)
 
         pb = Progressbars(self)
         self.progressbars = pb
@@ -492,21 +501,21 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
             self.controls_navigation(),
             visible=True,
             scrollable=False,
-            where=qc.Qt.LeftDockWidgetArea)
+            where=qc.Qt.DockWidgetArea.LeftDockWidgetArea)
 
         self.add_panel(
             'Time',
             self.controls_time(),
             visible=True,
             scrollable=False,
-            where=qc.Qt.LeftDockWidgetArea)
+            where=qc.Qt.DockWidgetArea.LeftDockWidgetArea)
 
         self.add_panel(
             'Appearance',
             self.controls_appearance(),
             visible=True,
             scrollable=False,
-            where=qc.Qt.LeftDockWidgetArea)
+            where=qc.Qt.DockWidgetArea.LeftDockWidgetArea)
 
         snapshots_panel = self.controls_snapshots()
         self.snapshots_panel = snapshots_panel
@@ -515,7 +524,7 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
             snapshots_panel,
             visible=False,
             scrollable=False,
-            where=qc.Qt.LeftDockWidgetArea)
+            where=qc.Qt.DockWidgetArea.LeftDockWidgetArea)
 
         snapshots_panel.setup_menu(snapshots_menu)
 
@@ -886,11 +895,12 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
             self.detached_window.windowHandle().showMaximized()
 
             frame = qw.QFrame()
-            # frame.setFrameShape(qw.QFrame.NoFrame)
-            # frame.setBackgroundRole(qg.QPalette.Mid)
+            # frame.setFrameShape(qw.QFrame.Shape.NoFrame)
+            # frame.setBackgroundRole(qg.QPalette.ColorRole.Mid)
             # frame.setAutoFillBackground(True)
             frame.setSizePolicy(
-                qw.QSizePolicy.Expanding, qw.QSizePolicy.Expanding)
+                qw.QSizePolicy.Policy.Expanding,
+                qw.QSizePolicy.Policy.Expanding)
 
             layout = qw.QGridLayout()
             frame.setLayout(layout)
@@ -903,7 +913,8 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
             # attach_button = qw.QPushButton('Attach View')
             # attach_button.clicked.connect(self.attach)
             # layout.addWidget(
-            #     attach_button, 0, 0, alignment=qc.Qt.AlignCenter)
+            #     attach_button, 0, 0,
+            #     alignment=qc.Qt.AlignmentFlag.AlignCenter)
 
             self.vtk_frame_substitute = frame
 
@@ -1318,7 +1329,7 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
     def controls_navigation(self):
         frame = qw.QFrame(self)
         frame.setSizePolicy(
-            qw.QSizePolicy.Minimum, qw.QSizePolicy.Fixed)
+            qw.QSizePolicy.Policy.Minimum, qw.QSizePolicy.Policy.Fixed)
         layout = qw.QGridLayout()
         frame.setLayout(layout)
 
@@ -1447,7 +1458,7 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
         layout.addWidget(
             qw.QLabel('Zoom'), 4, 0)
 
-        zoom_slider = qw.QSlider(qc.Qt.Horizontal)
+        zoom_slider = qw.QSlider(qc.Qt.Orientation.Horizontal)
         zoom_slider.setMinimum(-10)
         zoom_slider.setMaximum(50)
         zoom_slider.setValue(0)
@@ -1474,7 +1485,7 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
     def controls_time(self):
         frame = qw.QFrame(self)
         frame.setSizePolicy(
-            qw.QSizePolicy.Minimum, qw.QSizePolicy.Fixed)
+            qw.QSizePolicy.Policy.Minimum, qw.QSizePolicy.Policy.Fixed)
 
         layout = qw.QGridLayout()
         frame.setLayout(layout)
@@ -1490,7 +1501,7 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
         label_tcursor = qw.QLabel()
 
         label_tcursor.setSizePolicy(
-            qw.QSizePolicy.Minimum, qw.QSizePolicy.Fixed)
+            qw.QSizePolicy.Policy.Minimum, qw.QSizePolicy.Policy.Fixed)
 
         layout.addWidget(label_tcursor, 2, 1)
         self._label_tcursor = label_tcursor
@@ -1582,9 +1593,9 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
         label_effective_tmax = qw.QLabel()
 
         label_effective_tmin.setSizePolicy(
-            qw.QSizePolicy.Minimum, qw.QSizePolicy.Fixed)
+            qw.QSizePolicy.Policy.Minimum, qw.QSizePolicy.Policy.Fixed)
         label_effective_tmax.setSizePolicy(
-            qw.QSizePolicy.Minimum, qw.QSizePolicy.Fixed)
+            qw.QSizePolicy.Policy.Minimum, qw.QSizePolicy.Policy.Fixed)
         label_effective_tmin.setMinimumSize(
             qg.QFontMetrics(label_effective_tmin.font()).width(
                 '0000-00-00 00:00:00.000  '), 0)
@@ -1607,7 +1618,7 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
     def controls_appearance(self):
         frame = qw.QFrame(self)
         frame.setSizePolicy(
-            qw.QSizePolicy.Minimum, qw.QSizePolicy.Fixed)
+            qw.QSizePolicy.Policy.Minimum, qw.QSizePolicy.Policy.Fixed)
         layout = qw.QGridLayout()
         frame.setLayout(layout)
 
@@ -1664,10 +1675,11 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
             self,
             "Reset view",
             "Are you sure you want to reset the view?",
-            qw.QMessageBox.Yes | qw.QMessageBox.No,
-            qw.QMessageBox.No
+            qw.QMessageBox.StandardButton.Yes |
+            qw.QMessageBox.StandardButton.No,
+            qw.QMessageBox.StandardButton.No
             )
-        if reply == qw.QMessageBox.No:
+        if reply == qw.QMessageBox.StandardButton.No:
             return
         self.state.strike = 90.
         self.state.dip = 0
@@ -1747,7 +1759,7 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
             visible=False,
             # volatile=False,
             tabify=True,
-            where=qc.Qt.RightDockWidgetArea,
+            where=qc.Qt.DockWidgetArea.RightDockWidgetArea,
             remove=None,
             title_controls=[],
             scrollable=True):
@@ -1764,10 +1776,11 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
         if scrollable:
             scrollarea = common.MyScrollArea()
             scrollarea.setWidget(panel)
-            scrollarea.setHorizontalScrollBarPolicy(qc.Qt.ScrollBarAlwaysOff)
+            scrollarea.setHorizontalScrollBarPolicy(
+                qc.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             scrollarea.setSizeAdjustPolicy(
-                qw.QAbstractScrollArea.AdjustToContents)
-            scrollarea.setFrameShape(qw.QFrame.NoFrame)
+                qw.QAbstractScrollArea.SizeAdjustPolicy.AdjustToContents)
+            scrollarea.setFrameShape(qw.QFrame.Shape.NoFrame)
 
             dockwidget.setWidget(scrollarea)
         else:
@@ -1900,10 +1913,11 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
             self,
             'Sparrow',
             'Close Sparrow window?',
-            qw.QMessageBox.Cancel | qw.QMessageBox.Ok,
-            qw.QMessageBox.Ok)
+            qw.QMessageBox.StandardButton.Cancel |
+            qw.QMessageBox.StandardButton.Ok,
+            qw.QMessageBox.StandardButton.Ok)
 
-        return ret == qw.QMessageBox.Ok
+        return ret == qw.QMessageBox.StandardButton.Ok
 
     def closeEvent(self, event):
         if self.instant_close or self.confirm_close():
