@@ -535,7 +535,7 @@ if not have_pep621_support:
         ],
 
         extras_require={
-            'gui_scripts': ['PyQt5', 'vtk'],
+            'gui_scripts': ['PyQt6', 'vtk>=9.2'],
         },
 
         entry_points={

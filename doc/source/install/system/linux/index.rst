@@ -47,27 +47,38 @@ Step 1: Prerequisites
 Install the prerequisites with your system's package manager:
 
 .. code-block:: bash
-    :caption: **Debian, Ubuntu, Mint, ...**
+    :caption: **Debian 13, Ubuntu 26.04 and newer**
+
+    sudo apt install python3-venv python3-numpy python3-scipy \
+        python3-matplotlib python3-yaml python3-requests python3-jinja2 \
+        python3-tornado python3-pyqt6 python3-pyqt6.qtsvg \
+        python3-pyqt6.qtwebengine python3-vtk9
+
+.. code-block:: bash
+    :caption: **Debian 12, Ubuntu 22.04, Ubuntu 24.04**
 
     sudo apt install python3-venv python3-numpy python3-scipy \
         python3-matplotlib python3-yaml python3-requests python3-jinja2 \
         python3-tornado python3-pyqt5 python3-pyqt5.qtopengl \
         python3-pyqt5.qtsvg python3-pyqt5.qtwebengine python3-vtk9
 
+(On these older releases, the VTK version does not support Qt6, so Qt5 is
+used.)
+
 .. code-block:: bash
     :caption: **Fedora**
 
     sudo dnf install python3-numpy python3-scipy python3-matplotlib \
-        python3-matplotlib-qt5 python3-pyyaml python3-requests \
-        python3-jinja2 python3-tornado python3-qt5 python3-qt5-webengine \
+        python3-matplotlib-qt6 python3-pyyaml python3-requests \
+        python3-jinja2 python3-tornado python3-pyqt6 python3-pyqt6-webengine \
         python3-vtk
 
 .. code-block:: bash
     :caption: **openSUSE**
 
     sudo zypper install python3-numpy python3-scipy python3-matplotlib \
-        python3-matplotlib-qt5 python3-PyYAML python3-requests \
-        python3-Jinja2 python3-tornado python3-qt5 python3-PyQtWebEngine \
+        python3-matplotlib-qt python3-PyYAML python3-requests \
+        python3-Jinja2 python3-tornado python3-PyQt6 python3-PyQt6-WebEngine \
         python3-vtk
 
 .. code-block:: bash
@@ -75,7 +86,7 @@ Install the prerequisites with your system's package manager:
 
     sudo pacman -S --needed python-numpy python-scipy python-matplotlib \
         python-yaml python-requests python-jinja python-tornado \
-        python-pyqt5 vtk
+        python-pyqt6 python-pyqt6-webengine vtk
 
 Step 2: Virtual environment and Pyrocko
 .......................................

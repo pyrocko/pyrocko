@@ -13,14 +13,27 @@ RUN apt-get install -y \
     python3-numpy python3-scipy python3-matplotlib \
     python3-requests \
     python3-yaml \
-    python3-pyqt5 python3-pyqt5.qtopengl python3-pyqt5.qtsvg \
-    python3-pyqt5.qtwebengine \
     python3-jinja2 python3-pybtex \
-    python3-geojson python3-pyqtgraph \
+    python3-geojson \
     python3-tornado \
     gmt gmt-gshhg poppler-utils imagemagick \
     autoconf gfortran patch \
     && rm -f /usr/lib/python*/EXTERNALLY-MANAGED
+
+# Qt6 where the distribution's VTK supports it (>= 9.2), Qt5 on older
+# distributions:
+ARG base_image
+RUN case "$base_image" in \
+        debian:11|debian:12|ubuntu:22.04|ubuntu:24.04) \
+            apt-get install -y \
+                python3-pyqt5 python3-pyqt5.qtopengl python3-pyqt5.qtsvg \
+                python3-pyqt5.qtwebengine ;; \
+        *) \
+            apt-get install -y \
+                python3-pyqt6 python3-pyqt6.qtsvg \
+                python3-pyqt6.qtwebengine ;; \
+    esac \
+    && apt-get install -y python3-pyqtgraph
 
 # pip 22.0 on ubuntu 22.04 lets system setuptools shadow the one in the
 # isolated build environment, which breaks the kite build:

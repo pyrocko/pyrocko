@@ -37,7 +37,7 @@ Binary pip packages are available for Linux and Windows ([details](https://pyroc
 
 ```
 pip install --user pyrocko
-pip install --user --only-binary :all: PyQt5
+pip install --user --only-binary :all: PyQt6
 ```
 
 ## Documentation

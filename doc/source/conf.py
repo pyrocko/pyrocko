@@ -38,7 +38,7 @@ extensions = [
   'sphinx_pyrocko_theme',  # py:gattribute / py:gattr for guts objects
 ]
 
-qt_documentation = 'PyQt5'
+qt_documentation = 'PyQt6'
 
 autosummary_generate = True
 autosummary_ignore_module_all = True
@@ -61,7 +61,7 @@ intersphinx_mapping = {
     'numpy': ('https://numpy.org/doc/stable/', None),
     'scipy': ('https://docs.scipy.org/doc/scipy/', None),
     'matplotlib': ('https://matplotlib.org/stable/', None),
-    'PyQt5': ('https://www.riverbankcomputing.com/static/Docs/PyQt5/', None),
+    'PyQt6': ('https://www.riverbankcomputing.com/static/Docs/PyQt6/', None),
     'python': ('https://docs.python.org/3.10', None),
     'kite': ('https://pyrocko.org/kite/docs/current', None),
     'obspy': ('https://docs.obspy.org/', None),
