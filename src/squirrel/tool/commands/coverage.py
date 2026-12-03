@@ -27,6 +27,20 @@ def make_subparser(subparsers):
         description=headline + '''
 
 Time spans covered by the given data selection are listed or plotted.
+
+By default, coverage is shown in the terminal, separately for each content
+kind. With ``--plot``, a graphical overview is created instead, combining the
+coverage of channel and response metadata, waveforms, waveform promises and
+carpets into one row per time series. Colours indicate, e.g., waveforms
+without metadata, duplicate data or inconsistencies worth checking (see
+``pyrocko.squirrel.coverage_style``). With ``--kinds``, only the selected
+content kinds are combined; colours are then assigned as if the other kinds
+were absent, e.g. waveforms are shown as lacking metadata if ``channel`` and
+``response`` are not selected.
+
+Examples: ```squirrel coverage --dataset ds.yaml --plot``` -- show the
+coverage plot in a window. ```squirrel coverage --dataset ds.yaml --plot
+--save coverage.pdf``` -- save it to a file instead.
 ''')
 
 
@@ -43,13 +57,50 @@ def setup(parser):
         default='visual',
         help='Set style of presentation. Choices: %s' % ldq(style_choices))
 
+    parser.add_argument(
+        '--plot',
+        dest='plot',
+        action='store_true',
+        default=False,
+        help='Create a plot of the combined coverage, instead of the '
+             'terminal output.')
+
+    parser.add_argument(
+        '--save',
+        dest='out_path',
+        metavar='PATH',
+        help='With --plot: save figure to file. The format is determined by '
+             'the file name extension, e.g. ``.pdf``, ``.png``, ``.svg``.')
+
+    parser.add_argument(
+        '--dpi',
+        dest='dpi',
+        type=float,
+        default=100.,
+        help='With --plot: DPI setting for pixel image output. Default: '
+             '100.')
+
 
 def run(parser, args):
     from pyrocko import squirrel as sq
 
+    if args.out_path and not args.plot:
+        raise ToolError('--save can only be used together with --plot.')
+
     squirrel = args.make_squirrel()
     kwargs = args.squirrel_query
-    kinds = kwargs.pop('kind', sq.supported_content_kinds())
+    kinds = kwargs.pop('kind', None)
+
+    if args.plot:
+        kinds = sq.model.get_rich_coverage_query_kinds(kinds)
+        if not kinds:
+            raise ToolError(
+                'None of the selected content kinds can be plotted with '
+                '--plot. Supported: %s' % ldq(
+                    sq.model.g_rich_coverage_kinds))
+
+    elif kinds is None:
+        kinds = sq.supported_content_kinds()
 
     tmin_g, tmax_g = squirrel.get_time_span(kinds)
 
@@ -67,6 +118,24 @@ def run(parser, args):
             raise ToolError(
                 'Invalid time span: %s - %s' % (
                     util.time_to_str(tmin), util.time_to_str(tmax)))
+
+    if args.plot:
+        from pyrocko.plot import coverage as coverage_plot
+
+        coverages = squirrel.get_rich_coverage(
+            tmin=tmin, tmax=tmax, codes=codes, kinds=kinds)
+
+        if not coverages:
+            raise ToolError('No coverage to plot for the given selection.')
+
+        coverage_plot.plot(
+            coverages,
+            tmin=tmin,
+            tmax=tmax,
+            filename=args.out_path,
+            dpi=args.dpi)
+
+        return
 
     for kind in kinds:
         coverage = squirrel.get_coverage(

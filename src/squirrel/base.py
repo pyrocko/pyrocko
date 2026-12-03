@@ -3981,7 +3981,7 @@ class Squirrel(Selection):
         return coverages
 
     def get_rich_coverage(
-            self, tmin=None, tmax=None, codes=None, limit=None):
+            self, tmin=None, tmax=None, codes=None, limit=None, kinds=None):
 
         '''
         Get combined coverage information for channel/response/waveform
@@ -4012,6 +4012,15 @@ class Squirrel(Selection):
         :type limit:
             int
 
+        :param kinds:
+            If given, restrict the combination to these content kinds
+            (others than those in
+            :py:data:`~pyrocko.squirrel.model.g_rich_coverage_kinds` are
+            ignored). The coverage states of the other kinds are then
+            reported as ``0`` (no coverage).
+        :type kinds:
+            :py:class:`list` of :py:class:`str`
+
         :returns:
             One combined coverage entry per matching codes, merging
             ``'channel'``, ``'response'``, ``'waveform'``,
@@ -4026,10 +4035,11 @@ class Squirrel(Selection):
         display in a single overview plot.
         '''
 
-        kinds = model.g_rich_coverage_kinds
+        kinds_all = model.g_rich_coverage_kinds
+        kinds_query = model.get_rich_coverage_query_kinds(kinds)
 
         coverages_all = []
-        for kind in kinds:
+        for kind in kinds_query:
             coverages_all.extend(self.get_coverage(
                 kind, tmin=tmin, tmax=tmax, codes=codes, limit=limit))
 
@@ -4037,7 +4047,7 @@ class Squirrel(Selection):
             lambda coverage: coverage.codes, coverages_all)
 
         return [
-            model.make_rich_coverage(kinds, coverages)
+            model.make_rich_coverage(kinds_all, coverages)
             for _, coverages in coverages_by_codes.items()]
 
     def get_stationxml(

@@ -2853,6 +2853,30 @@ g_rich_coverage_kinds = [
     'carpet']
 
 
+def get_rich_coverage_query_kinds(kinds=None):
+    '''
+    Get content kinds to be combined into rich coverage.
+
+    :param kinds:
+        Requested content kinds or ``None`` for all of
+        :py:data:`g_rich_coverage_kinds`. Kinds not supported by rich
+        coverage are ignored.
+    :type kinds:
+        :py:class:`list` of :py:class:`str`
+
+    :returns:
+        Requested kinds supported by rich coverage, in the order of
+        :py:data:`g_rich_coverage_kinds`.
+    :rtype:
+        :py:class:`list` of :py:class:`str`
+    '''
+
+    if kinds is None:
+        return list(g_rich_coverage_kinds)
+
+    return [kind for kind in g_rich_coverage_kinds if kind in kinds]
+
+
 def make_rich_coverage(kinds, coverages):
     '''
     Combine several coverages of the same codes but different content
@@ -3006,6 +3030,7 @@ __all__ = [
     'Coverage',
     'join_coverages',
     'g_rich_coverage_kinds',
+    'get_rich_coverage_query_kinds',
     'make_rich_coverage',
     'WaveformPromise',
     'QuantityType',

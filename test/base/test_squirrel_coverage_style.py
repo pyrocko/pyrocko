@@ -1,7 +1,14 @@
+import os
+import shutil
+import tempfile
 import unittest
 
-from pyrocko.squirrel.model import pack_rich, g_rich_coverage_kinds
+from pyrocko import squirrel
+from pyrocko.squirrel.model import pack_rich, unpack_rich, \
+    g_rich_coverage_kinds
 from pyrocko.squirrel import coverage_style as cs
+
+from .. import common
 
 
 def rich(**states):
@@ -87,6 +94,58 @@ class CoverageStyleTestCase(unittest.TestCase):
         style = cs.get_coverage_style(21)
         assert style.color == 'whale'
         assert cs.get_coverage_style(0) is None
+
+    def make_squirrel(self):
+        sq = squirrel.Squirrel(database=squirrel.Database())
+        sq.add([
+            common.test_data_file(fn) for fn in [
+                'grf-nuke-2017.mseed', 'grf-nuke-2017.stationxml']])
+        return sq
+
+    def test_rich_coverage_kinds(self):
+        sq = self.make_squirrel()
+
+        def kinds_present(coverages):
+            ikinds = set()
+            for coverage in coverages:
+                for _, value in coverage.changes:
+                    for ikind, state in enumerate(
+                            unpack_rich(value)[:len(g_rich_coverage_kinds)]):
+                        if state:
+                            ikinds.add(g_rich_coverage_kinds[ikind])
+            return ikinds
+
+        assert {'channel', 'response', 'waveform'} \
+            <= kinds_present(sq.get_rich_coverage())
+
+        coverages = sq.get_rich_coverage(kinds=['waveform'])
+        assert coverages
+        assert kinds_present(coverages) == {'waveform'}
+        assert all(
+            cs.get_coverage_style_name(value) in (
+                None, 'waveform_no_metadata')
+            for coverage in coverages
+            for _, value in coverage.changes)
+
+        assert sq.get_rich_coverage(kinds=['event']) == []
+
+    def test_plot(self):
+        common.matplotlib_use_agg()
+        from pyrocko.plot import coverage as coverage_plot
+
+        sq = self.make_squirrel()
+        coverages = sq.get_rich_coverage()
+        tempdir = tempfile.mkdtemp()
+        try:
+            fn = os.path.join(tempdir, 'coverage.png')
+            coverage_plot.plot(coverages, filename=fn, title='Test')
+            assert os.path.getsize(fn) > 0
+
+            fn = os.path.join(tempdir, 'empty.png')
+            coverage_plot.plot([], filename=fn)
+            assert os.path.getsize(fn) > 0
+        finally:
+            shutil.rmtree(tempdir)
 
 
 if __name__ == '__main__':

@@ -81,7 +81,7 @@ from ..model import (
     QuantityType, CodesNSLCE, CodesMatcher, CHANNEL, WAVEFORM, CARPET,
     get_selection_args, Sensor, Channel, Response, Coverage, join_coverages,
     codes_patterns_list, make_rich_coverage, g_rich_coverage_kinds,
-    ProjectionError
+    get_rich_coverage_query_kinds, ProjectionError
 )
 
 from ..error import SquirrelError
@@ -1123,7 +1123,7 @@ class BaseOperator(Object):
         return by_codes_unique(coverages)
 
     def get_rich_coverage(
-            self, tmin=None, tmax=None, codes=None, limit=None):
+            self, tmin=None, tmax=None, codes=None, limit=None, kinds=None):
 
         '''
         Get combined coverage information for channel/response/waveform
@@ -1131,10 +1131,8 @@ class BaseOperator(Object):
         :py:meth:`~pyrocko.squirrel.base.Squirrel.get_rich_coverage`.
         '''
 
-        kinds = g_rich_coverage_kinds
-
         coverages_all = []
-        for kind in kinds:
+        for kind in get_rich_coverage_query_kinds(kinds):
             coverages_all.extend(self.get_coverage(
                 kind, tmin=tmin, tmax=tmax, codes=codes, limit=limit))
 
@@ -1142,7 +1140,7 @@ class BaseOperator(Object):
             lambda coverage: coverage.codes, coverages_all)
 
         return [
-            make_rich_coverage(kinds, coverages)
+            make_rich_coverage(g_rich_coverage_kinds, coverages)
             for _, coverages in coverages_by_codes.items()]
 
     # The get_{channels,sensors,responses,waveforms,carpets}() methods

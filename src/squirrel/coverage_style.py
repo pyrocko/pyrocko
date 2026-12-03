@@ -84,44 +84,43 @@ def _style(name, label, color, fill_opacity, stroke_opacity):
 g_coverage_styles = dict((style.name, style) for style in [
     _style(
         'metadata',
-        'Metadata, no waveforms',
+        'Channel',
         'gray-4', 0.08, 0.2),
     _style(
         'waveform_no_metadata',
-        'Waveforms, no metadata',
+        'Waveform',
         'turtle', 0.09, 0.4),
     _style(
         'waveform_no_response',
-        'Waveforms, channel metadata without response',
+        'Waveform + channel',
         'peacock', 0.17, 0.4),
     _style(
         'waveform',
-        'Waveforms with metadata',
+        'Waveform + channel + response',
         'whale', 0.17, 0.4),
     _style(
         'promise_no_metadata',
-        'Waveforms available for download, no metadata',
+        'Waveform promise',
         'turtle', 0.11, 0.2),
     _style(
         'promise_no_response',
-        'Waveforms available for download, channel metadata without '
-        'response',
+        'Waveform promise + channel',
         'peacock', 0.11, 0.2),
     _style(
         'promise',
-        'Waveforms available for download',
+        'Waveform promise + channel + response',
         'whale', 0.11, 0.2),
     _style(
         'carpet',
-        'Carpets',
+        'Carpet',
         'frog', 0.2, 0.4),
     _style(
         'duplicate',
-        'Duplicate waveforms or carpets',
+        'Duplicate',
         'hog', 0.35, 0.4),
     _style(
         'check',
-        'Inconsistent, please check',
+        'Inconsistency',
         'ape', 0.2, 0.4),
 ])
 
