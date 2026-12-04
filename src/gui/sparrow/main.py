@@ -1808,7 +1808,7 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
 
         nwrap = 4
         if dws and len(dws) >= nwrap and tabify:
-            self.tabifyDockWidget(
+            self.tabify_dock_widget(
                 dws[len(dws) - nwrap + len(dws) % nwrap], dockwidget)
 
         mitem = dockwidget.toggleViewAction()
@@ -1841,9 +1841,19 @@ class SparrowViewer(qw.QMainWindow, TalkieConnectionOwner):
             dw_last = None
             for dw in dockwidgets:
                 if dw_last is not None:
-                    self.tabifyDockWidget(dw_last, dw)
+                    self.tabify_dock_widget(dw_last, dw)
 
                 dw_last = dw
+
+    def tabify_dock_widget(self, first, second):
+        self.tabifyDockWidget(first, second)
+
+        # Work around a crash in Qt 6.10 when several dock widgets are tabified
+        # in a row: let Qt finish the layout change and delete its discarded
+        # tab bars before the next call.
+        qw.QApplication.processEvents()
+        qc.QCoreApplication.sendPostedEvents(
+            None, qc.QEvent.Type.DeferredDelete)
 
     def update_slug_abbreviated_lengths(self):
         dockwidgets = self.findChildren(common.MyDockWidget)
