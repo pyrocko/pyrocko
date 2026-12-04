@@ -4,6 +4,7 @@
 # ---|P------/S----------~Lg----------
 
 import copy
+import logging
 
 import math
 import numpy as num
@@ -17,6 +18,8 @@ from pyrocko.gui.util import tmin_effective, tmax_effective, get_app, \
     errorize, de_errorize, time_or_none_to_str, time_to_lineedit, \
     lineedit_to_time  # noqa
 
+
+logger = logging.getLogger('pyrocko.gui.sparrow.common')
 
 g_viewer = None
 
@@ -35,6 +38,21 @@ def set_viewer(viewer):
 
 def release_viewer():
     set_viewer(None)
+
+
+def show_warning(parent, title, message):
+    '''
+    Log a warning and show it in a message box, without waiting for the user.
+
+    Unlike ``QMessageBox.warning``, this does not block, e.g. while a snapshot
+    is restored or in automated tests.
+    '''
+    logger.warning(message)
+    box = qw.QMessageBox(
+        qw.QMessageBox.Icon.Warning, title, message,
+        qw.QMessageBox.StandardButton.Ok, parent)
+    box.setAttribute(qc.Qt.WidgetAttribute.WA_DeleteOnClose)
+    box.open()
 
 
 def get_err_palette():

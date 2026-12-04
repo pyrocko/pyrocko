@@ -17,6 +17,7 @@ from pyrocko.guts import Bool, String, List, Float
 from pyrocko.gui.qt_compat import qw, qc
 from pyrocko.gui.vtk_util import TrimeshPipe, faces_to_cells
 
+from .. import common
 from .base import Element, ElementState, CPTHandler, CPTState
 
 logger = logging.getLogger('kite_scene')
@@ -141,7 +142,7 @@ class KiteElement(Element):
 
     def set_parent(self, parent):
         if Scene is None:
-            qw.QMessageBox.warning(
+            common.show_warning(
                 parent, 'Import Error',
                 'Software package Kite is needed to display InSAR scenes!')
             return

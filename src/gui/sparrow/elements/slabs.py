@@ -101,7 +101,7 @@ class SlabsElement(base.Element):
             try:
                 self._slabs = slab2.Slab2().get_slabs()
             except slab2.Slab2Error as e:
-                qw.QMessageBox.warning(
+                common.show_warning(
                     parent, 'Slab2 Error',
                     'Could not load Slab2 dataset:\n\n%s' % str(e))
                 return
