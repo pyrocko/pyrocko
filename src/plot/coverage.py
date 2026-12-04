@@ -19,45 +19,6 @@ time series, using the colour scheme of
 from pyrocko.squirrel import coverage_style as cs
 
 
-def _iter_spans(coverage, tmin, tmax):
-    '''
-    Yield ``(tmin, tmax, style_name, undetermined)`` for the covered spans of
-    a rich coverage, merging adjacent spans of identical appearance.
-    '''
-
-    if coverage.changes is None:
-        # Coverage information not available (query limit hit).
-        a = max(coverage.tmin, tmin)
-        b = min(coverage.tmax, tmax)
-        if a < b:
-            yield a, b, None, True
-
-        return
-
-    current = None
-    changes = coverage.changes
-    for (ta, value), (tb, _) in zip(changes[:-1], changes[1:]):
-        ta = max(ta, tmin)
-        tb = min(tb, tmax)
-        if not ta < tb:
-            continue
-
-        key = (cs.get_coverage_style_name(value), cs.is_undetermined(value))
-        if current is not None and current[2:] == key \
-                and current[1] == ta:
-
-            current = (current[0], tb) + key
-            continue
-
-        if current is not None and current[2] is not None:
-            yield current
-
-        current = (ta, tb) + key
-
-    if current is not None and current[2] is not None:
-        yield current
-
-
 def plot(
         coverages,
         tmin=None,
@@ -145,7 +106,9 @@ def plot(
     nrows = len(coverages)
     labels = [coverage.labels[0] for coverage in coverages]
 
-    rows = [list(_iter_spans(coverage, tmin, tmax)) for coverage in coverages]
+    rows = [
+        list(cs.iter_coverage_spans(coverage, tmin, tmax))
+        for coverage in coverages]
     used_styles = set(
         name for spans in rows for (_, _, name, _) in spans
         if name is not None)
@@ -223,7 +186,7 @@ def plot(
 
     axes.set_yticks(range(nrows))
     axes.set_yticklabels(labels, family='monospace')
-    axes.set_ylim(nrows - 0.5, -0.5)
+    axes.set_ylim(max(nrows, 1) - 0.5, -0.5)
     axes.tick_params(axis='y', length=0)
     axes.set_xlim(tmin, tmax)
     mpl_time_axis(axes)

@@ -95,6 +95,39 @@ class CoverageStyleTestCase(unittest.TestCase):
         assert style.color == 'whale'
         assert cs.get_coverage_style(0) is None
 
+    def test_iter_coverage_spans(self):
+        from pyrocko.squirrel.model import Coverage
+
+        w = rich(channel=1, response=1, waveform=1)
+        m = rich(channel=1, response=1)
+        u = rich(channel=1, response=1, waveform=3)
+
+        def coverage(changes):
+            return Coverage(
+                kind_id=None, codes=('', 'STA', '', 'LHZ', ''),
+                tmin=changes[0][0] if changes else 0.,
+                tmax=changes[-1][0] if changes else 10.,
+                deltat=None, changes=changes)
+
+        spans = list(cs.iter_coverage_spans(coverage(
+            [(0., m), (1., w), (2., w), (3., 0), (4., u), (5., m), (6., 0)])))
+
+        assert spans == [
+            (0., 1., 'metadata', False),
+            (1., 3., 'waveform', False),
+            (4., 5., 'waveform', True),
+            (5., 6., 'metadata', False)]
+
+        spans = list(cs.iter_coverage_spans(coverage(
+            [(0., m), (1., w), (3., 0)]), tmin=0.5, tmax=2.))
+
+        assert spans == [
+            (0.5, 1., 'metadata', False),
+            (1., 2., 'waveform', False)]
+
+        assert list(cs.iter_coverage_spans(coverage(None))) == [
+            (0., 10., None, True)]
+
     def make_squirrel(self):
         sq = squirrel.Squirrel(database=squirrel.Database())
         sq.add([

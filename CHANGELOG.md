@@ -21,9 +21,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   combined PyQt5 module. To keep using PyQt5, set `gui_toolkit: qt5` in
   `~/.pyrocko/config.pf` or the environment variable
   `PYROCKO_GUI_TOOLKIT=qt5`.
-- Squirrel service: calmer colours for data coverage, graded by how complete
-  the metadata is, with inconsistencies worth checking shown in red
-  (experimental, `pyrocko.squirrel.coverage_style`).
+- Squirrel service and `squirrel snuffler`: calmer colours for data
+  coverage, graded by how complete the metadata is, with inconsistencies
+  worth checking shown in red (experimental,
+  `pyrocko.squirrel.coverage_style`). Snuffler now also shows metadata and
+  carpet coverage.
 - New Pyrocko color palette (`pyrocko.color.g_pyrocko_colors`): calmer
   colors, used by plots, Cake, Snuffler and the Squirrel service. The color
   families are now named after animals: `ape`, `chipmunk`, `lion`, `frog`,

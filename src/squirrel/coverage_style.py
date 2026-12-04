@@ -238,6 +238,71 @@ def get_coverage_style_table():
         value_undetermined=[is_undetermined(value) for value in values])
 
 
+def iter_coverage_spans(coverage, tmin=None, tmax=None):
+    '''
+    Iterate over the styled spans of a rich coverage.
+
+    Adjacent spans of identical appearance are merged. Uncovered spans are
+    skipped.
+
+    :param coverage:
+        Rich coverage as returned by
+        :py:meth:`~pyrocko.squirrel.base.Squirrel.get_rich_coverage`.
+    :type coverage:
+        :py:class:`~pyrocko.squirrel.model.Coverage`
+
+    :param tmin:
+        If given, clip spans to start no earlier than this time.
+    :type tmin:
+        :py:func:`~pyrocko.util.get_time_float`
+
+    :param tmax:
+        If given, clip spans to end no later than this time.
+    :type tmax:
+        :py:func:`~pyrocko.util.get_time_float`
+
+    :yields:
+        ``(tmin, tmax, name, undetermined)`` tuples, with ``name`` the
+        coverage category (see :py:func:`get_coverage_style_name`) and
+        ``undetermined`` as returned by :py:func:`is_undetermined`. If no
+        coverage information is available at all, because the query limit
+        was hit (``coverage.changes`` is ``None``), a single span with
+        ``name=None`` and ``undetermined=True`` is yielded.
+    '''
+
+    tmin = coverage.tmin if tmin is None else max(coverage.tmin, tmin)
+    tmax = coverage.tmax if tmax is None else min(coverage.tmax, tmax)
+
+    if coverage.changes is None:
+        if tmin < tmax:
+            yield tmin, tmax, None, True
+
+        return
+
+    current = None
+    changes = coverage.changes
+    for (ta, value), (tb, _) in zip(changes[:-1], changes[1:]):
+        ta = max(ta, tmin)
+        tb = min(tb, tmax)
+        if not ta < tb:
+            continue
+
+        key = (get_coverage_style_name(value), is_undetermined(value))
+        if current is not None and current[2:] == key \
+                and current[1] == ta:
+
+            current = (current[0], tb) + key
+            continue
+
+        if current is not None and current[2] is not None:
+            yield current
+
+        current = (ta, tb) + key
+
+    if current is not None and current[2] is not None:
+        yield current
+
+
 __all__ = [
     'CoverageStyle',
     'g_coverage_styles',
@@ -245,4 +310,5 @@ __all__ = [
     'get_coverage_style',
     'is_undetermined',
     'get_coverage_style_table',
+    'iter_coverage_spans',
 ]

@@ -206,45 +206,44 @@ for color in 'lion whale peacock frog chipmunk hog ape'.split():
             *(pyrocko.plot.pyrocko_colors[color+'-light'] + (box_alpha,)))),
     ))
 
-box_styles_coverage = {}
 
-box_styles_coverage['waveform'] = [
-    ObjectStyle(
-        qg.QPen(
-            qg.QColor(*pyrocko.plot.pyrocko_colors['gray-3']),
-            1, qc.Qt.PenStyle.DashLine),
-        qg.QBrush(qg.QColor(
-            *(pyrocko.plot.pyrocko_colors['gray-1'] + (50,)))),
-    ),
-    ObjectStyle(
-        qg.QPen(qg.QColor(*pyrocko.plot.pyrocko_colors['gray-4'])),
-        qg.QBrush(qg.QColor(
-            *(pyrocko.plot.pyrocko_colors['gray-2'] + (50,)))),
-    ),
-    ObjectStyle(
-        qg.QPen(qg.QColor(*pyrocko.plot.pyrocko_colors['hog-dark'])),
-        qg.QBrush(qg.QColor(
-            *(pyrocko.plot.pyrocko_colors['hog-light'] + (50,)))),
-    )]
+def make_coverage_box_styles():
+    '''
+    Qt drawing styles for rich coverage, keyed by ``(name, undetermined)``.
 
-box_styles_coverage['waveform_promise'] = [
-    ObjectStyle(
-        qg.QPen(
-            qg.QColor(*pyrocko.plot.pyrocko_colors['whale-dark']),
-            1, qc.Qt.PenStyle.DashLine),
-        qg.QBrush(qg.QColor(
-            *(pyrocko.plot.pyrocko_colors['whale-light'] + (50,)))),
-    ),
-    ObjectStyle(
-        qg.QPen(qg.QColor(*pyrocko.plot.pyrocko_colors['whale-dark'])),
-        qg.QBrush(qg.QColor(
-            *(pyrocko.plot.pyrocko_colors['whale-light'] + (50,)))),
-    ),
-    ObjectStyle(
-        qg.QPen(qg.QColor(*pyrocko.plot.pyrocko_colors['whale-dark'])),
-        qg.QBrush(qg.QColor(
-            *(pyrocko.plot.pyrocko_colors['whale'] + (50,)))),
-    )]
+    Colours are taken from :py:mod:`pyrocko.squirrel.coverage_style`.
+    '''
+
+    from pyrocko.squirrel import coverage_style as cs
+
+    def color(hex, opacity):
+        c = qg.QColor(hex)
+        c.setAlphaF(opacity)
+        return c
+
+    def pen(c, undetermined):
+        return qg.QPen(
+            c, 1,
+            qc.Qt.PenStyle.DashLine if undetermined
+            else qc.Qt.PenStyle.SolidLine)
+
+    styles = {}
+    for name, style in cs.g_coverage_styles.items():
+        for undetermined in (False, True):
+            styles[name, undetermined] = ObjectStyle(
+                pen(color(style.color_hex, style.stroke_opacity),
+                    undetermined),
+                qg.QBrush(color(style.color_hex, style.fill_opacity)))
+
+    # Coverage not available at all (query limit hit).
+    styles[None, True] = ObjectStyle(
+        pen(qg.QColor(0, 0, 0, 128), True),
+        qg.QBrush(qc.Qt.BrushStyle.NoBrush))
+
+    return styles
+
+
+box_styles_coverage = make_coverage_box_styles()
 
 sday = 60*60*24.       # \
 smonth = 60*60*24*30.  # | only used as approx. intervals...
@@ -3105,9 +3104,19 @@ def MakePileViewerMainClass(base):
                 return None
 
         def draw_coverage(self, p, time_projection, track_projections):
+            '''
+            Draw combined data and metadata coverage behind the traces.
+
+            The semi-transparent boxes of all time series landing in a track
+            are overlaid. This includes the coverage of carpets, which can
+            not yet be displayed in Snuffler.
+            '''
+
             sq = self.get_squirrel()
             if sq is None:
                 return
+
+            from pyrocko.squirrel import coverage_style as cs
 
             def drawbox(itrack, tmin, tmax, style):
                 v_projection = track_projections[itrack]
@@ -3121,42 +3130,44 @@ def MakePileViewerMainClass(base):
                 p.setPen(style.frame_pen)
                 p.drawRect(rect)
 
-            pattern_list = []
-            pattern_to_itrack = {}
+            def match(pattern, nslc):
+                return all(
+                    pat == '*' or pat == code
+                    for (pat, code) in zip(pattern, nslc))
+
+            shown_patterns = []
             for key in self.track_keys:
                 itrack = self.key_to_row[key]
                 if itrack not in track_projections:
                     continue
 
-                pattern = self.track_patterns[itrack]
-                pattern_to_itrack[tuple(pattern)] = itrack
-                pattern_list.append(tuple(pattern))
+                shown_patterns.append(
+                    (itrack, tuple(self.track_patterns[itrack])))
+
+            if not shown_patterns:
+                return
 
             vmin, vmax = self.get_time_range()
 
-            for kind in ['waveform', 'waveform_promise']:
-                for coverage in sq.get_coverage(
-                        kind, vmin, vmax, pattern_list, limit=500):
-                    itrack = pattern_to_itrack[coverage.pattern.nslc]
+            # Extra code wildcard, to include e.g. carpets.
+            query_patterns = [
+                pattern + ('*',) for (_, pattern) in shown_patterns]
 
-                    if coverage.changes is None:
-                        drawbox(
-                            itrack, coverage.tmin, coverage.tmax,
-                            box_styles_coverage[kind][0])
-                    else:
-                        t = None
-                        pcount = 0
-                        for tb, count in coverage.changes:
-                            if t is not None and tb > t:
-                                if pcount > 0:
-                                    drawbox(
-                                        itrack, t, tb,
-                                        box_styles_coverage[kind][
-                                            min(len(box_styles_coverage)-1,
-                                                pcount)])
+            for coverage in sq.get_rich_coverage(
+                    vmin, vmax, query_patterns, limit=500):
 
-                            t = tb
-                            pcount = count
+                for itrack, pattern in shown_patterns:
+                    if match(pattern, coverage.codes.nslc):
+                        break
+                else:
+                    continue
+
+                for ta, tb, name, undetermined in \
+                        cs.iter_coverage_spans(coverage, vmin, vmax):
+
+                    drawbox(
+                        itrack, ta, tb,
+                        box_styles_coverage[name, undetermined])
 
         def drawit(self, p, printmode=False, w=None, h=None):
             '''
