@@ -20,6 +20,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   computed by integrating the PSD of spectrograms, e.g. from
   `MultiSpectrogramOperator` or stored with `squirrel spectrogram`
   (experimental, `pyrocko.squirrel.operators.spectrogram`).
+- `pyrocko.io.save`: YAFF files support appending, with overlap checks and
+  merging (`append`, `check_append`, `check_append_merge`,
+  `check_append_hook`), like Mini-SEED.
 
 ### Changed
 - `MultiSpectrogramOperator`, `squirrel spectrogram`: levels are merged, and

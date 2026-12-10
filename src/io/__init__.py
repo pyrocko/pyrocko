@@ -47,8 +47,11 @@ HDF5 iDAS    hdf5_idas                   yes
     (``seisan.b``) format. ``seisan`` currently is an alias for ``seisan.l``.
 .. [#f3] The KAN file format has only been seen once by the author, and support
     for it may be removed again.
-.. [#f4] YAFF is an in-house, experimental file format, which should not be
-    released into the wild.
+.. [#f4] YAFF is Pyrocko's own, experimental file format. Unlike Mini-SEED,
+    it can hold the extra code of traces and has no limits on the code lengths.
+    It is used e.g. for intermediate results in Squirrel storage schemes.
+    Changes of the format are possible; it is not recommended for data
+    exchange.
 .. [#f5] ASCII tables with two columns (time and amplitude) are output - meta
     information will be lost.
 
@@ -88,7 +91,7 @@ def allowed_formats(operation, use=None, default=None):
         return lst
 
 
-g_formats_supporting_append = ['mseed']
+g_formats_supporting_append = ['mseed', 'yaff']
 
 
 def load(filename, format='mseed', getdata=True, substitutions=None):
@@ -342,8 +345,14 @@ def save(traces, filename_template, format='mseed', additional={},
         return fns
 
     elif format == 'yaff':
-        return yaff.save(traces, filename_template, additional,
-                         overwrite=overwrite, **kwargs)
+        return yaff.save(
+            traces, filename_template, additional,
+            overwrite=overwrite,
+            append=append,
+            check_append=check_append,
+            check_append_merge=check_append_merge,
+            check_append_hook=check_append_hook,
+            **kwargs)
     else:
         raise UnsupportedFormat(format)
 

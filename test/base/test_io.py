@@ -313,6 +313,65 @@ class IOTestCase(unittest.TestCase):
             with self.assertRaises(io_common.FileSaveError):
                 io.save([trb], fn, append=True, check_append=True)
 
+    def testYAFFAppend(self):
+        nsample = 100
+        deltat = .01
+        rstate = num.random.RandomState(3)
+        ydata = rstate.normal(size=2*nsample)
+
+        def make_trace(i0, i1):
+            return trace.Trace(
+                'N', 'STA', '', 'Z', extra='X',
+                ydata=ydata[i0:i1].copy(), tmin=i0*deltat, deltat=deltat)
+
+        tr1 = make_trace(0, nsample)
+        tr2 = make_trace(nsample, 2*nsample)
+
+        def load(fn):
+            trs = sorted(io.load(fn, format='yaff'), key=lambda tr: tr.tmin)
+            assert all(tr.extra == 'X' for tr in trs)
+            return trace.degapper(trs, maxgap=0, maxlap=0)
+
+        fn = os.path.join(self.tmpdir, 'yaff_append')
+        for tra, trb in [(tr1, tr2), (tr2, tr1)]:
+            io.save([tra], fn, format='yaff')
+            io.save([trb], fn, format='yaff', append=True, check_append=True)
+
+            tr_load, = load(fn)
+            num.testing.assert_equal(tr_load.ydata, ydata)
+
+            for tr in (tra, trb):
+                with self.assertRaises(io_common.FileSaveError):
+                    io.save(
+                        [tr], fn, format='yaff', append=True,
+                        check_append=True)
+
+        # Without append, existing files are overwritten or protected.
+        io.save([tr1], fn, format='yaff')
+        tr_load, = load(fn)
+        num.testing.assert_equal(tr_load.ydata, tr1.ydata)
+        with self.assertRaises(io_common.FileSaveError):
+            io.save([tr2], fn, format='yaff', overwrite=False)
+
+        # Hook refuses appending: truncate, or fail without overwrite.
+        io.save(
+            [tr2], fn, format='yaff', append=True, check_append=True,
+            check_append_hook=lambda fn: False)
+        tr_load, = load(fn)
+        num.testing.assert_equal(tr_load.ydata, tr2.ydata)
+        with self.assertRaises(io_common.FileSaveError):
+            io.save(
+                [tr1], fn, format='yaff', append=True, check_append=True,
+                check_append_hook=lambda fn: False, overwrite=False)
+
+        # Merge overlapping data.
+        io.save([tr1], fn, format='yaff')
+        io.save(
+            [make_trace(nsample // 2, 2*nsample)], fn, format='yaff',
+            append=True, check_append=True, check_append_merge=True)
+        tr_load, = load(fn)
+        num.testing.assert_equal(tr_load.ydata, ydata)
+
     def testMSeedOffset(self):
         from pyrocko.io.mseed import iload
         c = '12'
