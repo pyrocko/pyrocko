@@ -1813,6 +1813,182 @@ class SquirrelTestCase(unittest.TestCase):
         # 39 windows fit into the data, 2 + 3 of them overlap the gaps.
         assert ncomplete == 34
 
+    def test_log_psd_to_band_rms(self):
+        from pyrocko.squirrel.operators.spectrogram import \
+            log_psd_to_band_rms, BandRMSError
+
+        # Non-uniform frequencies, like merged spectrograms.
+        f = num.array([0.1, 0.2, 0.3, 0.5, 0.7, 1.1, 1.5, 1.9])
+        psd = 3.0
+        log_psd = num.full((f.size, 4), num.log(psd))
+
+        # Flat PSD: RMS**2 = PSD * bandwidth, also with band limits between
+        # and on the frequencies.
+        for fmin, fmax in [(0.1, 1.9), (0.25, 1.2), (0.3, 0.5), (0.15, 0.18)]:
+            num.testing.assert_allclose(
+                log_psd_to_band_rms(f, log_psd, fmin, fmax),
+                num.sqrt(psd * (fmax - fmin)), rtol=1e-12)
+
+        # PSD linear in frequency, band limits on the frequencies:
+        # trapezoidal rule is exact.
+        log_psd_lin = num.log(f)[:, num.newaxis].repeat(2, axis=1)
+        num.testing.assert_allclose(
+            log_psd_to_band_rms(f, log_psd_lin, 0.2, 1.5),
+            num.sqrt(0.5 * (1.5**2 - 0.2**2)), rtol=1e-12)
+
+        # NaN only where needed: inside the band and at the neighbours of
+        # the band limits.
+        log_psd_nan = log_psd.copy()
+        log_psd_nan[0, 0] = num.nan    # below band, not needed
+        log_psd_nan[1, 1] = num.nan    # neighbour of fmin=0.25: needed
+        log_psd_nan[4, 2] = num.nan    # inside band
+        log_psd_nan[7, 3] = num.nan    # above band, not needed
+        rms = log_psd_to_band_rms(f, log_psd_nan, 0.25, 1.2)
+        assert num.array_equal(num.isnan(rms), [False, True, True, False])
+
+        # Masked values count as NaN.
+        log_psd_masked = num.ma.masked_array(log_psd, mask=False)
+        log_psd_masked[4, 0] = num.ma.masked
+        rms = log_psd_to_band_rms(f, log_psd_masked, 0.25, 1.2)
+        assert num.array_equal(num.isnan(rms), [True, False, False, False])
+
+        for fmin, fmax in [(0.05, 1.0), (0.2, 2.0), (1.0, 0.5)]:
+            with self.assertRaises(BandRMSError):
+                log_psd_to_band_rms(f, log_psd, fmin, fmax)
+
+    def test_spectrogram_band_rms(self):
+        deltat = 0.01
+        sigma = 2.0
+        nblock = 256
+        rstate = num.random.RandomState(6)
+        ydata = rstate.normal(size=nblock*200, scale=sigma)
+        tmax = ydata.size * deltat
+
+        # Gap in the middle, longer than a block.
+        igap0, igap1 = nblock*100, nblock*103
+        traces = [
+            trace.Trace(
+                'N', 'STA', '', 'Z', tmin=0., deltat=deltat,
+                ydata=ydata[:igap0]),
+            trace.Trace(
+                'N', 'STA', '', 'Z', tmin=igap1*deltat, deltat=deltat,
+                ydata=ydata[igap1:])]
+
+        sq = squirrel.Squirrel()
+        sq.add_volatile_waveforms(traces)
+
+        musop = squirrel.MultiSpectrogramOperator(
+            quantity='counts',
+            windowing=squirrel.Pow2Windowing(nblock=nblock, nlevels=1))
+        musop.add_input(sq)
+
+        fmin, fmax = 2.0, 30.0
+        rmsop = squirrel.SpectrogramBandRMS(
+            frequency_min=fmin, frequency_max=fmax)
+        rmsop.add_input(musop)
+
+        codes_out = squirrel.CodesNSLCE('N.STA..Z.MS-RMS2-30')
+        assert rmsop.get_codes('waveform') == [codes_out]
+        assert rmsop.get_codes('carpet') == []
+
+        # Time span and coverage through the chain are those of the input
+        # waveforms.
+        assert rmsop.get_time_span(['waveform']) \
+            == sq.get_time_span(['waveform'])
+        coverage, = rmsop.get_coverage('waveform')
+        assert coverage.codes == codes_out
+        assert coverage.kind_id == squirrel.model.WAVEFORM
+
+        traces_rms = rmsop.get_waveforms(tmin=0., tmax=tmax)
+        assert len(traces_rms) == 2
+        for tr in traces_rms:
+            assert tr.codes == codes_out
+            assert tr.deltat == nblock // 2 * deltat
+            assert num.all(num.isfinite(tr.ydata))
+
+        # No values from windows overlapping the gap.
+        tr1, tr2 = sorted(traces_rms, key=lambda tr: tr.tmin)
+        assert tr1.tmax < igap0 * deltat
+        assert tr2.tmin > igap1 * deltat - nblock * deltat
+
+        # Same as direct integration of the spectrogram.
+        carpet, = musop.get_carpets(tmin=0., tmax=tmax)
+        for tr in traces_rms:
+            i0 = int(round((tr.tmin - carpet.tmin) / carpet.deltat))
+            num.testing.assert_allclose(
+                tr.ydata,
+                squirrel.log_psd_to_band_rms(
+                    carpet.component_axes['frequency'],
+                    carpet.data[:, i0:i0+tr.ydata.size].astype(float),
+                    fmin, fmax),
+                rtol=1e-12)
+
+        # White noise: mean RMS**2 is PSD * bandwidth.
+        rms_all = num.concatenate([tr.ydata for tr in traces_rms])
+        num.testing.assert_allclose(
+            num.mean(rms_all**2),
+            2.0 * sigma**2 * deltat * (fmax - fmin),
+            rtol=0.03)
+
+        # Band name, codes selection and sample rate limits.
+        rmsop2 = squirrel.SpectrogramBandRMS(
+            frequency_min=fmin, frequency_max=fmax, band_name='hf')
+        rmsop2.add_input(musop)
+        assert rmsop2.get_codes('waveform') == [
+            squirrel.CodesNSLCE('N.STA..Z.MS-RMShf')]
+        assert len(rmsop2.get_waveforms(
+            tmin=0., tmax=tmax, codes='*.*.*.*.MS-RMShf')) == 2
+        assert rmsop2.get_waveforms(
+            tmin=0., tmax=tmax, codes='*.*.*.*.MS-RMSxx') == []
+        assert rmsop2.get_waveforms(
+            tmin=0., tmax=tmax, sample_rate_max=0.5) == []
+
+        # Band not covered by the spectrogram: no traces.
+        rmsop3 = squirrel.SpectrogramBandRMS(
+            frequency_min=0.01, frequency_max=1.0)
+        rmsop3.add_input(musop)
+        assert rmsop3.get_waveforms(tmin=0., tmax=tmax) == []
+
+    def test_spectrogram_band_rms_stored(self):
+        # From stored spectrograms: time span and coverage of the RMS
+        # waveforms are those of the input carpets.
+        from pyrocko.carpet import Carpet
+
+        frequencies = num.linspace(0., 10., 11)
+        carpet = Carpet(
+            codes=squirrel.CodesNSLCE('N.STA..Z.MS'),
+            tmin=1000.,
+            deltat=10.,
+            component_axes={'frequency': frequencies},
+            data=num.full((frequencies.size, 100), num.log(2.0)))
+
+        storage = squirrel.get_storage_scheme('rug-store-100')
+        datadir = tempfile.mkdtemp(dir=self.tempdir)
+        storage.set_base_path(datadir)
+        storage.save_carpets(carpet)
+
+        sq = squirrel.Squirrel(database=squirrel.Database())
+        sq.add(datadir)
+
+        rmsop = squirrel.SpectrogramBandRMS(
+            frequency_min=1.0, frequency_max=9.0)
+        rmsop.add_input(sq)
+
+        tmin, tmax = rmsop.get_time_span(['waveform'])
+        assert (tmin, tmax) == sq.get_time_span(['carpet'])
+
+        coverages = rmsop.get_coverage('waveform')
+        assert len(coverages) == 1
+        assert coverages[0].kind_id == squirrel.model.WAVEFORM
+        assert coverages[0].codes == squirrel.CodesNSLCE(
+            'N.STA..Z.MS-RMS1-9')
+        assert rmsop.get_coverage('channel') == []
+
+        tr, = rmsop.get_waveforms(tmin=tmin, tmax=tmax)
+        num.testing.assert_allclose(tr.ydata, 4.0, rtol=1e-6)
+        assert tr.tmin == 1000.
+        assert tr.deltat == 10.
+
     def test_multi_spectrogram_weights(self):
         # Levels other than the deepest get no weight below their third
         # frequency bin (zero frequency and leakage dominated first bin).

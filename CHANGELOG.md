@@ -16,6 +16,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   scale (`log(mean(exp(x)))`). For spectrograms, it gives the arithmetic
   mean of the PSD, e.g. for band-limited RMS, whereas `mean` gives the
   geometric mean. Also selectable in `squirrel service`.
+- New operator `SpectrogramBandRMS`: RMS traces in a frequency band,
+  computed by integrating the PSD of spectrograms, e.g. from
+  `MultiSpectrogramOperator` or stored with `squirrel spectrogram`
+  (experimental, `pyrocko.squirrel.operators.spectrogram`).
 
 ### Changed
 - `MultiSpectrogramOperator`, `squirrel spectrogram`: levels are merged, and

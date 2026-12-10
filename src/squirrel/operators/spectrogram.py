@@ -741,8 +741,309 @@ class MultiSpectrogramOperator(base.Operator):
         return carpets
 
 
+class BandRMSError(error.SquirrelError):
+    '''
+    Raised when a band RMS cannot be computed, e.g. because the band is not
+    covered by the frequencies of a spectrogram.
+    '''
+
+
+def log_psd_to_band_rms(frequencies, log_psd, frequency_min, frequency_max):
+    '''
+    Integrate log power spectral densities over a frequency band.
+
+    The PSD is integrated with the trapezoidal rule. At the band limits, the
+    log PSD is interpolated linearly between the neighbouring frequencies.
+    The frequencies may be spaced non-uniformly, as in the merged
+    spectrograms of :py:class:`MultiSpectrogramOperator`.
+
+    :param frequencies:
+        Increasing frequencies [Hz] of the spectrogram.
+    :type frequencies:
+        :py:class:`numpy.ndarray`, shape ``(nfrequencies,)``
+
+    :param log_psd:
+        Natural logarithm of the one-sided PSD, one column per time.
+        Masked values are treated as NaN.
+    :type log_psd:
+        :py:class:`numpy.ndarray`, shape ``(nfrequencies, ntimes)``
+
+    :param frequency_min:
+        Lower limit of the band [Hz].
+    :type frequency_min:
+        float
+
+    :param frequency_max:
+        Upper limit of the band [Hz].
+    :type frequency_max:
+        float
+
+    :returns:
+        RMS in the band, ``sqrt(integral PSD df)``, one value per time. NaN
+        where any of the values needed in the band are NaN.
+    :rtype:
+        :py:class:`numpy.ndarray`, shape ``(ntimes,)``
+
+    :raises:
+        :py:exc:`BandRMSError` if the band is invalid or not covered by
+        ``frequencies``.
+    '''
+
+    f = num.asarray(frequencies, dtype=float)
+    if isinstance(log_psd, num.ma.MaskedArray):
+        log_psd = log_psd.astype(float).filled(num.nan)
+
+    log_psd = num.asarray(log_psd, dtype=float)
+
+    if not frequency_min < frequency_max:
+        raise BandRMSError(
+            'Invalid frequency band: %g - %g Hz.'
+            % (frequency_min, frequency_max))
+
+    if f.size < 2 or not (f[0] <= frequency_min and frequency_max <= f[-1]):
+        raise BandRMSError(
+            'Frequency band %g - %g Hz is not covered by the spectrogram '
+            '(%g - %g Hz).' % (
+                frequency_min, frequency_max,
+                f[0] if f.size else num.nan, f[-1] if f.size else num.nan))
+
+    def log_psd_at(frequency):
+        i = num.searchsorted(f, frequency, side='right') - 1
+        i = min(i, f.size - 2)
+        w = (frequency - f[i]) / (f[i+1] - f[i])
+        if w == 0.0:
+            return log_psd[i]
+        elif w == 1.0:
+            return log_psd[i+1]
+        else:
+            return (1.0 - w) * log_psd[i] + w * log_psd[i+1]
+
+    inner = num.logical_and(frequency_min < f, f < frequency_max)
+    f_band = num.concatenate([[frequency_min], f[inner], [frequency_max]])
+    psd_band = num.exp(num.vstack([
+        log_psd_at(frequency_min)[num.newaxis, :],
+        log_psd[inner],
+        log_psd_at(frequency_max)[num.newaxis, :]]))
+
+    power = num.sum(
+        0.5 * (psd_band[1:] + psd_band[:-1])
+        * num.diff(f_band)[:, num.newaxis],
+        axis=0)
+
+    return num.sqrt(power)
+
+
+def _band_str(frequency):
+    return ('%g' % frequency).replace('.', 'p')
+
+
+class SpectrogramBandRMS(base.Operator):
+    '''
+    RMS traces in a frequency band, computed from spectrograms.
+
+    Requires ``'carpet'`` from its input and provides ``'waveform'``. The
+    input carpets must hold natural logarithms of the one-sided power
+    spectral density, as produced by :py:class:`MultiSpectrogramOperator`.
+    For each time of the spectrogram, the PSD is integrated over the band
+    :py:attr:`frequency_min` - :py:attr:`frequency_max` (see
+    :py:func:`log_psd_to_band_rms`), giving the RMS of the band-limited
+    signal, e.g. in m/s for velocity spectrograms. The output traces have
+    the sampling interval of the spectrograms. Where the spectrogram has no
+    data (NaN) in the band, the traces have gaps.
+
+    Output codes get ``-RMS<band>`` appended to the extra code, where
+    ``<band>`` is :py:attr:`band_name` or, if not given, derived from the
+    frequencies, with ``p`` as decimal point, e.g. ``MS-RMS0p1-1`` for 0.1
+    - 1 Hz.
+
+    Example :py:class:`~pyrocko.squirrel.mantra.Mantra` configuration::
+
+        --- !squirrel.Mantra
+        name: rms
+        operators:
+        - !squirrel.ops.MultiSpectrogramOperator
+          name: ms
+          quantity: velocity
+        - !squirrel.ops.SpectrogramBandRMS
+          name: rms
+          frequency_min: 0.1
+          frequency_max: 1.0
+
+    Note: the RMS of a single spectrogram time sample fluctuates strongly,
+    because a single PSD estimate does. Its square is an unbiased estimate
+    of the band power.
+    '''
+
+    name = guts.String.T(default='rms')
+    codes_projection = base.basic_codes_projection_t(
+        '{i.network}.{i.station}.{i.location}.{i.channel}'
+        '.{i.extra}-RMS{o.band}')
+    frequency_min = guts.Float.T(
+        help='Lower limit of the frequency band [Hz].')
+    frequency_max = guts.Float.T(
+        help='Upper limit of the frequency band [Hz].')
+    band_name = guts.String.T(
+        optional=True,
+        help='Name of the band in the output codes. Default: derived from '
+             'the frequencies, e.g. ``0p1-1`` for 0.1 - 1 Hz.')
+
+    @property
+    def kind_requires(self):
+        return ('carpet',)
+
+    @property
+    def kind_provides(self):
+        return ('waveform',)
+
+    def get_band_name(self):
+        if self.band_name is not None:
+            return self.band_name
+
+        return '%s-%s' % (
+            _band_str(self.frequency_min), _band_str(self.frequency_max))
+
+    def get_outlets(self):
+        '''
+        Get outlets: a single one, tagged ``'waveform'``, with the band name
+        as ``{o.band}``.
+        '''
+        return [base.Outlet(
+            kinds=['waveform'],
+            attributes=dict(band=self.get_band_name()))]
+
+    def get_time_span(self, kinds, dummy_limits=True):
+        kinds = ['carpet' if kind == 'waveform' else kind for kind in kinds]
+        return base.Operator.get_time_span(
+            self, kinds, dummy_limits=dummy_limits)
+
+    def get_coverage(self, kind, *args, **kwargs):
+        if kind != 'waveform':
+            return []
+
+        coverages = base.Operator.get_coverage(
+            self, 'carpet', *args, **kwargs)
+
+        for coverage in coverages:
+            coverage.kind_id = model.WAVEFORM
+
+        return coverages
+
+    def get_waveforms(
+            self,
+            obj=None,
+            tmin=None,
+            tmax=None,
+            time=None,
+            codes=None,
+            sample_rate_min=None,
+            sample_rate_max=None,
+            want_incomplete=True,
+            accessor_id=None,
+            **kwargs):
+
+        '''
+        Get band RMS traces. See
+        :py:meth:`~pyrocko.squirrel.base.Squirrel.get_waveforms`.
+
+        Only the time span, codes, sample rate limits, ``want_incomplete``
+        and ``accessor_id`` arguments are considered, other arguments are
+        accepted for compatibility and ignored.
+        '''
+
+        tmin, tmax, codes = model.get_selection_args(
+            model.CHANNEL, obj, tmin, tmax, time, codes)
+
+        mappings, codes_want = self.get_mappings_and_matching_codes(codes)
+        in_codes = self.get_in_codes(mappings)
+        if not in_codes:
+            return []
+
+        kwargs_carpets = {}
+        if accessor_id is not None:
+            kwargs_carpets['accessor_id'] = accessor_id
+
+        codes_to_carpets = self.get_in_carpets(
+            in_codes, tmin, tmax, **kwargs_carpets)
+
+        traces = []
+        for mapping in mappings:
+            for in_codes_, out_codes in zip(
+                    mapping.in_codes, mapping.out_codes):
+
+                if codes_want is not None and out_codes not in codes_want:
+                    continue
+
+                for carpet in codes_to_carpets.get(in_codes_, []):
+                    traces.extend(self._carpet_to_traces(carpet, out_codes))
+
+        sample_rate_ok = []
+        for tr in traces:
+            rate = 1.0 / tr.deltat
+            if sample_rate_min is not None and rate < sample_rate_min:
+                continue
+
+            if sample_rate_max is not None and rate > sample_rate_max:
+                continue
+
+            sample_rate_ok.append(tr)
+
+        traces = sample_rate_ok
+
+        if tmin is not None and tmax is not None:
+            chopped = []
+            for tr in traces:
+                try:
+                    chopped.append(tr.chop(
+                        tmin, tmax, inplace=False,
+                        want_incomplete=want_incomplete))
+
+                except trace.NoData:
+                    pass
+
+            traces = chopped
+
+        return traces
+
+    def _carpet_to_traces(self, carpet, out_codes):
+        try:
+            frequencies = carpet.component_axes['frequency']
+        except KeyError:
+            logger.warning(
+                'SpectrogramBandRMS: carpet without frequency axis: %s'
+                % carpet.codes.safe_str)
+            return []
+
+        data = carpet.data if carpet.mask is None else carpet.masked_data
+        try:
+            rms = log_psd_to_band_rms(
+                frequencies, data, self.frequency_min, self.frequency_max)
+
+        except BandRMSError as e:
+            logger.warning('SpectrogramBandRMS: %s: %s' % (
+                carpet.codes.safe_str, str(e)))
+            return []
+
+        traces = []
+        ok = num.isfinite(rms)
+        iedges = num.flatnonzero(num.diff(
+            num.concatenate([[False], ok, [False]]).astype(int)))
+
+        for ibeg, iend in zip(iedges[0::2], iedges[1::2]):
+            traces.append(trace.Trace(
+                *out_codes.nslc,
+                extra=out_codes.extra,
+                tmin=carpet.tmin + ibeg * carpet.deltat,
+                deltat=carpet.deltat,
+                ydata=rms[ibeg:iend]))
+
+        return traces
+
+
 __all__ = [
     'Pow2Windowing',
     'SpectrogramGroup',
     'MultiSpectrogramOperator',
+    'BandRMSError',
+    'log_psd_to_band_rms',
+    'SpectrogramBandRMS',
 ]
