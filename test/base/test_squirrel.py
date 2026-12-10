@@ -1670,12 +1670,14 @@ class SquirrelTestCase(unittest.TestCase):
 
         for interpolation in ['cos', 'nearest_neighbor']:
             # Same value in all levels: the merged spectrogram has this value
-            # everywhere, also where not all levels contribute.
+            # everywhere, also where not all levels contribute. Zero
+            # frequency has no estimate (NaN), it is skipped below.
             for level in group.levels:
                 level.data[:, :] = 3.0
 
             carpet = group.get_multi_spectrogram(interpolation=interpolation)
-            num.testing.assert_allclose(carpet.data, 3.0, rtol=1e-12)
+            assert not num.any(num.isfinite(carpet.data[0]))
+            num.testing.assert_allclose(carpet.data[1:], 3.0, rtol=1e-12)
 
             # Deepest level without data in the first half: frequencies
             # where it has a large weight become NaN, the others keep the
@@ -1686,11 +1688,11 @@ class SquirrelTestCase(unittest.TestCase):
             carpet = group.get_multi_spectrogram(interpolation=interpolation)
             ifirst = 0
             weight_deepest = weights[-1] / num.sum(weights, axis=0)
-            ok = num.isfinite(carpet.data[:, ifirst])
-            num.testing.assert_allclose(carpet.data[ok], 3.0, rtol=1e-12)
-            assert num.all(ok[weight_deepest < 0.1 - 1e-9])
-            assert not num.any(ok[weight_deepest > 0.1 + 1e-9])
-            assert num.all(num.isfinite(carpet.data[:, -1]))
+            ok = num.isfinite(carpet.data[1:, ifirst])
+            num.testing.assert_allclose(carpet.data[1:][ok], 3.0, rtol=1e-12)
+            assert num.all(ok[weight_deepest[1:] < 0.1 - 1e-9])
+            assert not num.any(ok[weight_deepest[1:] > 0.1 + 1e-9])
+            assert num.all(num.isfinite(carpet.data[1:, -1]))
 
             # Strict mode: NaN wherever the deepest level contributes.
             carpet = group.get_multi_spectrogram(
@@ -1811,8 +1813,24 @@ class SquirrelTestCase(unittest.TestCase):
         # 39 windows fit into the data, 2 + 3 of them overlap the gaps.
         assert ncomplete == 34
 
+    def test_multi_spectrogram_weights(self):
+        # Levels other than the deepest get no weight below their third
+        # frequency bin (zero frequency and leakage dominated first bin).
+        deltat = 0.05
+        windowing = squirrel.Pow2Windowing(nblock=64, nlevels=4)
+        frequencies, weights = windowing.frequencies_and_weights(deltat)
+        num.testing.assert_allclose(num.sum(weights, axis=0), 1.0)
+        for ilevel in range(windowing.nlevels - 1):
+            df = 1.0 / (deltat * windowing.nblock * 2**ilevel)
+            below = frequencies < 2.0 * df * (1.0 - 1e-6)
+            assert num.all(weights[ilevel, below] == 0.0)
+            assert num.all(weights[ilevel, ~below] > 0.0)
+
+        assert num.all(weights[-1] > 0.0)
+
     def test_multi_spectrogram_offset(self):
-        # A constant offset must not change the spectrogram levels.
+        # A constant offset must not change the spectrogram, neither in a
+        # single level nor in the merged one.
         deltat = 0.01
         rstate = num.random.RandomState(7)
         ydata = rstate.normal(size=2**14, scale=2.0)
@@ -1827,7 +1845,9 @@ class SquirrelTestCase(unittest.TestCase):
                 codes=('N', 'STA', '', 'Z'),
                 tmin=0., tmax=ydata.size*deltat)[0]
 
-            data.append([level.data[2:] for level in group.levels])
+            carpet = group.get_multi_spectrogram().crop(fslice=slice(2, None))
+            data.append(
+                [level.data[2:] for level in group.levels] + [carpet.data])
 
         for a, b in zip(*data):
             ok = num.isfinite(a)
@@ -1836,7 +1856,8 @@ class SquirrelTestCase(unittest.TestCase):
 
     def test_multi_spectrogram_psd_levels(self):
         # Multiple levels: the merged spectrogram of white noise is flat at
-        # the expected log PSD.
+        # the expected PSD. The levels are merged on the PSD, not its
+        # logarithm, which would bias the PSD low where levels overlap.
         deltat = 0.01
         sigma = 2.0
         rstate = num.random.RandomState(2)
@@ -1850,14 +1871,12 @@ class SquirrelTestCase(unittest.TestCase):
         data = data[:, num.all(num.isfinite(data), axis=0)]
         assert data.shape[1] > 100
 
-        # Expected value of a log PSD estimate (exponentially distributed)
-        # of a Gaussian process.
-        log_psd_expected = num.log(2.0 * sigma**2 * deltat) - num.euler_gamma
+        # Nyquist bin is skipped: it has fewer degrees of freedom.
+        ratio = num.mean(num.exp(data[:-1]), axis=1) \
+            / (2.0 * sigma**2 * deltat)
 
-        # Nyquist bin is skipped: different distribution.
-        deviation = num.mean(data[:-1], axis=1) - log_psd_expected
-        assert abs(num.mean(deviation)) < 0.03
-        assert num.max(num.abs(deviation)) < 0.25
+        assert abs(num.mean(ratio) - 1.0) < 0.04
+        assert num.max(num.abs(ratio - 1.0)) < 0.2
 
     def test_nanlinmean(self):
         from pyrocko.squirrel.cascade import nanlinmean

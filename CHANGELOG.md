@@ -18,6 +18,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   geometric mean. Also selectable in `squirrel service`.
 
 ### Changed
+- `MultiSpectrogramOperator`, `squirrel spectrogram`: levels are merged, and
+  interpolated between time windows, on the PSD instead of its logarithm.
+  Averaging the logarithms biased the PSD low where levels overlap (by about
+  15 % for white noise). The values are now unbiased PSD estimates. Levels
+  no longer contribute below their third frequency bin, and the merged
+  spectrogram is NaN at zero frequency (experimental,
+  `pyrocko.squirrel.operators.spectrogram`).
 - `squirrel cascade`: methods `min` and `max` give NaN for blocks containing
   both `inf` and `-inf`, like `mean`. Fully masked blocks hold NaN instead of
   numpy's fill value under the mask.

@@ -181,6 +181,20 @@ class Pow2Windowing(guts.Object):
                     (1.0 - norm_log_frequencies_all)*num.pi)**2 * eps1
 
         weights += eps2
+
+        # A level has no usable estimate below its third frequency bin: the
+        # zero frequency bin holds the (not response-corrected) mean and the
+        # first bin is dominated by its leakage. As the levels are merged on
+        # the PSD, even the small weights above would let these values
+        # dominate. Frequencies are mapped to the bin at or below them (see
+        # get_multi_spectrogram), so all frequencies below the third bin are
+        # excluded. The deepest level is kept, its first two bins are the
+        # first two of the merged spectrogram, which are cropped (see
+        # MultiSpectrogramOperator.get_carpets).
+        for ilevel in range(self.nlevels - 1):
+            df = 1.0 / (deltat*self.nblock * 2**ilevel)
+            weights[ilevel, frequencies_all < 2.0 * df * (1.0 - 1e-6)] = 0.0
+
         weights /= num.sum(weights, axis=0)[num.newaxis, :]
 
         return frequencies_all, weights
@@ -235,10 +249,24 @@ class SpectrogramGroup(guts.Object):
         Levels without data (NaN) at a given time are left out and the
         weights of the others are renormalized. The result is NaN where the
         levels with data hold less than ``min_weight`` of the total weight.
+
+        The averaging, as well as the interpolation between the time windows
+        of a level, is done on the PSD, not on its logarithm, so that the
+        result is an unbiased PSD estimate. Averaging the logarithms would
+        give geometric means, which are biased low.
         '''
 
         frequencies, weights = self.windowing.frequencies_and_weights(
             self.deltat)
+
+        # Reference value subtracted from the log PSD before exponentiation,
+        # to stay clear of overflow/underflow.
+        maxima = [
+            num.max(level.data[num.isfinite(level.data)])
+            for level in self.levels
+            if num.any(num.isfinite(level.data))]
+
+        log_ref = float(max(maxima)) if maxima else 0.0
 
         times = self.levels[0].times
         sum_values = num.zeros((frequencies.size, times.size))
@@ -254,9 +282,11 @@ class SpectrogramGroup(guts.Object):
         thalf0 = 0.0
 
         for ilevel, level in enumerate(self.levels):
+            # Bin at or below each frequency, robust against rounding errors
+            # for frequencies falling on a bin.
             index_f = num.floor(
                 frequencies[:nfcut]
-                / level.component_axes['frequency'][1]).astype(int)
+                / level.component_axes['frequency'][1] + 1e-6).astype(int)
 
             # thalf = 0.0625 * level.deltat
             thalf = 0.0
@@ -266,7 +296,7 @@ class SpectrogramGroup(guts.Object):
                     (times + thalf0) - (level.tmin + thalf))
                     / level.deltat).astype(int)
 
-                values = level.data[index_f][:, index_t]
+                values = num.exp(level.data[index_f][:, index_t] - log_ref)
 
             elif interpolation == 'cos':
                 index_t = num.clip(
@@ -282,7 +312,7 @@ class SpectrogramGroup(guts.Object):
 
                 w0 = 1.0 - w1
 
-                data = level.data[index_f]
+                data = num.exp(level.data[index_f] - log_ref)
                 values = w0[num.newaxis, :] * data[:, index_t] \
                     + w1[num.newaxis, :] * data[:, index_t+1]
 
@@ -318,6 +348,10 @@ class SpectrogramGroup(guts.Object):
                 * sum_weights_all[:, num.newaxis]
 
             spectrogram[ok] = sum_values[ok] / sum_weights[ok]
+
+        # No estimate at zero frequency (mean removed, see make_block).
+        spectrogram[0, :] = num.nan
+        spectrogram = num.log(spectrogram) + log_ref
 
         return Carpet(
             codes=self.codes,
@@ -425,11 +459,13 @@ class MultiSpectrogramOperator(base.Operator):
     ``quantity='counts'``. For white noise with variance ``sigma**2``, the
     PSD is ``2 * sigma**2 * deltat``.
 
-    Because the values are logarithms, averaging them, also when merging the
-    levels, yields geometric means. For a Gaussian process, the expected
-    value of a log PSD estimate is ``log(PSD) - euler_gamma``. To get e.g.
-    the variance by integrating over frequency, convert with ``exp`` before
-    averaging over time.
+    The levels are merged, and interpolated between time windows, on the PSD
+    (not its logarithm), so that ``exp`` of the values is an unbiased PSD
+    estimate. Averaging the logarithms instead, e.g. over time, yields
+    geometric means: for a single PSD estimate of a Gaussian process, the
+    expected value of its logarithm is ``log(PSD) - euler_gamma``. To get
+    e.g. the variance by integrating over frequency, convert with ``exp``
+    before averaging over time.
     '''
 
     codes_projection = base.basic_codes_projection_t(
