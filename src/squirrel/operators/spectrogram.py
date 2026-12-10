@@ -80,6 +80,31 @@ class Pow2Windowing(guts.Object):
     def hash(self):
         return hashlib.sha256(b'%i,%i' % (self.nblock, self.nlevels))
 
+    def log_psd_normalization(self, deltat, ilevel=0):
+        '''
+        Get log factors converting raw block spectra to one-sided PSD.
+
+        The raw spectrum of a block is ``|rfft(taper * samples)|**2``. With
+        the sampling interval ``deltat_level = deltat * 2**ilevel`` of the
+        level, the one-sided power spectral density, as computed with
+        Welch's method, is ``2 * deltat_level / sum(taper**2)`` times the
+        raw spectrum, except at zero and Nyquist frequency, where the factor
+        2 does not apply.
+
+        :returns:
+            Natural logarithm of the factors, one for each frequency of the
+            block, to be added to the log raw spectra.
+        '''
+
+        deltat_level = deltat * 2**ilevel
+        lognorm = num.full(
+            self.nfrequencies,
+            math.log(2.0 * deltat_level / num.sum(self.taper_td**2)))
+
+        lognorm[0] -= math.log(2.0)
+        lognorm[-1] -= math.log(2.0)
+        return lognorm
+
     def time_increment(self, deltat, ilevel=0):
         if ilevel < 0:
             ilevel = self.nlevels + ilevel
@@ -183,8 +208,7 @@ def make_block(ilevel, windowing, samples_td):
     # old_settings = num.seterr(divide='ignore')
     num.log(samples_out, out=samples_out)
     # num.seterr(**old_settings)
-    samples_out *= 2.0  # power-spectrum
-    samples_out += num.log(2**ilevel)
+    samples_out *= 2.0  # raw power spectrum, see log_psd_normalization
 
     return (samples_out, samples_td_2_center)
 
@@ -386,6 +410,21 @@ class SpectrogramGroup(guts.Object):
 
 
 class MultiSpectrogramOperator(base.Operator):
+    '''
+    Multi-resolution spectrograms, provided as carpets.
+
+    The carpet values are natural logarithms of the one-sided power spectral
+    density (PSD), normalized like with Welch's method, e.g. in units of
+    ``(m/s)**2 / Hz`` for ``quantity='velocity'`` or ``counts**2 / Hz`` for
+    ``quantity='counts'``. For white noise with variance ``sigma**2``, the
+    PSD is ``2 * sigma**2 * deltat``.
+
+    Because the values are logarithms, averaging them, also when merging the
+    levels, yields geometric means. For a Gaussian process, the expected
+    value of a log PSD estimate is ``log(PSD) - euler_gamma``. To get e.g.
+    the variance by integrating over frequency, convert with ``exp`` before
+    averaging over time.
+    '''
 
     codes_projection = base.basic_codes_projection_t(
         '{i.network}.{i.station}.{i.location}.{i.channel}.{i.extra}MS')
@@ -559,6 +598,9 @@ class MultiSpectrogramOperator(base.Operator):
                     / (deltat * self.windowing.nblock * 2**ilevel)
 
                 frequencies = num.arange(nfrequencies) * frequency_delta
+
+                values += self.windowing.log_psd_normalization(
+                    deltat, ilevel)[:, num.newaxis]
 
                 if resp and not all_nan:
                     values[1:, :] -= 2.0 * num.log(num.abs(resp.evaluate(

@@ -14,6 +14,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   coverage, in a window or saved to a file with `--save`.
 
 ### Changed
+- **Breaking:** `MultiSpectrogramOperator` and `squirrel spectrogram` now
+  give the log of the one-sided power spectral density, normalized like with
+  Welch's method (e.g. `(m/s)**2/Hz`), instead of the log of the raw,
+  unnormalized power spectrum. Values are shifted by a constant per level;
+  plots with fixed color limits and stored spectrograms need to be adapted
+  (experimental, `pyrocko.squirrel.operators.spectrogram`).
 - **Breaking for user snufflings:** with PyQt6, Qt enum values must be given
   with their full names, e.g. `qc.Qt.AlignmentFlag.AlignLeft` instead of
   `qc.Qt.AlignLeft` (the full names also work with PyQt5). `exec_()` must be

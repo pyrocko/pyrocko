@@ -40,8 +40,10 @@ each frequency is represented with a suitable time resolution (see
 ``--levels``, ``--block-size-exponent``). The instrument response is removed
 to get the spectra of the physical quantity given with ``--quantity``, which
 requires response information, e.g. from StationXML files. The values are
-natural logarithms of spectral power. Output codes get ``MS`` appended to the
-extra code. Output files are organized in time windows of length ``--tinc``.
+natural logarithms of the one-sided power spectral density, normalized like
+with Welch's method, e.g. in units of (m/s)^2/Hz for velocity. Output codes
+get ``MS`` appended to the extra code. Output files are organized in time
+windows of length ``--tinc``.
 
 The lowest frequencies require long stretches of continuous data: the longest
 FFT blocks are assembled from ``(2**LEVELS - 1) * 2**BLOCK_SIZE_EXPONENT``

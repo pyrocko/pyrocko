@@ -1701,6 +1701,80 @@ class SquirrelTestCase(unittest.TestCase):
 
         sq.remove(handle)
 
+    def _make_multi_spectrogram_operator(self, ydata, deltat, windowing):
+        sq = squirrel.Squirrel()
+        sq.add_volatile_waveforms([
+            trace.Trace(
+                'N', 'STA', '', 'Z', tmin=0., deltat=deltat, ydata=ydata)])
+
+        musop = squirrel.MultiSpectrogramOperator(
+            quantity='counts', windowing=windowing)
+
+        musop.add_input(sq)
+        return musop
+
+    def test_multi_spectrogram_psd_welch(self):
+        from scipy.signal import spectrogram
+
+        # Single level: one-sided PSD, as with scipy's Welch-type spectrogram
+        # with the same taper and detrending.
+        deltat = 0.01
+        nblock = 256
+        rstate = num.random.RandomState(1)
+        ydata = rstate.normal(size=nblock*40, scale=2.0)
+        windowing = squirrel.Pow2Windowing(nblock=nblock, nlevels=1)
+        musop = self._make_multi_spectrogram_operator(
+            ydata, deltat, windowing)
+
+        group = musop.get_spectrogram_groups(
+            codes=('N', 'STA', '', 'Z'), tmin=0., tmax=ydata.size*deltat)[0]
+
+        data = group.levels[0].data
+        data = data[:, num.all(num.isfinite(data), axis=0)]
+
+        taper = num.hanning(nblock)
+        _, _, psd = spectrogram(
+            ydata,
+            fs=1.0/deltat,
+            window=taper,
+            nperseg=nblock,
+            noverlap=nblock//2,
+            detrend=lambda x: x - num.mean(x*taper, axis=-1, keepdims=True),
+            scaling='density',
+            mode='psd')
+
+        nwindows = data.shape[1]
+        assert nwindows >= psd.shape[1] - 1
+
+        # Zero frequency is skipped: near zero after detrending.
+        num.testing.assert_allclose(
+            num.exp(data[1:]), psd[1:, :nwindows], rtol=1e-5)
+
+    def test_multi_spectrogram_psd_levels(self):
+        # Multiple levels: the merged spectrogram of white noise is flat at
+        # the expected log PSD.
+        deltat = 0.01
+        sigma = 2.0
+        rstate = num.random.RandomState(2)
+        ydata = rstate.normal(size=2**16, scale=sigma)
+        windowing = squirrel.Pow2Windowing(nblock=64, nlevels=4)
+        musop = self._make_multi_spectrogram_operator(
+            ydata, deltat, windowing)
+
+        carpet, = musop.get_carpets(tmin=0., tmax=ydata.size*deltat)
+        data = carpet.data.astype(float)
+        data = data[:, num.all(num.isfinite(data), axis=0)]
+        assert data.shape[1] > 100
+
+        # Expected value of a log PSD estimate (exponentially distributed)
+        # of a Gaussian process.
+        log_psd_expected = num.log(2.0 * sigma**2 * deltat) - num.euler_gamma
+
+        # Nyquist bin is skipped: different distribution.
+        deviation = num.mean(data[:-1], axis=1) - log_psd_expected
+        assert abs(num.mean(deviation)) < 0.03
+        assert num.max(num.abs(deviation)) < 0.25
+
     def test_chopper_carpet(self):
 
         database = squirrel.Database()
