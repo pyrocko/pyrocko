@@ -49,6 +49,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   names (e.g. `skyblue2`) are unchanged.
 
 ### Fixed
+- `MultiSpectrogramOperator`, `squirrel spectrogram`: only half of the mean
+  was removed from each block before the FFT, so that offsets, e.g. in raw
+  counts, leaked into the lowest frequency bins. Now the taper-weighted mean
+  is removed, which removes a constant offset completely.
 - `MultiSpectrogramOperator`, `squirrel spectrogram`: blocks ending with the
   last sample of a trace, i.e. at the end of the data or before a gap, were
   left out. After a gap, a block could be computed from data shifted by up to

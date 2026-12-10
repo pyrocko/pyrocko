@@ -1740,7 +1740,8 @@ class SquirrelTestCase(unittest.TestCase):
             window=taper,
             nperseg=nblock,
             noverlap=nblock//2,
-            detrend=lambda x: x - num.mean(x*taper, axis=-1, keepdims=True),
+            detrend=lambda x: x - num.sum(
+                x*taper, axis=-1, keepdims=True) / num.sum(taper),
             scaling='density',
             mode='psd')
 
@@ -1809,6 +1810,29 @@ class SquirrelTestCase(unittest.TestCase):
 
         # 39 windows fit into the data, 2 + 3 of them overlap the gaps.
         assert ncomplete == 34
+
+    def test_multi_spectrogram_offset(self):
+        # A constant offset must not change the spectrogram levels.
+        deltat = 0.01
+        rstate = num.random.RandomState(7)
+        ydata = rstate.normal(size=2**14, scale=2.0)
+        windowing = squirrel.Pow2Windowing(nblock=64, nlevels=4)
+
+        data = []
+        for offset in [0.0, 1e6]:
+            musop = self._make_multi_spectrogram_operator(
+                ydata + offset, deltat, windowing)
+
+            group = musop.get_spectrogram_groups(
+                codes=('N', 'STA', '', 'Z'),
+                tmin=0., tmax=ydata.size*deltat)[0]
+
+            data.append([level.data[2:] for level in group.levels])
+
+        for a, b in zip(*data):
+            ok = num.isfinite(a)
+            assert num.array_equal(ok, num.isfinite(b))
+            num.testing.assert_allclose(a[ok], b[ok], atol=1e-3)
 
     def test_multi_spectrogram_psd_levels(self):
         # Multiple levels: the merged spectrogram of white noise is flat at

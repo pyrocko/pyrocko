@@ -196,7 +196,10 @@ def make_block(ilevel, windowing, samples_td):
     taper_fd_2 = windowing.taper_fd_2
     taper_td_2_inv_center = windowing.taper_td_2_inv_center
     nblock = windowing.nblock
-    dmean = num.mean(samples_td*taper_td)
+    # Taper-weighted mean: removes a constant offset completely, so that it
+    # does not leak into the low frequency bins. It is added back to the
+    # decimated samples below.
+    dmean = num.sum(samples_td*taper_td) / num.sum(taper_td)
     samples_fd = num.fft.rfft((samples_td-dmean) * taper_td)
     nf = samples_fd.size
     samples_td_2 = num.fft.irfft(samples_fd[:nf//2 + 1] * taper_fd_2) / 2
@@ -204,6 +207,9 @@ def make_block(ilevel, windowing, samples_td):
     samples_td_2_center *= taper_td_2_inv_center
     samples_td_2_center += dmean
     samples_out = num.abs(samples_fd)
+    # The zero frequency bin is zero by construction (mean removed) and
+    # carries no information. Keep it finite.
+    samples_out[0] = max(samples_out[0], num.finfo(float).tiny)
     samples_out[samples_out == 0.0] = num.nan
     # old_settings = num.seterr(divide='ignore')
     num.log(samples_out, out=samples_out)
