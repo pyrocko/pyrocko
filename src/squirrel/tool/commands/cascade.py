@@ -29,9 +29,13 @@ Pre-compute downsampled overviews of carpets (e.g. spectrograms), so that long
 datasets can be browsed quickly, e.g. in ```squirrel service```. Each level
 reduces the sampling rate of the previous one by a factor (see ``--fold``),
 taking the mean, minimum and/or maximum of the folded samples (see
-``--methods``). The results are stored as new carpets in the directory given
-with ``--out-storage-path``, with ``-L<method><level>`` (e.g. ``-Lmax03``)
-appended to the extra code. Only carpets are processed, waveforms are ignored.
+``--methods``). For spectrograms, which hold natural logarithms of power
+spectral density, ``mean`` gives the geometric mean of the PSD, which is
+robust against transients, and ``linmean`` gives the arithmetic mean, as
+needed e.g. for band-limited RMS values (computed as ``log(mean(exp(x)))``).
+The results are stored as new carpets in the directory given with
+``--out-storage-path``, with ``-L<method><level>`` (e.g. ``-Lmax03``) appended
+to the extra code. Only carpets are processed, waveforms are ignored.
 Folding is aligned to an absolute time grid, so that incomplete blocks at the
 beginning and end of the data are left out.
 
@@ -46,7 +50,7 @@ data/spectrograms```.
 ''')
 
 
-method_choices = ('mean', 'min', 'max')
+method_choices = ('mean', 'linmean', 'min', 'max')
 
 
 def setup(parser):
@@ -72,10 +76,10 @@ def setup(parser):
     parser.add_argument(
         '--methods',
         dest='methods',
-        default='mean,min,max',
+        default='mean,linmean,min,max',
         help='Methods of reduction, comma-separated list. '
              'Choices: %s Default: ``%s``' % (
-                 ldq(method_choices), 'mean,min,max'))
+                 ldq(method_choices), 'mean,linmean,min,max'))
 
     parser.add_argument(
         '--out-storage-path',

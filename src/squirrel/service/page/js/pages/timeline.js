@@ -183,7 +183,7 @@ export default {
                 :class="{ 'input-error': yMaxError }"
                 v-model="yMaxInput"
             />
-            <q-select v-model="overviewMethod" :options="['mean', 'min', 'max']"> </q-select>
+            <q-select v-model="overviewMethod" :options="['mean', 'linmean', 'min', 'max']"> </q-select>
         </div>
     </q-page>
     `,

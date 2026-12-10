@@ -16,6 +16,7 @@ Further content types are defined here to handle waveform orders, waveform
 promises, data coverage and sensor information.
 '''
 
+import re
 import math
 import hashlib
 from os import urandom
@@ -43,6 +44,27 @@ r2d = 1.0 / d2r
 
 
 guts_prefix = 'squirrel'
+
+
+g_overview_methods = ('min', 'max', 'mean', 'linmean')
+'''
+Reduction methods of carpet overviews (see :app:`squirrel cascade`).
+'''
+
+g_overview_level_pattern = re.compile(
+    r'-L(%s)\d\d$' % '|'.join(g_overview_methods))
+'''
+Pattern matching the ``-L<method><level>`` suffix of the extra code of
+carpet overviews.
+'''
+
+
+def drop_overview_level(codes):
+    '''
+    Remove the ``-L<method><level>`` suffix from the extra code of codes.
+    '''
+    return codes.replace(
+        extra=g_overview_level_pattern.sub('', codes.extra))
 
 
 def mkvec(x, y, z):

@@ -202,7 +202,8 @@ class SquirrelRequestHandler(server.RequestHandler):
             'fmax': float,
             'nx': int_gt_zero,
             'ny': int_gt_zero,
-            'overview_method': lambda x: str_choice(x, ['mean', 'min', 'max']),
+            'overview_method': lambda x: str_choice(
+                x, list(model.g_overview_methods)),
             'magnitude_min': float,
             'magnitude_max': float,
             'depth_min': float,
@@ -460,15 +461,13 @@ class TimeSpan(guts.Object):
         guts.Object.__init__(self, **kwargs)
 
 
-def drop_resolution(codes):
-    return codes.replace(
-        extra=re.sub(r'-L(min|max|mean)\d\d$', '', codes.extra))
+drop_resolution = model.drop_overview_level
 
 
 def drop_resolution_codes(codes_list):
     return [
         codes for codes in codes_list
-        if not re.search(r'-L(min|max|mean)\d\d$', codes.extra)]
+        if not model.g_overview_level_pattern.search(codes.extra)]
 
 
 GATE_NAME_PATTERN = r'[a-z0-9_]+'

@@ -1,6 +1,7 @@
 
 import time
 import math
+import warnings
 import os
 import copy
 import pickle
@@ -1774,6 +1775,167 @@ class SquirrelTestCase(unittest.TestCase):
         deviation = num.mean(data[:-1], axis=1) - log_psd_expected
         assert abs(num.mean(deviation)) < 0.03
         assert num.max(num.abs(deviation)) < 0.25
+
+    def test_nanlinmean(self):
+        from pyrocko.squirrel.cascade import nanlinmean
+
+        rstate = num.random.RandomState(3)
+        x = rstate.normal(size=(3, 5, 8)) * 10. - 300.
+        num.testing.assert_allclose(
+            nanlinmean(x, axis=2),
+            num.log(num.mean(num.exp(x), axis=2)),
+            rtol=1e-12)
+
+        # No underflow for values where exp(x) is zero in double precision.
+        num.testing.assert_allclose(
+            nanlinmean(num.full((2, 4), -1000.), axis=1), -1000., rtol=1e-12)
+
+        x[0, 0, :4] = num.nan
+        x[0, 1, :] = num.nan
+        y = nanlinmean(x, axis=2)
+        num.testing.assert_allclose(
+            y[0, 0], nanlinmean(x[0, 0, 4:], axis=0), rtol=1e-12)
+        assert num.isnan(y[0, 1])
+
+        xm = num.ma.masked_array(x[1:], mask=num.zeros(x[1:].shape, bool))
+        xm.mask[:, :, 2] = True
+        num.testing.assert_allclose(
+            num.ma.filled(nanlinmean(xm, axis=2), num.nan),
+            nanlinmean(num.delete(x[1:], 2, axis=2), axis=2),
+            rtol=1e-12)
+
+    def test_cascade_methods_invalid_positions(self):
+        # All reduction methods give NaNs and masks at the same positions.
+        from pyrocko.carpet import Carpet
+        from pyrocko.squirrel.cascade import g_method_functions
+
+        def fold(data, mask, function):
+            carpet = Carpet(
+                tmin=0.,
+                deltat=1.,
+                component_axes={'frequency': num.arange(data.shape[0])},
+                data=data.copy())
+
+            if mask is not None:
+                carpet.set_mask(mask)
+
+            with warnings.catch_warnings():
+                warnings.simplefilter('ignore')
+                folded = carpet.fold(4., method=function)
+
+            mask = folded.get_mask()
+            return num.isnan(folded.data) & ~mask, mask
+
+        data = num.arange(36, dtype=float).reshape((3, 12)) / 4.
+        data[0, 0:2] = num.nan             # partially NaN block
+        data[0, 4:8] = num.nan             # fully NaN block
+        data[1, :] = num.nan               # fully NaN component
+
+        mask = num.zeros(data.shape, dtype=bool)
+        mask[:, 4:8] = True                # fully masked block
+        mask[0, 0] = True                  # partially masked block
+        mask[2, 8:10] = True
+        mask[2, 0:2] = True
+        data[2, 2:4] = num.nan             # masked and NaN
+
+        for mask_ in [None, mask]:
+            expected = fold(data, mask_, num.nanmean)
+            for method, function in g_method_functions.items():
+                for a, b in zip(fold(data, mask_, function), expected):
+                    assert num.array_equal(a, b), (method, mask_ is None)
+
+        # Infinite values: NaN like with nanmean, where a block contains
+        # both -inf and inf.
+        data = num.zeros((2, 12))
+        data[0, 0] = num.inf
+        data[0, 4] = -num.inf
+        data[0, 8] = num.inf
+        data[0, 9] = -num.inf
+        data[1, 0:4] = -num.inf
+        data[1, 4:8] = num.nan
+
+        expected = fold(data, None, num.nanmean)
+        assert num.array_equal(expected[0], [[0, 0, 1], [0, 1, 0]])
+        for method, function in g_method_functions.items():
+            for a, b in zip(fold(data, None, function), expected):
+                assert num.array_equal(a, b), method
+
+        # With masks, compare to linmean: numpy.nanmean on masked arrays
+        # also masks infinite results.
+        mask = num.zeros(data.shape, dtype=bool)
+        mask[0, 9] = True                  # masked -inf: block not NaN
+        mask[1, 0:4] = True
+        expected = fold(data, mask, g_method_functions['linmean'])
+        assert num.array_equal(expected[0], [[0, 0, 0], [0, 1, 0]])
+        assert num.array_equal(expected[1], [[0, 0, 0], [1, 0, 0]])
+        for method, function in g_method_functions.items():
+            if method != 'mean':
+                for a, b in zip(fold(data, mask, function), expected):
+                    assert num.array_equal(a, b), method
+
+    def test_cascade_linmean(self):
+        from pyrocko.carpet import Carpet
+        from pyrocko.squirrel.cascade import cascade
+
+        nfold = 2
+        nlevels = 2
+        rstate = num.random.RandomState(4)
+        data = rstate.normal(size=(3, 4000))
+        codes = squirrel.CodesNSLCE('N.STA..Z.MS')
+        carpet = Carpet(
+            codes=codes,
+            tmin=0.,
+            deltat=1.,
+            component_axes={'frequency': num.arange(3.)},
+            data=data)
+
+        storage = squirrel.get_storage_scheme('rug-store-100')
+        dir_in = tempfile.mkdtemp(dir=self.tempdir)
+        dir_out = tempfile.mkdtemp(dir=self.tempdir)
+        storage.set_base_path(dir_in)
+        storage.save_carpets(carpet)
+
+        sq = squirrel.Squirrel(database=squirrel.Database())
+        sq.add(dir_in)
+        cascade(
+            sq, nlevels=nlevels, storage_path=dir_out, nfold=nfold,
+            methods=['mean', 'linmean'])
+
+        sq_out = squirrel.Squirrel(database=squirrel.Database())
+        sq_out.add(dir_out)
+
+        nblock = nfold**nlevels
+        blocks = data.reshape((3, -1, nblock))
+        for method, expected in [
+                ('mean', num.mean(blocks, axis=2)),
+                ('linmean', num.log(num.mean(num.exp(blocks), axis=2)))]:
+
+            carpets = sq_out.get_carpets(
+                codes='N.STA..Z.MS-L%s%02i' % (method, nlevels-1))
+
+            assert len(carpets) >= 1
+            for folded in carpets:
+                assert folded.deltat == nblock
+                istart = int(round(folded.tmin / nblock))
+                num.testing.assert_allclose(
+                    folded.data,
+                    expected[:, istart:istart+folded.nsamples],
+                    rtol=1e-5, atol=1e-5)
+
+        # With nsamples_limit, only the best resolution is returned, for all
+        # methods. Limit admits levels 0 (2 s) and 1 (4 s), not the input.
+        sq_out.add(dir_in)
+        for method in ['mean', 'linmean']:
+            carpets = sq_out.get_carpets(
+                codes=['N.STA..Z.MS', 'N.STA..Z.MS-L%s??' % method],
+                tmin=0.,
+                tmax=4000.,
+                nsamples_limit=2500,
+                join=False)
+
+            assert len(carpets) >= 1
+            for carpet in carpets:
+                assert carpet.codes.extra == 'MS-L%s00' % method, method
 
     def test_chopper_carpet(self):
 

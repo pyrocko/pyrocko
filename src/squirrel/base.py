@@ -3573,8 +3573,7 @@ class Squirrel(Selection):
             key=lambda nut: nut.dkey)
 
         def rkey(nut):
-            return nut.codes.replace(
-                extra=re.sub(r'-L(min|max|mean)\d\d', '', nut.codes.extra))
+            return model.drop_overview_level(nut.codes)
 
         def best_resolution(nuts):
             by_resolution = util.group_by(rkey, nuts)

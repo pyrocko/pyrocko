@@ -12,8 +12,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   which makes the conda packages available for Python 3.15.
 - `squirrel coverage --plot`: graphical overview of data and metadata
   coverage, in a window or saved to a file with `--save`.
+- `squirrel cascade`: new reduction method `linmean`, the mean on the linear
+  scale (`log(mean(exp(x)))`). For spectrograms, it gives the arithmetic
+  mean of the PSD, e.g. for band-limited RMS, whereas `mean` gives the
+  geometric mean. Also selectable in `squirrel service`.
 
 ### Changed
+- `squirrel cascade`: methods `min` and `max` give NaN for blocks containing
+  both `inf` and `-inf`, like `mean`. Fully masked blocks hold NaN instead of
+  numpy's fill value under the mask.
 - **Breaking:** `MultiSpectrogramOperator` and `squirrel spectrogram` now
   give the log of the one-sided power spectral density, normalized like with
   Welch's method (e.g. `(m/s)**2/Hz`), instead of the log of the raw,
