@@ -469,18 +469,22 @@ class MultiSpectrogramOperator(base.Operator):
 
             nblock = self.windowing.nblock
 
+            # Only use a trace covering the complete window: a trace starting
+            # after the window start would give a block shifted in time. The
+            # end of the window is exclusive, so that a block ending with the
+            # last sample of a trace is used.
             ydata = None
             for tr in trs:
                 try:
-                    tr_cut = tr.chop(tmin_window, tr.tmax, inplace=False)
+                    tr_cut = tr.chop(tmin_window, tmax_window, inplace=False)
                 except trace.NoData:
                     continue
 
-                ydata = tr_cut.ydata[:nblock]
-                if ydata.size == nblock:
-                    break
+                if abs(tr_cut.tmin - tmin_window) < 0.5 * deltat \
+                        and tr_cut.ydata.size == nblock:
 
-                ydata = None
+                    ydata = tr_cut.ydata
+                    break
 
             if ydata is not None:
                 return make_block(ilevel, self.windowing, ydata)

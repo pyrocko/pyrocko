@@ -1744,12 +1744,71 @@ class SquirrelTestCase(unittest.TestCase):
             scaling='density',
             mode='psd')
 
-        nwindows = data.shape[1]
-        assert nwindows >= psd.shape[1] - 1
+        # The data end exactly with the last window: it must be included.
+        assert data.shape == psd.shape
 
         # Zero frequency is skipped: near zero after detrending.
         num.testing.assert_allclose(
-            num.exp(data[1:]), psd[1:, :nwindows], rtol=1e-5)
+            num.exp(data[1:]), psd[1:], rtol=1e-5)
+
+    def test_multi_spectrogram_gaps(self):
+        # Windows are computed if and only if the data cover them
+        # completely, also next to gaps and when a window ends with the last
+        # sample of a trace.
+        from pyrocko.squirrel.operators.spectrogram import make_block
+
+        deltat = 0.01
+        nblock = 256
+        nsamples = nblock * 20
+        rstate = num.random.RandomState(5)
+        ydata = rstate.normal(size=nsamples)
+        windowing = squirrel.Pow2Windowing(nblock=nblock, nlevels=1)
+
+        # Gaps longer than maxgap (20 samples) of make_block. First: starts
+        # at a window boundary. Second: ends 16 samples after the start of a
+        # window, which must not be filled with data shifted in time.
+        gaps = [(1024, 1100), (2560 - 40, 2560 + 16)]
+        traces = []
+        istart = 0
+        for igap0, igap1 in gaps + [(nsamples, None)]:
+            traces.append(trace.Trace(
+                'N', 'STA', '', 'Z',
+                tmin=istart*deltat,
+                deltat=deltat,
+                ydata=ydata[istart:igap0]))
+            istart = igap1
+
+        ydata_gaps = ydata.copy()
+        for igap0, igap1 in gaps:
+            ydata_gaps[igap0:igap1] = num.nan
+
+        sq = squirrel.Squirrel()
+        sq.add_volatile_waveforms(traces)
+        musop = squirrel.MultiSpectrogramOperator(
+            quantity='counts', windowing=windowing)
+        musop.add_input(sq)
+
+        tmax = nsamples * deltat
+        level = musop.get_spectrogram_groups(
+            codes=('N', 'STA', '', 'Z'), tmin=0., tmax=tmax)[0].levels[0]
+
+        iwindows = windowing.iwindow_range(deltat, 0., tmax, 0)
+        ncomplete = 0
+        for icol, iwindow in enumerate(iwindows):
+            i0 = iwindow * nblock // 2
+            samples = ydata_gaps[i0:i0+nblock]
+            values = level.data[:, icol]
+            if samples.size == nblock and num.all(num.isfinite(samples)):
+                expected = make_block(0, windowing, samples)[0] \
+                    + windowing.log_psd_normalization(deltat)
+
+                num.testing.assert_allclose(values, expected, atol=1e-6)
+                ncomplete += 1
+            else:
+                assert not num.any(num.isfinite(values)), iwindow
+
+        # 39 windows fit into the data, 2 + 3 of them overlap the gaps.
+        assert ncomplete == 34
 
     def test_multi_spectrogram_psd_levels(self):
         # Multiple levels: the merged spectrogram of white noise is flat at

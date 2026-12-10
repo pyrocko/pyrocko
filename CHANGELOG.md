@@ -49,6 +49,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   names (e.g. `skyblue2`) are unchanged.
 
 ### Fixed
+- `MultiSpectrogramOperator`, `squirrel spectrogram`: blocks ending with the
+  last sample of a trace, i.e. at the end of the data or before a gap, were
+  left out. After a gap, a block could be computed from data shifted by up to
+  25 samples instead of being left out.
 - Sparrow: fix error with recent VTK versions when showing on-screen text.
 - Merging new data into existing files (`squirrel cascade --merge`,
   `squirrel merge`) could delete the stored data following the newly added
