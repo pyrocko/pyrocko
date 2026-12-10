@@ -1795,11 +1795,18 @@ class SquirrelTestCase(unittest.TestCase):
         level = musop.get_spectrogram_groups(
             codes=('N', 'STA', '', 'Z'), tmin=0., tmax=tmax)[0].levels[0]
 
-        iwindows = windowing.iwindow_range(deltat, 0., tmax, 0)
+        # Blocks are selected by their centers, which lie one time increment
+        # after their starts.
+        tinc0 = windowing.time_increment(deltat, 0)
+        assert level.tmin >= 0.0
+        assert level.tmin - tinc0 < tinc0
+        iwindow0 = int(round(level.tmin / tinc0)) - 1
         ncomplete = 0
-        for icol, iwindow in enumerate(iwindows):
+        for icol in range(level.nsamples):
+            iwindow = iwindow0 + icol
+            assert iwindow * tinc0 + tinc0 < tmax
             i0 = iwindow * nblock // 2
-            samples = ydata_gaps[i0:i0+nblock]
+            samples = ydata_gaps[max(0, i0):i0+nblock]
             values = level.data[:, icol]
             if samples.size == nblock and num.all(num.isfinite(samples)):
                 expected = make_block(0, windowing, samples)[0] \
@@ -1812,6 +1819,7 @@ class SquirrelTestCase(unittest.TestCase):
 
         # 39 windows fit into the data, 2 + 3 of them overlap the gaps.
         assert ncomplete == 34
+        assert level.nsamples == 40
 
     def test_log_psd_to_band_rms(self):
         from pyrocko.squirrel.operators.spectrogram import \

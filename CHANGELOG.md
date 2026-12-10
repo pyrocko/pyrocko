@@ -60,6 +60,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   names (e.g. `skyblue2`) are unchanged.
 
 ### Fixed
+- `MultiSpectrogramOperator`: carpets requested for consecutive time windows
+  now join without gaps or overlaps. Spectrogram samples are selected by
+  their block centers, to which their times refer, instead of by the block
+  starts. `SpectrogramBandRMS` chops its output to the half-open interval
+  `[tmin, tmax)`, independent of the alignment of the sample times.
 - `MultiSpectrogramOperator`, `squirrel spectrogram`: only half of the mean
   was removed from each block before the FFT, so that offsets, e.g. in raw
   counts, leaked into the lowest frequency bins. Now the taper-weighted mean

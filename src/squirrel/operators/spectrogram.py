@@ -646,10 +646,15 @@ class MultiSpectrogramOperator(base.Operator):
                     logger.debug(e)
                     continue
 
+            # The spectrogram samples are attributed to the centers of the
+            # blocks, which lie one time increment after their starts. Select
+            # the blocks so that the centers fall into [tmin, tmax).
+            tinc0 = self.windowing.time_increment(deltat, 0)
+
             levels = []
             for ilevel in range(self.windowing.nlevels):
                 iwindows = self.windowing.iwindow_range(
-                    deltat, tmin, tmax, ilevel)
+                    deltat, tmin - tinc0, tmax - tinc0, ilevel)
 
                 times = iwindows \
                     * self.windowing.time_increment(deltat, ilevel)
@@ -993,8 +998,12 @@ class SpectrogramBandRMS(base.Operator):
             chopped = []
             for tr in traces:
                 try:
+                    # Half-open interval [tmin, tmax), consistent with the
+                    # selection of spectrogram blocks, independent of the
+                    # alignment of the sample times.
                     chopped.append(tr.chop(
                         tmin, tmax, inplace=False,
+                        snap=(math.ceil, math.ceil),
                         want_incomplete=want_incomplete))
 
                 except trace.NoData:
