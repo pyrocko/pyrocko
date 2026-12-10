@@ -23,6 +23,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `pyrocko.io.save`: YAFF files support appending, with overlap checks and
   merging (`append`, `check_append`, `check_append_merge`,
   `check_append_hook`), like Mini-SEED.
+- New storage scheme `yaff-store`: like `default`, but with YAFF files, which
+  can hold the extra code. Selectable e.g. in `squirrel jackseis
+  --out-storage-scheme`. New `snap` argument to `StorageScheme.save_traces`.
 
 ### Changed
 - `MultiSpectrogramOperator`, `squirrel spectrogram`: levels are merged, and

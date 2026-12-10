@@ -522,7 +522,8 @@ replacements. Examples: Direct replacement: ```XX``` - set all network codes to
 
             out_format = chain.get('out_format')
 
-            if storage_scheme and storage_scheme.name in ('sds', 'default'):
+            if storage_scheme and storage_scheme.name in (
+                    'sds', 'default', 'yaff-store'):
                 if tinc is None:
                     logger.warning(
                         'Setting processing time window to 1 hour to fill '

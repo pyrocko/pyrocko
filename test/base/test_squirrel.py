@@ -1997,6 +1997,37 @@ class SquirrelTestCase(unittest.TestCase):
         assert tr.tmin == 1000.
         assert tr.deltat == 10.
 
+    def test_storage_save_traces_snap(self):
+        # Samples not aligned with the window boundaries are assigned to the
+        # window containing them, with ceil snapping. YAFF files keep the
+        # extra code.
+        tr = trace.Trace(
+            'N', 'STA', '', 'Z', extra='X', tmin=3., deltat=10.,
+            ydata=num.arange(30, dtype=float))
+
+        storage = squirrel.get_storage_scheme('yaff-store')
+        assert storage.format == 'yaff'
+        storage.layouts = [
+            squirrel.StorageSchemeLayout(
+                name='100s',
+                time_increment=100.,
+                path_template='%(network)s.%(station)s.%(location)s.'
+                              '%(channel)s.%(extra)s.%(wmin)s')]
+
+        datadir = tempfile.mkdtemp(dir=self.tempdir)
+        storage.set_base_path(datadir)
+        fns = storage.save_traces(
+            tr, tmin=0., tmax=300., snap=(math.ceil, math.ceil))
+        assert len(fns) == 3
+
+        trs = sorted(
+            (tr_ for fn in fns for tr_ in io.load(fn, format='yaff')),
+            key=lambda tr_: tr_.tmin)
+
+        assert [tr_.ydata.size for tr_ in trs] == [10, 10, 10]
+        assert [tr_.tmin for tr_ in trs] == [3., 103., 203.]
+        assert all(tr_.extra == 'X' for tr_ in trs)
+
     def test_multi_spectrogram_weights(self):
         # Levels other than the deepest get no weight below their third
         # frequency bin (zero frequency and leakage dominated first bin).

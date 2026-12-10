@@ -326,7 +326,18 @@ class StorageScheme(guts.Object):
 
     def save_traces(
             self, traces, tmin=None, tmax=None, overwrite=False,
-            check_append_hook=None, check_append_merge=False):
+            check_append_hook=None, check_append_merge=False,
+            snap=(round, round)):
+
+        '''
+        Save traces, split into the files of the storage scheme's layout.
+
+        ``snap`` is passed to :py:meth:`~pyrocko.trace.Trace.chop` when
+        splitting the traces into the time windows of the files. Use
+        ``(math.ceil, math.ceil)`` to assign each sample to the window
+        containing it, when sample times are not aligned with the window
+        boundaries.
+        '''
 
         if isinstance(traces, trace.Trace):
             traces = [traces]
@@ -370,7 +381,7 @@ class StorageScheme(guts.Object):
                 for tr in traces_group:
                     try:
                         traces_window.append(
-                            tr.chop(wmin, wmax, inplace=False))
+                            tr.chop(wmin, wmax, inplace=False, snap=snap))
                     except trace.NoData:
                         pass
 
@@ -442,12 +453,8 @@ class StorageScheme(guts.Object):
         return sorted(file_names)
 
 
-_g_schemes_list = []
-_g_schemes_list.append(StorageScheme(
-    name='default',
-    description='Dynamic storage scheme with balanced file sizes of '
-                '10 - 400 MB and a balanced directory hierarchy of 4-6 levels',
-    layouts=[
+def _make_dynamic_layouts():
+    return [
         StorageSchemeLayout(
             name=name,
             time_increment=time_increment,
@@ -460,7 +467,23 @@ _g_schemes_list.append(StorageScheme(
             ('hour', 3600.0,  None,'net/sta/loc.cha/year/month/net.sta.loc.cha.ext.year.month.day.hour'),  # noqa
             ('day', 86400.0,  None,'net/sta/loc.cha/year/net.sta.loc.cha.ext.year.month.day'),  # noqa
             ('month', 2628000.0, 'month','net/sta/loc.cha/year/net.sta.loc.cha.ext.year.month'),  # noqa
-            ('year', 31536000.0, 'year', 'net/sta/loc.cha/net.sta.loc.cha.ext.year')]],  # noqa
+            ('year', 31536000.0, 'year', 'net/sta/loc.cha/net.sta.loc.cha.ext.year')]]  # noqa
+
+
+_g_schemes_list = []
+_g_schemes_list.append(StorageScheme(
+    name='default',
+    description='Dynamic storage scheme with balanced file sizes of '
+                '10 - 400 MB and a balanced directory hierarchy of 4-6 levels',
+    layouts=_make_dynamic_layouts(),
+    min_segments_per_file=1.5))
+
+_g_schemes_list.append(StorageScheme(
+    name='yaff-store',
+    description='Like the default storage scheme, but using YAFF files, '
+                'which, unlike Mini-SEED files, can hold the extra code.',
+    format='yaff',
+    layouts=_make_dynamic_layouts(),
     min_segments_per_file=1.5))
 
 _g_schemes_list.extend(StorageScheme(
@@ -468,20 +491,7 @@ _g_schemes_list.extend(StorageScheme(
     description='Storage scheme used to store carpets with typically %i '
                 'components as rug files.',
     format='rug',
-    layouts=[
-        StorageSchemeLayout(
-            name=name,
-            time_increment=time_increment,
-            time_increment_nonuniform=time_increment_nonuniform,
-            path_template=_translate_path_template(path_template))
-        for (name, time_increment, time_increment_nonuniform, path_template)
-        in [
-            ('second', 1.0, None, 'net/sta/loc.cha/year/month/day/hour/net.sta.loc.cha.ext.year.month.day.hour.minute.second'),  # noqa
-            ('minute', 60.0,  None,'net/sta/loc.cha/year/month/day/net.sta.loc.cha.ext.year.month.day.hour.minute'),  # noqa
-            ('hour', 3600.0,  None,'net/sta/loc.cha/year/month/net.sta.loc.cha.ext.year.month.day.hour'),  # noqa
-            ('day', 86400.0,  None,'net/sta/loc.cha/year/net.sta.loc.cha.ext.year.month.day'),  # noqa
-            ('month', 2628000.0, 'month','net/sta/loc.cha/year/net.sta.loc.cha.ext.year.month'),  # noqa
-            ('year', 31536000.0, 'year', 'net/sta/loc.cha/net.sta.loc.cha.ext.year')]],  # noqa
+    layouts=_make_dynamic_layouts(),
     min_segments_per_file=1.5/factor) for factor in [10, 100, 1000])
 
 _g_schemes_list.append(StorageScheme(
