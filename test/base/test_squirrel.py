@@ -1878,6 +1878,19 @@ class SquirrelTestCase(unittest.TestCase):
         assert abs(num.mean(ratio) - 1.0) < 0.04
         assert num.max(num.abs(ratio - 1.0)) < 0.2
 
+        # Time span and coverage of the carpets are those of the input
+        # waveforms.
+        sq = musop.get_input()
+        assert musop.get_time_span(['carpet']) \
+            == sq.get_time_span(['waveform'])
+
+        coverage, = musop.get_coverage('carpet')
+        assert coverage.kind_id == squirrel.model.CARPET
+        assert coverage.codes == squirrel.CodesNSLCE('N.STA..Z.MS')
+        coverage_waveform, = sq.get_coverage('waveform')
+        assert (coverage.tmin, coverage.tmax) \
+            == (coverage_waveform.tmin, coverage_waveform.tmax)
+
     def test_nanlinmean(self):
         from pyrocko.squirrel.cascade import nanlinmean
 

@@ -495,6 +495,31 @@ class MultiSpectrogramOperator(base.Operator):
     def kind_provides(self):
         return ('channel', 'carpet')
 
+    def get_time_span(self, kinds, dummy_limits=True):
+        '''
+        Get time span available through this operator. For ``'carpet'``,
+        the time span of the input waveforms is used.
+        '''
+        kinds = ['waveform' if kind == 'carpet' else kind for kind in kinds]
+        return base.Operator.get_time_span(
+            self, kinds, dummy_limits=dummy_limits)
+
+    def get_coverage(self, kind, *args, **kwargs):
+        '''
+        Get coverage information. For ``'carpet'``, the coverage of the
+        input waveforms is used.
+        '''
+        if kind != 'carpet':
+            return base.Operator.get_coverage(self, kind, *args, **kwargs)
+
+        coverages = base.Operator.get_coverage(
+            self, 'waveform', *args, **kwargs)
+
+        for coverage in coverages:
+            coverage.kind_id = model.CARPET
+
+        return coverages
+
     def make_block(self, deltat, kind_codes_id, ilevel, iwindow):
         if ilevel == 0:
             tmin_window = iwindow * self.windowing.time_increment(
