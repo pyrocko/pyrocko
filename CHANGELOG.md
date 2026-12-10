@@ -26,6 +26,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - New storage scheme `yaff-store`: like `default`, but with YAFF files, which
   can hold the extra code. Selectable e.g. in `squirrel jackseis
   --out-storage-scheme`. New `snap` argument to `StorageScheme.save_traces`.
+- `squirrel mantra process` now also stores waveforms, when the mantra's
+  last operator provides them, e.g. `SpectrogramBandRMS`. They are stored in
+  the `yaff-store` scheme, keeping the mantra name as extra code, with the
+  same `--force`, `--append` and `--merge` handling as carpets.
 
 ### Changed
 - `MultiSpectrogramOperator`, `squirrel spectrogram`: levels are merged, and

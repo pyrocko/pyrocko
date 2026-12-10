@@ -1997,6 +1997,106 @@ class SquirrelTestCase(unittest.TestCase):
         assert tr.tmin == 1000.
         assert tr.deltat == 10.
 
+    def test_mantra_process_waveforms(self):
+        # squirrel mantra process stores the outlet's carpets and waveforms
+        # window by window. The stored RMS waveforms join to the trace
+        # produced by the operator chain in one go.
+        from pyrocko import guts
+        from pyrocko.squirrel.tool import cli
+
+        deltat = 0.1
+        tinc = 200.
+        rstate = num.random.RandomState(11)
+        tr = trace.Trace(
+            'N', 'STA', '', 'Z', tmin=0., deltat=deltat,
+            ydata=rstate.normal(size=int(round(4*tinc/deltat))))
+
+        datadir = tempfile.mkdtemp(dir=self.tempdir)
+        fn_data = os.path.join(datadir, 'data.mseed')
+        io.save([tr], fn_data)
+
+        windowing = squirrel.Pow2Windowing(nblock=64, nlevels=2)
+        mantras = [
+            squirrel.Mantra(
+                name='rms',
+                operators=[
+                    squirrel.MultiSpectrogramOperator(
+                        quantity='counts', windowing=windowing),
+                    squirrel.SpectrogramBandRMS(
+                        frequency_min=0.5, frequency_max=4.0)]),
+            squirrel.Mantra(
+                name='spec',
+                operators=[
+                    squirrel.MultiSpectrogramOperator(
+                        quantity='counts', windowing=windowing)])]
+
+        fn_mantras = os.path.join(datadir, 'mantras.yaml')
+        guts.dump_all(mantras, filename=fn_mantras)
+
+        def process(outdir, *options, tmin=0., tmax=4*tinc):
+            cli.main([
+                'mantra', 'process',
+                '--loglevel', 'critical',
+                '--mantra', fn_mantras,
+                '--add', fn_data,
+                '--tinc', '%g' % tinc,
+                '--tmin', util.time_to_str(tmin),
+                '--tmax', util.time_to_str(tmax),
+                '--out', outdir] + list(options))
+
+        src = squirrel.Squirrel(database=squirrel.Database())
+        src.add(fn_data)
+        musop = squirrel.MultiSpectrogramOperator(
+            quantity='counts', windowing=windowing)
+        musop.add_input(src)
+        rmsop = squirrel.SpectrogramBandRMS(
+            frequency_min=0.5, frequency_max=4.0)
+        rmsop.add_input(musop)
+        direct, = rmsop.get_waveforms(tmin=0., tmax=4*tinc)
+
+        def check(outdir):
+            sq = squirrel.Squirrel(database=squirrel.Database())
+            sq.add(outdir)
+            assert sq.get_codes(kind='waveform') == [
+                squirrel.CodesNSLCE('N.STA..Z.rms')]
+            assert sq.get_codes(kind='carpet') == [
+                squirrel.CodesNSLCE('N.STA..Z.spec')]
+
+            stored = sq.get_waveforms(
+                codes='N.STA..Z.rms', tmin=0., tmax=5*tinc, degap=False)
+            joined = trace.degapper(
+                sorted(stored, key=lambda tr: tr.tmin), maxgap=0, maxlap=0)
+            assert len(joined) == 1
+            assert abs(joined[0].tmin - direct.tmin) < 1e-6
+            assert joined[0].ydata.size == direct.ydata.size
+            num.testing.assert_allclose(
+                joined[0].ydata, direct.ydata, rtol=1e-6)
+
+        # All at once. Windows are appended to the files created in the run.
+        outdir = os.path.join(self.tempdir, 'mantra-out')
+        process(outdir)
+        check(outdir)
+
+        # Existing files are protected, unless --force, --append or --merge.
+        with self.assertRaises(SystemExit):
+            process(outdir)
+
+        process(outdir, '--force')
+        check(outdir)
+
+        # Appending overlapping data is refused, merging it is fine.
+        with self.assertRaises(SystemExit):
+            process(outdir, '--append')
+
+        process(outdir, '--merge')
+        check(outdir)
+
+        # In two parts, appending.
+        outdir = os.path.join(self.tempdir, 'mantra-out-parts')
+        process(outdir, tmax=2*tinc)
+        process(outdir, '--append', tmin=2*tinc)
+        check(outdir)
+
     def test_storage_save_traces_snap(self):
         # Samples not aligned with the window boundaries are assigned to the
         # window containing them, with ceil snapping. YAFF files keep the
