@@ -3,7 +3,8 @@ import os
 
 from pyrocko.util import glob_filter, GlobFilterNoMatch
 from pyrocko import squirrel, guts
-from ..common import SquirrelCommand, format_name_comment_list
+from ..common import SquirrelCommand, format_name_comment_list, \
+    builtin_names_no_match_error
 
 logger = logging.getLogger('psq.cli.dataset')
 
@@ -32,7 +33,8 @@ def get_matching_builtin_datasets(name_patterns):
             for name in sorted(glob_filter(
                 name_patterns, datasets.keys(), raise_if_nomatch=True))]
     except GlobFilterNoMatch as e:
-        raise squirrel.ToolError(str(e)) from None
+        raise builtin_names_no_match_error(
+            e, name_patterns, datasets.keys()) from None
 
 
 class List(SquirrelCommand):

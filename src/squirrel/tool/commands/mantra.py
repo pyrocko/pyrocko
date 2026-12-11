@@ -15,7 +15,7 @@ from pyrocko.io import FileSaveError
 from pyrocko.squirrel.error import ToolError
 from ..common import SquirrelCommand, add_mantra_arguments, \
     get_mantras_from_arguments, hint_codes_patterns_extra, \
-    format_name_comment_list
+    format_name_comment_list, builtin_names_no_match_error
 
 headline = 'Processing pipelines and operator management.'
 
@@ -58,7 +58,8 @@ def get_matching_builtin_mantras(name_patterns):
                 raise_if_nomatch=True))]
 
     except util.GlobFilterNoMatch as e:
-        raise ToolError(str(e)) from None
+        raise builtin_names_no_match_error(
+            e, name_patterns, mantras.keys()) from None
 
 
 class List(SquirrelCommand):

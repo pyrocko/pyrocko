@@ -2180,6 +2180,28 @@ class SquirrelTestCase(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 run(*args)
 
+        # Hint at the missing ':'.
+        from pyrocko.squirrel.tool.common import \
+            builtin_names_no_match_error
+
+        for patterns, hint in [
+                (['hv', ':x'], "Did you mean ':hv'?"),
+                (['hv', 'rms_*', 'x'], "Did you mean ':hv', ':rms_*'?"),
+                (['x'], None),
+                ([':x'], None)]:
+
+            try:
+                util.glob_filter(
+                    patterns, list(builtins), raise_if_nomatch=True)
+            except util.GlobFilterNoMatch as e:
+                message = str(builtin_names_no_match_error(
+                    e, patterns, builtins.keys()))
+
+            if hint:
+                assert message.endswith(hint)
+            else:
+                assert 'Did you mean' not in message
+
         fn = os.path.join(tempfile.mkdtemp(dir=self.tempdir), 'm.yaml')
         run('show', '--out', fn)
         args = argparse.Namespace(mantra_selection=fn + ':spectrogram')

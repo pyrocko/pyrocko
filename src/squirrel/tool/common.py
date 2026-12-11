@@ -703,6 +703,46 @@ def squirrel_query_from_arguments(args):
     return d
 
 
+def builtin_names_no_match_error(exception, patterns, names):
+    '''
+    Get error for name patterns not matching any built-in.
+
+    If some of the patterns lack the leading ``':'`` of built-in names and
+    would match with it, a hint is added to the message.
+
+    :param exception:
+        Exception raised by :py:func:`pyrocko.util.glob_filter`.
+    :type exception:
+        :py:exc:`pyrocko.util.GlobFilterNoMatch`
+
+    :param patterns:
+        Patterns given by the user.
+    :type patterns:
+        :py:class:`list` of :py:class:`str`
+
+    :param names:
+        Names of the available built-ins, with leading ``':'``.
+    :type names:
+        :py:class:`list` of :py:class:`str`
+
+    :rtype:
+        :py:exc:`~pyrocko.squirrel.error.ToolError`
+    '''
+
+    message = str(exception)
+    names = list(names)
+    suggestions = [
+        ':' + pattern for pattern in (patterns or [])
+        if not pattern.startswith(':')
+        and util.glob_filter([':' + pattern], names)]
+
+    if suggestions:
+        message += '. Did you mean %s?' % ', '.join(
+            '\'%s\'' % suggestion for suggestion in suggestions)
+
+    return error.ToolError(message)
+
+
 def format_name_comment_list(
         items, name_width=25, width_max=100, wrap=None):
     '''
@@ -1141,6 +1181,7 @@ __all__ = [
     'add_squirrel_query_arguments',
     'hint_codes_patterns_extra',
     'format_name_comment_list',
+    'builtin_names_no_match_error',
     'squirrel_query_from_arguments',
     'add_squirrel_storage_scheme_arguments',
     'squirrel_effective_storage_scheme_from_arguments',
