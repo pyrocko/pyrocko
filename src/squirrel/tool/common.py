@@ -11,6 +11,8 @@ import os
 import sys
 import argparse
 import logging
+import shutil
+import textwrap
 
 from pyrocko import util, progress, io, guts
 from pyrocko.cli import PyrockoArgumentParser, dq, ldq  # noqa
@@ -701,6 +703,69 @@ def squirrel_query_from_arguments(args):
     return d
 
 
+def format_name_comment_list(
+        items, name_width=25, width_max=100, wrap=None):
+    '''
+    Format a list of names with comments, wrapping the comments.
+
+    When wrapping, the comments are wrapped to the terminal width, but at most
+    to ``width_max`` columns, and indented to start after the name column.
+    Names wider than ``name_width`` are put on a line of their own. Without
+    wrapping, each name and its comment are put on a single line, e.g. for
+    use with ``grep``.
+
+    :param items:
+        Pairs of name and comment. Comment may be ``None``.
+    :type items:
+        iterable of :py:class:`tuple`
+
+    :param wrap:
+        Whether to wrap the comments. By default, wrap only if standard output
+        is a terminal.
+    :type wrap:
+        bool
+
+    :returns:
+        Formatted text, one line per line of output, without trailing
+        newline.
+    :rtype:
+        str
+    '''
+
+    if wrap is None:
+        wrap = sys.stdout.isatty()
+
+    width = max(
+        name_width + 21,
+        min(shutil.get_terminal_size().columns, width_max) - 1)
+
+    indent = ' ' * (name_width + 1)
+    lines = []
+    for name, comment in items:
+        if not comment:
+            lines.append(name)
+            continue
+
+        if not wrap:
+            lines.append('%-*s %s' % (
+                name_width, name, ' '.join(comment.split())))
+            continue
+
+        if len(name) > name_width:
+            lines.append(name)
+            first = indent
+        else:
+            first = '%-*s ' % (name_width, name)
+
+        lines.append(textwrap.fill(
+            comment,
+            width=width,
+            initial_indent=first,
+            subsequent_indent=indent))
+
+    return '\n'.join(lines)
+
+
 def hint_codes_patterns_extra(source, patterns):
     '''
     Warn about codes patterns which only fail because of the extra code.
@@ -1075,6 +1140,7 @@ __all__ = [
     'squirrel_from_selection_arguments',
     'add_squirrel_query_arguments',
     'hint_codes_patterns_extra',
+    'format_name_comment_list',
     'squirrel_query_from_arguments',
     'add_squirrel_storage_scheme_arguments',
     'squirrel_effective_storage_scheme_from_arguments',

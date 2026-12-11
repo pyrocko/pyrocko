@@ -14,7 +14,8 @@ from pyrocko import progress, squirrel, util, guts
 from pyrocko.io import FileSaveError
 from pyrocko.squirrel.error import ToolError
 from ..common import SquirrelCommand, add_mantra_arguments, \
-    get_mantras_from_arguments, hint_codes_patterns_extra
+    get_mantras_from_arguments, hint_codes_patterns_extra, \
+    format_name_comment_list
 
 headline = 'Processing pipelines and operator management.'
 
@@ -74,8 +75,10 @@ Built-in mantras can be selected with ``--mantra :PATTERN,...``.''')
         add_argument_mantra_names(parser)
 
     def run(self, parser, args):
-        for mantra in get_matching_builtin_mantras(args.mantra_names):
-            print('%-25s %s' % (':' + mantra.name, mantra.comment or ''))
+        mantras = get_matching_builtin_mantras(args.mantra_names)
+        if mantras:
+            print(format_name_comment_list(
+                (':' + mantra.name, mantra.comment) for mantra in mantras))
 
 
 class Show(SquirrelCommand):

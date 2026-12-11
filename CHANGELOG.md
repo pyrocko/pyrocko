@@ -49,6 +49,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   `GR.GRA1..BHZ.spec`, the same as seen with `squirrel mantra mappings` and
   `squirrel service --mantra`. To keep the results of different mantras
   apart, include `{o.mantra}` in the template of the last operator.
+- `squirrel dataset list`, `squirrel mantra list`: the descriptions are
+  wrapped to the terminal width, when writing to a terminal.
 - `MultiSpectrogramOperator`, `squirrel spectrogram`: levels are merged, and
   interpolated between time windows, on the PSD instead of its logarithm.
   Averaging the logarithms biased the PSD low where levels overlap (by about

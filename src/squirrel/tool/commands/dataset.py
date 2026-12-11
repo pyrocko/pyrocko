@@ -3,7 +3,7 @@ import os
 
 from pyrocko.util import glob_filter, GlobFilterNoMatch
 from pyrocko import squirrel, guts
-from ..common import SquirrelCommand
+from ..common import SquirrelCommand, format_name_comment_list
 
 logger = logging.getLogger('psq.cli.dataset')
 
@@ -47,8 +47,10 @@ class List(SquirrelCommand):
         add_argument_dataset_names(parser, '*')
 
     def run(self, parser, args):
-        for (name, ds) in get_matching_builtin_datasets(args.dataset_names):
-            print('%-25s %s' % (name, ds.comment or ''))
+        datasets = get_matching_builtin_datasets(args.dataset_names)
+        if datasets:
+            print(format_name_comment_list(
+                (name, ds.comment) for (name, ds) in datasets))
 
 
 class Show(SquirrelCommand):

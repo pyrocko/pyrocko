@@ -2157,7 +2157,11 @@ class SquirrelTestCase(unittest.TestCase):
             return out.getvalue()
 
         lines = run('list').splitlines()
-        assert [line.split()[0] for line in lines] == sorted(builtins)
+        assert [
+            line.split()[0] for line in lines if not line.startswith(' ')
+        ] == sorted(builtins)
+        # Not wrapped when not writing to a terminal.
+        assert len(lines) == len(builtins)
 
         # Example output can be read back as mantra configuration.
         mantras = guts.load_all(string=run('show', 'rms_*', 'hv'))
@@ -2196,6 +2200,43 @@ class SquirrelTestCase(unittest.TestCase):
                 pass
 
             assert split_mantra_selection(fn) == (fn, None)
+
+    def test_format_name_comment_list(self):
+        import contextlib
+        import io as pyio
+        from unittest import mock
+        from pyrocko.squirrel.tool import cli
+        from pyrocko.squirrel.tool.common import format_name_comment_list
+
+        with mock.patch.dict(os.environ, {'COLUMNS': '60'}):
+            text = format_name_comment_list([
+                (':a', 'word ' * 20),
+                (':no-comment', None),
+                (':' + 'x' * 30, 'long name')], name_width=10, wrap=True)
+
+        lines = text.splitlines()
+        assert all(len(line) < 60 for line in lines)
+        assert lines[0].startswith(':a' + ' ' * 9 + 'word')
+        assert all(line.startswith(' ' * 11 + 'word') for line in lines[1:3])
+        assert lines[-3:] == [
+            ':no-comment', ':' + 'x' * 30, ' ' * 11 + 'long name']
+
+        text = format_name_comment_list([
+            (':a', 'word ' * 20),
+            (':' + 'x' * 30, 'long name')], name_width=10, wrap=False)
+        assert text.splitlines() == [
+            ':a' + ' ' * 9 + ('word ' * 20).strip(),
+            ':' + 'x' * 30 + ' long name']
+
+        out = pyio.StringIO()
+        with contextlib.redirect_stdout(out):
+            cli.main(['dataset', 'list', ':events-*'])
+
+        names = [
+            line.split()[0] for line in out.getvalue().splitlines()
+            if not line.startswith(' ')]
+        assert names == sorted(names) and len(names) > 1
+        assert all(name.startswith(':events-') for name in names)
 
     def test_builtin_rms_from_stored(self):
         from pyrocko.squirrel.tool import cli
