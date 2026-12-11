@@ -180,6 +180,21 @@ class TraceTestCase(unittest.TestCase):
                 assert x.ydata.size == 18
                 assert numeq(x.ydata[8:10], res, 1e-6)
 
+    def testDegappingExtra(self):
+        # Traces differing only in their extra code must not be joined, and
+        # traces with the same extra code must be, also when interleaved with
+        # others when sorted by full_id.
+        traces = []
+        for extra in ['A', 'B']:
+            for tmin in [0., 10.]:
+                traces.append(trace.Trace(
+                    extra=extra, deltat=1.0, ydata=num.zeros(10), tmin=tmin))
+
+        traces.sort(key=lambda tr: tr.full_id)
+        xs = trace.degapper(traces)
+        assert sorted((x.extra, x.tmin, x.ydata.size) for x in xs) == [
+            ('A', 0., 20), ('B', 0., 20)]
+
     def testDeoverlap(self):
         def pp(traces):
             for tr in traces:

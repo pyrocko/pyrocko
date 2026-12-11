@@ -504,7 +504,13 @@ class Trace(Object):
         '''
 
         self.full_id = (
-            self.network, self.station, self.location, self.channel, self.tmin)
+            self.network,
+            self.station,
+            self.location,
+            self.channel,
+            self.extra,
+            self.tmin)
+
         self.nslc_id = reuse(
             (self.network, self.station, self.location, self.channel))
 
@@ -2752,8 +2758,8 @@ def degapper(
     Try to connect traces and remove gaps.
 
     This method will combine adjacent traces, which match in their network,
-    station, location and channel attributes. Overlapping parts are handled
-    according to the ``deoverlap`` argument.
+    station, location, channel and extra attributes. Overlapping parts are
+    handled according to the ``deoverlap`` argument.
 
     :param traces: input traces, must be sorted by their full_id attribute.
     :param maxgap: maximum number of samples to interpolate.
@@ -2792,7 +2798,7 @@ def degapper(
 
         virtual = avirt and bvirt
 
-        if (a.nslc_id == b.nslc_id and a.deltat == b.deltat
+        if (a.codes == b.codes and a.deltat == b.deltat
                 and a.data_len() >= 1 and b.data_len() >= 1
                 and (virtual or a.ydata.dtype == b.ydata.dtype)):
 

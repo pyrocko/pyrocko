@@ -90,6 +90,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Merging new data into existing files (`squirrel cascade --merge`,
   `squirrel merge`) could delete the stored data following the newly added
   part.
+- `Trace.full_id` and `degapper` now take the extra code into account.
+  Traces differing only in their extra code were joined, and traces with the
+  same extra code could fail to be joined, e.g. when loading YAFF files
+  through Squirrel.
 
 ## v2026.11.20
 
