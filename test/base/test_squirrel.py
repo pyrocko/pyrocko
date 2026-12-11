@@ -1,4 +1,5 @@
 
+import sys
 import time
 import math
 import warnings
@@ -2096,6 +2097,91 @@ class SquirrelTestCase(unittest.TestCase):
         process(outdir, tmax=2*tinc)
         process(outdir, '--append', tmin=2*tinc)
         check(outdir)
+
+    def test_builtin_mantras(self):
+        import argparse
+        import contextlib
+        import io as pyio
+        from pyrocko import guts
+        from pyrocko.squirrel.tool import cli
+        from pyrocko.squirrel.tool.common import get_mantras_from_arguments
+        from pyrocko.squirrel.mantra import MantraError
+        from pyrocko.squirrel.service.server import Gate
+
+        builtins = squirrel.get_builtin_mantras()
+        assert len(builtins) >= 4
+        sq = squirrel.Squirrel(database=squirrel.Database())
+        for key, mantra in builtins.items():
+            assert key == ':' + mantra.name
+            assert mantra.comment
+            # Usable as gate in squirrel service.
+            Gate.from_mantra(mantra)
+            mantra.setup(sq)
+            assert set(mantra.outlet.kind_provides) & {'carpet', 'waveform'}
+
+        # Fresh instances on each call.
+        assert squirrel.get_builtin_mantras()[':hv'] is not builtins[':hv']
+        assert squirrel.get_builtin_mantra('hv').name == 'hv'
+        assert squirrel.get_builtin_mantra(':hv').name == 'hv'
+        with self.assertRaises(MantraError):
+            squirrel.get_builtin_mantra('nonexistent')
+
+        def select(selection):
+            args = argparse.Namespace(mantra_selection=selection)
+            return [m.name for m in get_mantras_from_arguments(args)]
+
+        assert select(':rms_*') == ['rms_anthropogenic', 'rms_microseism']
+        assert select(':hv,spectrogram') == ['hv', 'spectrogram']
+        for selection in [':', ':nonexistent']:
+            with self.assertRaises(squirrel.ToolError):
+                select(selection)
+
+        def run(*args):
+            out = pyio.StringIO()
+            with contextlib.redirect_stdout(out):
+                cli.main(['mantra'] + list(args) + ['--loglevel', 'error'])
+            return out.getvalue()
+
+        lines = run('list').splitlines()
+        assert [line.split()[0] for line in lines] == sorted(builtins)
+
+        # Example output can be read back as mantra configuration.
+        mantras = guts.load_all(string=run('example', 'rms_*', 'hv'))
+        assert [m.name for m in mantras] == [
+            'hv', 'rms_anthropogenic', 'rms_microseism']
+        for mantra in mantras:
+            assert mantra.dump() == builtins[':' + mantra.name].dump()
+
+        fn = os.path.join(tempfile.mkdtemp(dir=self.tempdir), 'm.yaml')
+        run('example', '--out', fn)
+        args = argparse.Namespace(mantra_selection=fn + ':spectrogram')
+        mantra, = get_mantras_from_arguments(args)
+        assert mantra.dump() == builtins[':spectrogram'].dump()
+
+    def test_split_mantra_selection(self):
+        from pyrocko.squirrel.tool.common import split_mantra_selection
+
+        for selection, expected in [
+                ('m.yaml', ('m.yaml', None)),
+                ('m.yaml:a,b*', ('m.yaml', ['a', 'b*'])),
+                (':hv', ('', ['hv'])),
+                (':hv,', ('', ['hv'])),
+                (':', ('', [])),
+                ('/tmp/m.yaml:a', ('/tmp/m.yaml', ['a'])),
+                ('C:\\tmp\\m.yaml', ('C:\\tmp\\m.yaml', None)),
+                ('C:/tmp/m.yaml', ('C:/tmp/m.yaml', None)),
+                ('C:\\tmp\\m.yaml:a', ('C:\\tmp\\m.yaml', ['a']))]:
+
+            assert split_mantra_selection(selection) == expected
+
+        # Existing file names containing a colon are kept intact (not
+        # possible on Windows).
+        if not sys.platform.startswith('win'):
+            fn = os.path.join(tempfile.mkdtemp(dir=self.tempdir), 'm:a')
+            with open(fn, 'w'):
+                pass
+
+            assert split_mantra_selection(fn) == (fn, None)
 
     def test_storage_save_traces_snap(self):
         # Samples not aligned with the window boundaries are assigned to the

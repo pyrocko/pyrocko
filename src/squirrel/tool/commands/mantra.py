@@ -10,7 +10,7 @@ Implementation of :app:`squirrel mantra`.
 import logging
 import math
 
-from pyrocko import progress, squirrel, util
+from pyrocko import progress, squirrel, util, guts
 from pyrocko.io import FileSaveError
 from pyrocko.squirrel.error import ToolError
 from ..common import SquirrelCommand, add_mantra_arguments, \
@@ -18,7 +18,14 @@ from ..common import SquirrelCommand, add_mantra_arguments, \
 
 headline = 'Processing pipelines and operator management.'
 
-description = '''%s''' % headline
+description = '''%s
+
+A mantra is a chain of processing operators, configured in a YAML file and
+selected with ``--mantra PATH[:PATTERN,...]``. Some common mantras are built
+in. Select them with ``--mantra :PATTERN,...``, list them with ```squirrel
+mantra list``` and get their configurations, e.g. as a starting point for your
+own, with ```squirrel mantra example```.
+''' % headline
 
 logger = logging.getLogger('main')
 
@@ -28,6 +35,77 @@ g_filenames_all = set()
 
 def check_append_hook(fn):
     return fn in g_filenames_all
+
+
+def add_argument_mantra_names(parser):
+    parser.add_argument(
+        dest='mantra_names',
+        nargs='*',
+        metavar='NAMES',
+        help='Restrict to built-in mantras with names matching given '
+             '(glob-style) patterns.')
+
+
+def get_matching_builtin_mantras(name_patterns):
+    mantras = squirrel.get_builtin_mantras()
+    names = sorted(name[1:] for name in mantras)
+    try:
+        return [
+            mantras[':' + name]
+            for name in util.glob_filter(
+                name_patterns or ['*'], names, raise_if_nomatch=True)]
+
+    except util.GlobFilterNoMatch as e:
+        raise ToolError(str(e)) from None
+
+
+class List(SquirrelCommand):
+
+    def make_subparser(self, subparsers):
+        headline = 'List built-in mantras.'
+        return subparsers.add_parser(
+            'list',
+            help=headline,
+            description=headline + '''
+
+Built-in mantras can be selected with ``--mantra :PATTERN,...``.''')
+
+    def setup(self, parser):
+        add_argument_mantra_names(parser)
+
+    def run(self, parser, args):
+        for mantra in get_matching_builtin_mantras(args.mantra_names):
+            print('%-25s %s' % (':' + mantra.name, mantra.comment or ''))
+
+
+class Example(SquirrelCommand):
+
+    def make_subparser(self, subparsers):
+        headline = 'Print example mantra configurations.'
+        return subparsers.add_parser(
+            'example',
+            help=headline,
+            description=headline + '''
+
+Print the configurations of the built-in mantras as YAML, e.g. as a starting
+point for your own. Save to a file, adjust, and use it with ``--mantra
+PATH``.''')
+
+    def setup(self, parser):
+        add_argument_mantra_names(parser)
+
+        parser.add_argument(
+            '--out', '-o',
+            dest='out_path',
+            metavar='PATH',
+            help='Write output YAML to PATH.')
+
+    def run(self, parser, args):
+        mantras = get_matching_builtin_mantras(args.mantra_names)
+        if args.out_path:
+            guts.dump_all(mantras, filename=args.out_path)
+        else:
+            print(guts.dump_all(mantras), end='')
 
 
 class Show(SquirrelCommand):
@@ -231,7 +309,7 @@ def make_subparser(subparsers):
     return subparsers.add_parser(
         'mantra',
         help=headline,
-        subcommands=[Show(), Process()],
+        subcommands=[List(), Example(), Show(), Process()],
         description=description)
 
 

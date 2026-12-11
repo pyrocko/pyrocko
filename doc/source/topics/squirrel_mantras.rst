@@ -191,6 +191,44 @@ stored, the extra element of the codes is replaced by the mantra name, e.g.
 existing files, e.g. when processing a dataset piece by piece. The results
 can be viewed with ``squirrel service --add data/spectrograms/spec``.
 
+Built-in mantras
+~~~~~~~~~~~~~~~~
+
+Some common mantras are built in. They are selected by name, with an empty
+path, as in ``--mantra :NAME,...``. Glob patterns are allowed. Use
+:app:`squirrel mantra list` to see them all:
+
+* ``preparator_hh``, ``preparator_bh``, ``preparator_lh``: restitution to
+  ground velocity and rotation to ENZ, for HH (0.1 - 40 Hz), BH (0.01 - 8 Hz)
+  and LH (0.001 - 0.4 Hz) channels, respectively. Each handles only its own
+  channels, so they can be used together, as in ``--mantra :preparator_*``.
+* ``spectrogram``: spectrograms of ground velocity.
+* ``spectrogram_network``: spectrograms averaged over all stations of a
+  network, per channel.
+* ``hv``: horizontal-to-vertical spectral ratio spectrograms.
+* ``rms_microseism``, ``rms_anthropogenic``: ground velocity RMS in fixed
+  frequency bands, from stored spectrograms.
+
+The RMS mantras do not compute spectrograms themselves, they read them from
+the data. Once spectrograms are stored, RMS traces for any frequency band can
+be derived from them quickly. Compute and store the spectrograms first, then
+derive the RMS traces::
+
+    squirrel mantra process --mantra ':spectrogram,hv' \
+        --add data/raw meta/stations.xml \
+        --tmin 2017-09-03 --tmax 2017-09-04 \
+        --out data/derived
+
+    squirrel mantra process --mantra ':rms_*' \
+        --add data/derived \
+        --out data/derived
+
+To use a built-in mantra as a starting point for your own, print its
+configuration with :app:`squirrel mantra example`, save it to a file and
+adjust it::
+
+    squirrel mantra example preparator_bh --out preparator.yaml
+
 
 Python
 ------

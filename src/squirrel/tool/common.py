@@ -7,6 +7,7 @@
 Squirrel command line tool infrastructure and argument parsing.
 '''
 
+import os
 import sys
 import argparse
 import logging
@@ -991,35 +992,69 @@ def add_mantra_arguments(parser):
     parser.add_argument(
         '--mantra',
         dest='mantra_selection',
-        metavar='PATH[:PATTERN,...]',
+        metavar='[PATH][:PATTERN,...]',
         help='Read mantra configurations from PATH. If PATTERN(s) are '
-             'specified, restrict execution to matching mantra names.')
+             'specified, restrict execution to matching mantra names. '
+             'Without PATH, select built-in mantras, e.g. '
+             '``--mantra :rms_*``. Use ```squirrel mantra list``` to see the '
+             'built-in mantras and ```squirrel mantra example``` to get '
+             'their configurations as a starting point for your own.')
+
+
+def split_mantra_selection(selection):
+    '''
+    Split a mantra selection ``[PATH][:PATTERN,...]`` into path and patterns.
+
+    The last colon separates the patterns only if what follows it contains no
+    path separator, so that Windows paths like ``C:\\mantras.yaml`` are kept
+    intact. A selection naming an existing file is always taken as a path.
+
+    :returns:
+        ``(path, patterns)``, where ``path`` is empty for built-in mantras and
+        ``patterns`` is ``None`` if no patterns are given.
+    '''
+
+    if ':' not in selection or os.path.isfile(selection):
+        return selection, None
+
+    path, _patterns = selection.rsplit(':', 1)
+    if '/' in _patterns or '\\' in _patterns:
+        return selection, None
+
+    return path, [pattern for pattern in _patterns.split(',') if pattern]
 
 
 def get_mantras_from_arguments(args):
-    from pyrocko.squirrel.mantra import Mantra
+    from pyrocko.squirrel.mantra import Mantra, get_builtin_mantras
 
     if not args.mantra_selection:
         return []
 
-    if ':' not in args.mantra_selection:
-        path = args.mantra_selection
-        patterns = None
-    else:
-        path, _patterns = args.mantra_selection.split(':')
-        patterns = _patterns.split(',')
+    path, patterns = split_mantra_selection(args.mantra_selection)
 
-    try:
-        mantras = guts.load_all(filename=path)
-    except Exception as e:
-        raise error.ToolError(
-            'Error while reading mantra configurations from "%s": %s' % (
-                path, str(e)))
-
-    for mantra in mantras:
-        if not isinstance(mantra, Mantra):
+    if not path:
+        builtins = get_builtin_mantras()
+        if not patterns:
             raise error.ToolError(
-                'Configuration file "%s" must contain Mantra objects.' % path)
+                'No built-in mantra name given. Available: %s' % ', '.join(
+                    sorted(name[1:] for name in builtins)))
+
+        mantras = [builtins[name] for name in sorted(builtins)]
+        path = 'built-in mantras'
+
+    else:
+        try:
+            mantras = guts.load_all(filename=path)
+        except Exception as e:
+            raise error.ToolError(
+                'Error while reading mantra configurations from "%s": %s' % (
+                    path, str(e)))
+
+        for mantra in mantras:
+            if not isinstance(mantra, Mantra):
+                raise error.ToolError(
+                    'Configuration file "%s" must contain Mantra objects.'
+                    % path)
 
     names = [mantra.name for mantra in mantras]
     if patterns:
@@ -1027,7 +1062,7 @@ def get_mantras_from_arguments(args):
             names = set(util.glob_filter(
                 patterns, names, raise_if_nomatch=True))
         except util.GlobFilterNoMatch as e:
-            raise error.ToolError(str(e)) from None
+            raise error.ToolError('%s (%s)' % (str(e), path)) from None
 
     names = set(names)
     return [mantra for mantra in mantras if mantra.name in names]

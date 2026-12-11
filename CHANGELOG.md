@@ -30,6 +30,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   last operator provides them, e.g. `SpectrogramBandRMS`. They are stored in
   the `yaff-store` scheme, keeping the mantra name as extra code, with the
   same `--force`, `--append` and `--merge` handling as carpets.
+- Built-in mantras `preparator_hh`, `preparator_bh`, `preparator_lh`,
+  `spectrogram`, `spectrogram_network`, `hv`, `rms_microseism` and
+  `rms_anthropogenic`, selected with `--mantra :PATTERN,...` (empty path). The
+  RMS mantras compute RMS traces from stored spectrograms. New subcommands
+  `squirrel mantra list` to list them and `squirrel mantra example` to print
+  their configurations as a starting point for custom mantras. Mantras get an
+  optional `comment` field.
 
 ### Changed
 - `MultiSpectrogramOperator`, `squirrel spectrogram`: levels are merged, and
@@ -94,6 +101,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   Traces differing only in their extra code were joined, and traces with the
   same extra code could fail to be joined, e.g. when loading YAFF files
   through Squirrel.
+- `--mantra PATH[:PATTERN,...]`: Windows paths with a drive letter, e.g.
+  `C:\mantras.yaml`, were split at the drive letter's colon.
 
 ## v2026.11.20
 
