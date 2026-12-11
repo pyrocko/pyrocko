@@ -997,7 +997,7 @@ def add_mantra_arguments(parser):
              'specified, restrict execution to matching mantra names. '
              'Without PATH, select built-in mantras, e.g. '
              '``--mantra :rms_*``. Use ```squirrel mantra list``` to see the '
-             'built-in mantras and ```squirrel mantra example``` to get '
+             'built-in mantras and ```squirrel mantra show``` to get '
              'their configurations as a starting point for your own.')
 
 

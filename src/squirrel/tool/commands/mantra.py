@@ -23,8 +23,8 @@ description = '''%s
 A mantra is a chain of processing operators, configured in a YAML file and
 selected with ``--mantra PATH[:PATTERN,...]``. Some common mantras are built
 in. Select them with ``--mantra :PATTERN,...``, list them with ```squirrel
-mantra list``` and get their configurations, e.g. as a starting point for your
-own, with ```squirrel mantra example```.
+mantra list``` and print their configurations, e.g. as a starting point for
+your own, with ```squirrel mantra show```.
 ''' % headline
 
 logger = logging.getLogger('main')
@@ -78,18 +78,22 @@ Built-in mantras can be selected with ``--mantra :PATTERN,...``.''')
             print('%-25s %s' % (':' + mantra.name, mantra.comment or ''))
 
 
-class Example(SquirrelCommand):
+class Show(SquirrelCommand):
 
     def make_subparser(self, subparsers):
-        headline = 'Print example mantra configurations.'
+        headline = 'Print built-in mantra configurations.'
         return subparsers.add_parser(
-            'example',
+            'show',
             help=headline,
             description=headline + '''
 
 Print the configurations of the built-in mantras as YAML, e.g. as a starting
 point for your own. Save to a file, adjust, and use it with ``--mantra
-PATH``.''')
+PATH``.
+
+Up to Pyrocko v2026.11.20, this subcommand printed the operator mappings of
+mantras applied to data. This is now done by ```squirrel mantra
+mappings```.''')
 
     def setup(self, parser):
         add_argument_mantra_names(parser)
@@ -108,16 +112,18 @@ PATH``.''')
             print(guts.dump_all(mantras), end='')
 
 
-class Show(SquirrelCommand):
+class Mappings(SquirrelCommand):
 
     def make_subparser(self, subparsers):
-        headline = \
-            'Inspect available operator mappings.'
+        headline = 'Print operator mappings of mantras applied to data.'
 
         return subparsers.add_parser(
-            'show',
+            'mappings',
             help=headline,
-            description=headline)
+            description=headline + '''
+
+Set up the selected mantras with the given data and print which input codes
+are mapped to which output codes by each of their operators.''')
 
     def setup(self, parser):
         add_mantra_arguments(parser)
@@ -154,7 +160,7 @@ Process the data in time windows (see ``--tinc``) and store the output of each
 mantra in the directory given with ``--out``. Carpets and waveforms are
 stored, depending on which of these the mantra's last operator provides. The
 output keeps the codes given by the operators' codes templates, the same as
-seen e.g. with ```squirrel mantra show```. To keep the output of different
+seen e.g. with ```squirrel mantra mappings```. To keep the output of different
 mantras apart in one output directory, include ``{o.mantra}``, the mantra's
 name, in the template of the last operator. Carpets are stored as rug files.
 Waveforms are stored as YAFF files, which, unlike Mini-SEED, can hold the
@@ -307,7 +313,7 @@ def make_subparser(subparsers):
     return subparsers.add_parser(
         'mantra',
         help=headline,
-        subcommands=[List(), Example(), Show(), Process()],
+        subcommands=[List(), Show(), Mappings(), Process()],
         description=description)
 
 

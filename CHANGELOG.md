@@ -33,16 +33,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Built-in mantras `preparator_hh`, `preparator_bh`, `preparator_lh`,
   `spectrogram`, `spectrogram_network`, `hv`, `rms_microseism` and
   `rms_anthropogenic`, selected with `--mantra :PATTERN,...` (empty path). The
-  RMS mantras compute RMS traces from stored spectrograms. New subcommands
-  `squirrel mantra list` to list them and `squirrel mantra example` to print
-  their configurations as a starting point for custom mantras. Mantras get an
+  RMS mantras compute RMS traces from stored spectrograms. New subcommand
+  `squirrel mantra list` lists them, `squirrel mantra show` prints their
+  configurations as a starting point for custom mantras. Mantras get an
   optional `comment` field.
 
 ### Changed
+- **Breaking:** `squirrel mantra show` now prints the configurations of
+  built-in mantras, consistent with `squirrel dataset show`. The operator
+  mappings of mantras applied to data, formerly printed by `squirrel mantra
+  show`, are now printed by `squirrel mantra mappings`.
 - **Breaking:** `squirrel mantra process` no longer replaces the extra code
   of the output with the mantra name. Results are stored with the codes given
   by the operators' codes templates, e.g. `GR.GRA1..BHZ.MS` instead of
-  `GR.GRA1..BHZ.spec`, the same as seen with `squirrel mantra show` and
+  `GR.GRA1..BHZ.spec`, the same as seen with `squirrel mantra mappings` and
   `squirrel service --mantra`. To keep the results of different mantras
   apart, include `{o.mantra}` in the template of the last operator.
 - `MultiSpectrogramOperator`, `squirrel spectrogram`: levels are merged, and

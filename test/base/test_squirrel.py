@@ -2160,14 +2160,14 @@ class SquirrelTestCase(unittest.TestCase):
         assert [line.split()[0] for line in lines] == sorted(builtins)
 
         # Example output can be read back as mantra configuration.
-        mantras = guts.load_all(string=run('example', 'rms_*', 'hv'))
+        mantras = guts.load_all(string=run('show', 'rms_*', 'hv'))
         assert [m.name for m in mantras] == [
             'hv', 'rms_anthropogenic', 'rms_microseism']
         for mantra in mantras:
             assert mantra.dump() == builtins[':' + mantra.name].dump()
 
         fn = os.path.join(tempfile.mkdtemp(dir=self.tempdir), 'm.yaml')
-        run('example', '--out', fn)
+        run('show', '--out', fn)
         args = argparse.Namespace(mantra_selection=fn + ':spectrogram')
         mantra, = get_mantras_from_arguments(args)
         assert mantra.dump() == builtins[':spectrogram'].dump()

@@ -41,7 +41,7 @@ the timeline. Mantra names must be unique and may only contain lowercase
 letters, digits and underscores. Since data from all gates is shown together,
 the codes of the provided data should be distinct between gates; this can for
 example be achieved by including the mantra name in the operators' output
-codes (see ```squirrel mantra show```).
+codes (see ```squirrel mantra mappings```).
 
 By default, the service only listens on ``localhost`` and is not reachable
 from other machines. Use ``--host`` to bind to a different address, and see

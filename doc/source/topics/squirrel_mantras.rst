@@ -105,8 +105,8 @@ differently than the template suggests, an explicit ``group_by`` template can
 be given. With ``include`` and ``exclude``, lists of codes patterns, the
 operator can be restricted to part of its input.
 
-``squirrel mantra show`` lists the resulting mappings, e.g. for the rotation
-in the example above::
+``squirrel mantra mappings`` lists the resulting mappings, e.g. for the
+rotation in the example above::
 
     GR.GRA1..{BHE,BHN,BHZ}.RvTenz <- GR.GRA1..{BHE,BHN,BHZ}.Rv
 
@@ -156,7 +156,7 @@ Command line
 
 To see which input codes are mapped to which output codes::
 
-    squirrel mantra show --mantra velocity.yaml --add data/raw meta/stations.xml
+    squirrel mantra mappings --mantra velocity.yaml --add data/raw meta/stations.xml
 
 The processed data can be viewed in the web browser with :app:`squirrel
 service`, where it appears as a separate *gate*, named like the mantra::
@@ -189,7 +189,7 @@ one day, processing in batches of one hour:
 The ``--codes`` patterns are matched against the output codes of the mantra,
 e.g. ``GR.GRA1..BHZ.MS``, so the ``.*`` for the extra code is needed. The
 results are stored with these codes, the same as seen with ``squirrel mantra
-show`` or ``squirrel service --mantra``. To keep the results of different
+mappings`` or ``squirrel service --mantra``. To keep the results of different
 mantras apart, e.g. of two spectrogram mantras with different settings stored
 in one directory, include ``{o.mantra}`` in the template of the last operator
 (see `Codes templates`_). Use ``--append`` or ``--merge`` to add results to
@@ -229,10 +229,10 @@ derive the RMS traces::
         --out data/derived
 
 To use a built-in mantra as a starting point for your own, print its
-configuration with :app:`squirrel mantra example`, save it to a file and
+configuration with :app:`squirrel mantra show`, save it to a file and
 adjust it::
 
-    squirrel mantra example preparator_bh --out preparator.yaml
+    squirrel mantra show preparator_bh --out preparator.yaml
 
 
 Python

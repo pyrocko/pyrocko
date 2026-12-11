@@ -16,7 +16,7 @@ programmatically and connected with :py:meth:`Mantra.setup`.
 
 A few ready-to-use mantras are built in (see :py:func:`get_builtin_mantras`).
 They are selected with ``--mantra :PATTERN,...``, and listed and printed as
-examples with :app:`squirrel mantra list` and :app:`squirrel mantra example`.
+examples with :app:`squirrel mantra list` and :app:`squirrel mantra show`.
 '''
 
 from pyrocko import util
