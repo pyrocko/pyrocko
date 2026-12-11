@@ -232,7 +232,7 @@ To use a built-in mantra as a starting point for your own, print its
 configuration with :app:`squirrel mantra show`, save it to a file and
 adjust it::
 
-    squirrel mantra show preparator_bh --out preparator.yaml
+    squirrel mantra show :preparator_bh --out preparator.yaml
 
 
 Python

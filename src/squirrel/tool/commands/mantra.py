@@ -44,17 +44,18 @@ def add_argument_mantra_names(parser):
         nargs='*',
         metavar='NAMES',
         help='Restrict to built-in mantras with names matching given '
-             '(glob-style) patterns.')
+             '(glob-style) patterns. Built-in names start with ``:``, e.g. '
+             '``:hv`` or ``:rms_*``.')
 
 
 def get_matching_builtin_mantras(name_patterns):
     mantras = squirrel.get_builtin_mantras()
-    names = sorted(name[1:] for name in mantras)
     try:
         return [
-            mantras[':' + name]
-            for name in util.glob_filter(
-                name_patterns or ['*'], names, raise_if_nomatch=True)]
+            mantras[name]
+            for name in sorted(util.glob_filter(
+                name_patterns or ['*'], mantras.keys(),
+                raise_if_nomatch=True))]
 
     except util.GlobFilterNoMatch as e:
         raise ToolError(str(e)) from None

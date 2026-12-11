@@ -2164,11 +2164,21 @@ class SquirrelTestCase(unittest.TestCase):
         assert len(lines) == len(builtins)
 
         # Example output can be read back as mantra configuration.
-        mantras = guts.load_all(string=run('show', 'rms_*', 'hv'))
+        mantras = guts.load_all(string=run('show', ':rms_*', ':hv'))
         assert [m.name for m in mantras] == [
             'hv', 'rms_anthropogenic', 'rms_microseism']
         for mantra in mantras:
             assert mantra.dump() == builtins[':' + mantra.name].dump()
+
+        # Names of built-ins must be given with the leading ':', as with
+        # squirrel dataset.
+        assert [line.split()[0] for line in run(
+            'list', ':spectrogram*').splitlines()] == [
+                ':spectrogram', ':spectrogram_network']
+
+        for args in [('show', 'hv'), ('list', 'hv')]:
+            with self.assertRaises(SystemExit):
+                run(*args)
 
         fn = os.path.join(tempfile.mkdtemp(dir=self.tempdir), 'm.yaml')
         run('show', '--out', fn)
