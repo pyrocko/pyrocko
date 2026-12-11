@@ -2197,6 +2197,64 @@ class SquirrelTestCase(unittest.TestCase):
 
             assert split_mantra_selection(fn) == (fn, None)
 
+    def test_builtin_rms_from_stored(self):
+        from pyrocko.squirrel.tool import cli
+
+        deltat = 0.1
+        # Not at 0, which is the lower limit of the working time range on
+        # Windows, treated as open limit by Squirrel.get_time_span.
+        tmin = 1000.
+        # Long enough for complete blocks of the coarsest spectrogram level,
+        # which alone covers the lowest frequencies of the band.
+        duration = 4000.
+        rstate = num.random.RandomState(12)
+        tr = trace.Trace(
+            'N', 'STA', '', 'Z', tmin=tmin, deltat=deltat,
+            ydata=rstate.normal(size=int(round(duration/deltat))))
+
+        datadir = tempfile.mkdtemp(dir=self.tempdir)
+        fn_data = os.path.join(datadir, 'data.mseed')
+        io.save([tr], fn_data)
+
+        # Spectrogram as the built-in, but without restitution.
+        fn_mantra = os.path.join(datadir, 'spec.yaml')
+        squirrel.Mantra(
+            name='spec',
+            operators=[squirrel.MultiSpectrogramOperator(
+                quantity='counts')]).dump(filename=fn_mantra)
+
+        outdir = os.path.join(self.tempdir, 'rms-from-stored')
+
+        def process(mantra_selection, *paths):
+            cli.main([
+                'mantra', 'process',
+                '--loglevel', 'critical',
+                '--mantra', mantra_selection,
+                '--add'] + list(paths) + [
+                '--tinc', '500',
+                '--out', outdir])
+
+        # No carpets: must return without output, not iterate over the
+        # whole working time range.
+        process(':rms_microseism', fn_data)
+        assert not os.path.exists(outdir)
+
+        process(fn_mantra, fn_data)
+        process(':rms_microseism', outdir)
+
+        sq = squirrel.Squirrel(database=squirrel.Database())
+        sq.add(outdir)
+        assert sq.get_codes(kind='carpet') == [
+            squirrel.CodesNSLCE('N.STA..Z.MS')]
+        assert sq.get_codes(kind='waveform') == [
+            squirrel.CodesNSLCE('N.STA..Z.MS-RMS0p1-1')]
+
+        # Built-in RMS of white noise with unit variance: sqrt(2 * B * dt).
+        rms, = sq.get_waveforms(
+            codes='N.STA..Z.MS-RMS0p1-1', tmin=tmin+1500., tmax=tmin+2500.)
+        expected = math.sqrt(2.0 * 0.9 * deltat)
+        assert abs(num.mean(rms.ydata**2) / expected**2 - 1.0) < 0.2
+
     def test_storage_save_traces_snap(self):
         # Samples not aligned with the window boundaries are assigned to the
         # window containing them, with ceil snapping. YAFF files keep the

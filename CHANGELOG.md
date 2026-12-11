@@ -107,6 +107,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   Traces differing only in their extra code were joined, and traces with the
   same extra code could fail to be joined, e.g. when loading YAFF files
   through Squirrel.
+- `squirrel mantra process`: did not finish when the input provided no data
+  for a mantra, e.g. no carpets for a mantra starting with
+  `SpectrogramBandRMS`, but processed empty time windows over the whole
+  working time range.
 - `--mantra PATH[:PATTERN,...]`: Windows paths with a drive letter, e.g.
   `C:\mantras.yaml`, were split at the drive letter's colon.
 

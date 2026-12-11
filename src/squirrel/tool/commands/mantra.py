@@ -249,14 +249,17 @@ Mini-SEED.
     def process_kind(self, args, mantra, kind, storage):
         outlet = mantra.outlet
 
-        sq_tmin, sq_tmax = outlet.get_time_span([kind])
+        # Without dummy limits, so that missing content gives None instead
+        # of the whole working time range.
+        sq_tmin, sq_tmax = outlet.get_time_span([kind], dummy_limits=False)
 
         tmin = args.squirrel_query.get('tmin', sq_tmin)
         tmax = args.squirrel_query.get('tmax', sq_tmax)
 
         if None in (tmin, tmax):
             logger.warning(
-                'Mantra "%s": no %ss available.' % (mantra.name, kind))
+                'Mantra "%s": no input data available to produce %ss.' % (
+                    mantra.name, kind))
             return
 
         chopper = {
