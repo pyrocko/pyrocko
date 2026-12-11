@@ -163,8 +163,10 @@ service`, where it appears as a separate *gate*, named like the mantra::
 
     squirrel service --mantra velocity.yaml --add data/raw meta/stations.xml
 
-Mantras which produce carpets (e.g. spectrograms) can be applied to a whole
-dataset with :app:`squirrel mantra process`, storing the results in files.
+Mantras which produce carpets (e.g. spectrograms) or waveforms (e.g. band RMS
+traces) can be applied to a whole dataset with :app:`squirrel mantra
+process`, storing the results in files. Carpets are stored as rug files,
+waveforms as YAFF files, which, unlike Mini-SEED, can hold the extra code.
 
 Example: compute spectrograms of the vertical components of some stations for
 one day, processing in batches of one hour:
@@ -185,9 +187,12 @@ one day, processing in batches of one hour:
         --out data/spectrograms/spec
 
 The ``--codes`` patterns are matched against the output codes of the mantra,
-e.g. ``GR.GRA1..BHZ.MS``, so the ``.*`` for the extra code is needed. When
-stored, the extra element of the codes is replaced by the mantra name, e.g.
-``GR.GRA1..BHZ.spec``. Use ``--append`` or ``--merge`` to add results to
+e.g. ``GR.GRA1..BHZ.MS``, so the ``.*`` for the extra code is needed. The
+results are stored with these codes, the same as seen with ``squirrel mantra
+show`` or ``squirrel service --mantra``. To keep the results of different
+mantras apart, e.g. of two spectrogram mantras with different settings stored
+in one directory, include ``{o.mantra}`` in the template of the last operator
+(see `Codes templates`_). Use ``--append`` or ``--merge`` to add results to
 existing files, e.g. when processing a dataset piece by piece. The results
 can be viewed with ``squirrel service --add data/spectrograms/spec``.
 

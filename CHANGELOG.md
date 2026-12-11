@@ -28,8 +28,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   --out-storage-scheme`. New `snap` argument to `StorageScheme.save_traces`.
 - `squirrel mantra process` now also stores waveforms, when the mantra's
   last operator provides them, e.g. `SpectrogramBandRMS`. They are stored in
-  the `yaff-store` scheme, keeping the mantra name as extra code, with the
-  same `--force`, `--append` and `--merge` handling as carpets.
+  the `yaff-store` scheme, keeping the extra code, with the same `--force`,
+  `--append` and `--merge` handling as carpets.
 - Built-in mantras `preparator_hh`, `preparator_bh`, `preparator_lh`,
   `spectrogram`, `spectrogram_network`, `hv`, `rms_microseism` and
   `rms_anthropogenic`, selected with `--mantra :PATTERN,...` (empty path). The
@@ -39,6 +39,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   optional `comment` field.
 
 ### Changed
+- **Breaking:** `squirrel mantra process` no longer replaces the extra code
+  of the output with the mantra name. Results are stored with the codes given
+  by the operators' codes templates, e.g. `GR.GRA1..BHZ.MS` instead of
+  `GR.GRA1..BHZ.spec`, the same as seen with `squirrel mantra show` and
+  `squirrel service --mantra`. To keep the results of different mantras
+  apart, include `{o.mantra}` in the template of the last operator.
 - `MultiSpectrogramOperator`, `squirrel spectrogram`: levels are merged, and
   interpolated between time windows, on the PSD instead of its logarithm.
   Averaging the logarithms biased the PSD low where levels overlap (by about

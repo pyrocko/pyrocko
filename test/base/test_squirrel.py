@@ -2029,7 +2029,18 @@ class SquirrelTestCase(unittest.TestCase):
                 name='spec',
                 operators=[
                     squirrel.MultiSpectrogramOperator(
-                        quantity='counts', windowing=windowing)])]
+                        quantity='counts', windowing=windowing)]),
+            # Same output codes as "spec", unless kept apart with {o.mantra}.
+            squirrel.Mantra(
+                name='spec2',
+                operators=[
+                    squirrel.MultiSpectrogramOperator(
+                        quantity='counts',
+                        windowing=squirrel.Pow2Windowing(
+                            nblock=32, nlevels=2),
+                        codes_projection=squirrel.CodesProjection(
+                            template='{i.network}.{i.station}.{i.location}.'
+                                     '{i.channel}.{o.mantra}'))])]
 
         fn_mantras = os.path.join(datadir, 'mantras.yaml')
         guts.dump_all(mantras, filename=fn_mantras)
@@ -2058,13 +2069,16 @@ class SquirrelTestCase(unittest.TestCase):
         def check(outdir):
             sq = squirrel.Squirrel(database=squirrel.Database())
             sq.add(outdir)
+            # Codes as given by the operators, extra codes are kept.
             assert sq.get_codes(kind='waveform') == [
-                squirrel.CodesNSLCE('N.STA..Z.rms')]
-            assert sq.get_codes(kind='carpet') == [
-                squirrel.CodesNSLCE('N.STA..Z.spec')]
+                squirrel.CodesNSLCE('N.STA..Z.MS-RMS0p5-4')]
+            assert sorted(sq.get_codes(kind='carpet')) == [
+                squirrel.CodesNSLCE('N.STA..Z.MS'),
+                squirrel.CodesNSLCE('N.STA..Z.spec2')]
 
             stored = sq.get_waveforms(
-                codes='N.STA..Z.rms', tmin=0., tmax=5*tinc, degap=False)
+                codes='N.STA..Z.MS-RMS0p5-4', tmin=0., tmax=5*tinc,
+                degap=False)
             joined = trace.degapper(
                 sorted(stored, key=lambda tr: tr.tmin), maxgap=0, maxlap=0)
             assert len(joined) == 1

@@ -153,10 +153,13 @@ class Process(SquirrelCommand):
 Process the data in time windows (see ``--tinc``) and store the output of each
 mantra in the directory given with ``--out``. Carpets and waveforms are
 stored, depending on which of these the mantra's last operator provides. The
-extra code of the output is set to the mantra's name. Carpets are stored as
-rug files. Waveforms are stored as YAFF files, which, unlike Mini-SEED, can
-hold the extra code. Use ```squirrel jackseis --rename-extra``` to convert them
-to Mini-SEED.
+output keeps the codes given by the operators' codes templates, the same as
+seen e.g. with ```squirrel mantra show```. To keep the output of different
+mantras apart in one output directory, include ``{o.mantra}``, the mantra's
+name, in the template of the last operator. Carpets are stored as rug files.
+Waveforms are stored as YAFF files, which, unlike Mini-SEED, can hold the
+extra code. Use ```squirrel jackseis --rename-extra``` to convert them to
+Mini-SEED.
 ''')
 
     def setup(self, parser):
@@ -270,15 +273,7 @@ to Mini-SEED.
                 codes=args.squirrel_query.get('codes'),
                 snap_window=True)):
 
-            if kind == 'carpet':
-                items = batch.carpets
-                for carpet in items:
-                    carpet.codes = carpet.codes.replace(extra=mantra.name)
-
-            else:
-                items = batch.traces
-                for tr in items:
-                    tr.set_codes(extra=mantra.name)
+            items = batch.carpets if kind == 'carpet' else batch.traces
 
             if not items:
                 continue
