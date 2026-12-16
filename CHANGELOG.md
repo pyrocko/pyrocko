@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Snuffler, Sparrow and Drum now run with PyQt6 as well as PyQt5. PyQt6 is
   preferred when both are installed. Conda and pip packages now use PyQt6,
   which makes the conda packages available for Python 3.15.
+- Squirrel: support for the waveform formats `segy`, `seisan`, `kan`,
+  `gse1`, `gse2`, `gcf`, `suds`, `css` and `hdf5_idas`, through the readers
+  of `pyrocko.io`. Only `gse1`, `gse2`, `gcf` and `suds` are detected
+  automatically, the others must be given with `--format`.
 - `squirrel coverage --plot`: graphical overview of data and metadata
   coverage, in a window or saved to a file with `--save`.
 - `squirrel cascade`: new reduction method `linmean`, the mean on the linear

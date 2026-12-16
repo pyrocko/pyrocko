@@ -167,6 +167,51 @@ class SquirrelTestCase(unittest.TestCase):
         with self.assertRaises(squirrel.FormatDetectionFailed):
             squirrel.detect_format('nonexist')
 
+    def test_misc_waveform_formats(self):
+        from pyrocko import io
+
+        for fn, format, detectable in [
+                ('01.kan', 'kan', False),
+                ('test2.segy', 'segy', False),
+                ('test.seisan_waveform', 'seisan', False),
+                ('test.seisan_waveform', 'seisan.l', False),
+                ('test1.gse1', 'gse1', True),
+                ('test.norsar.gse2', 'gse2', True),
+                ('test.gcf', 'gcf', False),
+                ('test.suds', 'suds', True),
+                ('test_css.wfdisc', 'css', False)]:
+
+            fpath = common.test_data_file(fn)
+            if fn == 'test_css.wfdisc':
+                common.test_data_file('test_css1.w')
+
+            def summary(traces):
+                return sorted(
+                    (tr.codes, tr.tmin, tr.tmax, tr.deltat, tr.ydata.size)
+                    for tr in traces)
+
+            expect = summary(io.load(fpath, format=format))
+
+            formats = [format]
+            if detectable:
+                formats.append('detect')
+                assert squirrel.detect_format(fpath) == format
+
+            for format_add in formats:
+                sq = squirrel.Squirrel(database=squirrel.Database())
+                sq.add(fpath, format=format_add)
+                trs = sq.get_waveforms(uncut=True)
+                assert summary(trs) == expect, (fn, format_add)
+
+        # Errors from the readers do not abort adding further files.
+        fpath = op.join(self.tempdir, 'broken.kan')
+        with open(fpath, 'wb') as f:
+            f.write(b'not a kan file')
+
+        sq = squirrel.Squirrel(database=squirrel.Database())
+        sq.add([fpath, common.test_data_file('01.kan')], format='kan')
+        assert len(sq.get_waveforms(uncut=True)) == 1
+
     def test_load(self):
         ii = 0
         for (fn, format) in SquirrelTestCase.test_files:
