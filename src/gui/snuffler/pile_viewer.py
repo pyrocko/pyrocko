@@ -230,6 +230,26 @@ class ObjectStyle(object):
         self.fill_brush = fill_brush
 
 
+def get_gain_frequency(resp):
+    '''
+    Get frequency at which to evaluate non-sensor stages of a response.
+
+    The frequency of the stated sensitivity if available, otherwise 1 Hz but
+    at most a tenth of the output sampling rate.
+    '''
+    if resp.checkpoints:
+        return resp.checkpoints[0].frequency
+
+    rate = resp.output_sample_rate
+    if not rate and resp.deltat:
+        rate = 1.0 / resp.deltat
+
+    if rate:
+        return min(1.0, 0.1 * rate)
+
+    return 1.0
+
+
 def make_coverage_box_styles():
     '''
     Qt drawing styles for rich coverage, keyed by ``(name, undetermined)``.
@@ -834,7 +854,6 @@ def MakePileViewerMainClass(base):
             self.data_update_count = 0
             self.ax_height = 80
             self.panel_parent = panel_parent
-            self.station_xmls = []
             self.click_tolerance = 5
 
             self.ntracks_shown_max = ntracks_shown_max
@@ -1719,12 +1738,30 @@ def MakePileViewerMainClass(base):
                 for st in fns:
                     station_xml = stationxml.load_xml(filename=str(st))
                     stations.append(station_xml.get_pyrocko_stations())
-                    self.station_xmls.append(station_xml)
+
+                self.squirrel.add(
+                    [str(st) for st in fns],
+                    kinds=['station', 'channel', 'response'],
+                    format='stationxml')
+
                 for stat in stations:
                     self.add_stations(stat)
 
             except Exception as e:
                 self.fail('Failed to read StationXML file: %s' % str(e))
+
+        def add_station_xmls(self, station_xmls):
+            '''
+            Add in-memory station metadata, e.g. for restitution.
+
+            :param station_xmls:
+                Stations, channels and instrument responses.
+            :type station_xmls:
+                :py:class:`list` of
+                :py:class:`~pyrocko.io.stationxml.FDSNStationXML`
+            '''
+            for station_xml in station_xmls:
+                self.squirrel.add_volatile_stationxml(station_xml)
 
         def add_traces(self, traces):
             '''
@@ -3751,7 +3788,7 @@ def MakePileViewerMainClass(base):
                                         key = (
                                             trace.deltat,
                                             nfreqs,
-                                            trace.nslc_id
+                                            trace.codes
                                             if remove_resp else None)
 
                                         if key not in self.tf_cache:
@@ -3781,7 +3818,8 @@ def MakePileViewerMainClass(base):
                                                     self\
                                                     .get_instrument_response(
                                                         trace.nslc_id,
-                                                        tmin, tmax)
+                                                        tmin, tmax,
+                                                        extra=trace.extra)
 
                                                 if inst_resp is not None:
                                                     f1, f2, f3, f4 = \
@@ -3878,7 +3916,7 @@ def MakePileViewerMainClass(base):
                             restituted_traces = []
                             for tr in processed_traces:
                                 resp = self.get_instrument_response(
-                                    tr.nslc_id, tmin, tmax)
+                                    tr.nslc_id, tmin, tmax, extra=tr.extra)
 
                                 if resp is not None:
                                     f1, f2, f3, f4 = \
@@ -4493,24 +4531,43 @@ def MakePileViewerMainClass(base):
 
             return clearit, hideit, error
 
-        def get_instrument_response(self, nslc_id, tmin, tmax):
-            resp = None
-            for station_xml in self.station_xmls:
-                try:
-                    resp = station_xml.get_pyrocko_response(
-                        nslc_id,
-                        timespan=(tmin, tmax))
-                    break
-                except Exception:
-                    pass
+        def get_instrument_response(self, nslc_id, tmin, tmax, extra=''):
+            '''
+            Get instrument response for restitution.
 
-            if resp is None:
+            The response is taken from the Squirrel. The extra code must match
+            exactly, so that e.g. derived traces with extra code ``RMS`` are
+            not restituted. Stages after the sensor, e.g. digital anti-alias
+            filters, are replaced by their gain, evaluated at the frequency of
+            the stated sensitivity.
+
+            :returns:
+                :py:class:`~pyrocko.response.FrequencyResponse` or ``None``
+                if not available.
+            '''
+            from pyrocko.squirrel import error as sq_error
+            from pyrocko.squirrel.model import CodesNSLCE
+
+            codes = CodesNSLCE(*(tuple(nslc_id) + (extra,)))
+            try:
+                resp = self.squirrel.get_response(
+                    codes=codes, tmin=tmin, tmax=tmax, on_duplicate='warn')
+
+                return resp.get_effective(
+                    mode='sensor',
+                    gain_frequency=get_gain_frequency(resp))
+
+            except sq_error.NotAvailable:
                 logger.warning(
                     'No instrument response information found '
-                    'for channel %s.%s.%s.%s.' % nslc_id)
-                return None
+                    'for channel %s.' % str(codes))
 
-            return resp
+            except Exception as e:
+                logger.warning(
+                    'Cannot use instrument response of channel %s: %s' % (
+                        str(codes), str(e)))
+
+            return None
 
         def get_freq_limits(self, deltat, data_len):
             nyquist_safe = (1/(2*deltat))*0.9

@@ -759,7 +759,7 @@ class SnufflerWindow(qw.QMainWindow):
             marker_editor_sortable=marker_editor_sortable,
             panel_parent=self)
 
-        self.pile_viewer.viewer.station_xmls.extend(station_xmls)
+        self.pile_viewer.viewer.add_station_xmls(station_xmls)
 
         self.marker_editor = self.pile_viewer.marker_editor()
         self.add_panel(

@@ -54,6 +54,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   from file names with named groups in `snuffler --pattern`.
   `pyrocko.snuffle()` without a pile no longer loads the files given on the
   command line.
+- Snuffler: instrument responses for restitution ("Remove instrument
+  response") are taken from Squirrel. `squirrel snuffler` now uses the
+  responses in its selection. The extra code of trace and response must
+  match, so that derived traces, e.g. with extra code `RMS`, are not
+  restituted. As before, stages after the sensor, e.g. digital anti-alias
+  filters, count only with their gain. StationXML given with
+  `--stationxml`, the "Open station files (StationXML)" menu or
+  `snuffle(station_xmls=...)` is added to the Squirrel; the viewer attribute
+  `station_xmls` is removed.
 - Snuffler: traces differing only in the extra code are shown in separate
   tracks, labeled with the extra code in brackets. The coverage boxes are
   matched to the tracks including the extra code. Markers, which have no

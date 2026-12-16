@@ -295,6 +295,75 @@ class SnufflerTest(unittest.TestCase):
         self.assertTrue(self.viewer.has_station(last))
         self.viewer.get_station((last.network, last.station))
 
+    def test_restitution(self):
+        from pyrocko.io import stationxml
+
+        v = self.viewer
+        fpath = common.test_data_file('geeil.geofon.xml')
+        v.open_stations_xml(fns=[fpath])
+
+        nslc = ('GE', 'EIL', '', 'BHZ')
+        sq = v.get_squirrel()
+        cha = sq.get_channels(codes='.'.join(nslc))[0]
+        tmin = cha.tmin + 86400.
+        tmax = tmin + 3600.
+
+        sx = stationxml.load_xml(filename=fpath)
+        resp_classic = sx.get_pyrocko_response(nslc, timespan=(tmin, tmax))
+        freqs = num.logspace(-3, num.log10(0.45 / cha.deltat), 20)
+
+        resp = v.get_instrument_response(nslc, tmin, tmax)
+        num.testing.assert_allclose(
+            resp.evaluate(freqs), resp_classic.evaluate(freqs), rtol=1e-3)
+
+        self.assertIsNone(
+            v.get_instrument_response(('GE', 'XXX', '', 'BHZ'), tmin, tmax))
+
+        # In-memory StationXML, as given to snuffle(station_xmls=...).
+        sx.network_list[0].code = 'XY'
+        v.add_station_xmls([sx])
+        resp = v.get_instrument_response(('XY',) + nslc[1:], tmin, tmax)
+        num.testing.assert_allclose(
+            resp.evaluate(freqs), resp_classic.evaluate(freqs), rtol=1e-3)
+
+        # Restitution in the display. The extra code must match: the
+        # response, from StationXML, has an empty extra code.
+        traces = [
+            trace.Trace(
+                *nslc, extra=extra, tmin=tmin, deltat=cha.deltat,
+                ydata=num.random.normal(size=int(600. / cha.deltat)) * 1e6)
+            for extra in ('', 'RMS')]
+
+        self.assertIsNone(
+            v.get_instrument_response(nslc, tmin, tmax, extra='RMS'))
+
+        ticket = v.add_traces(traces)
+        v.set_time_range(tmin + 100., tmin + 120.)
+        try:
+            v.menuitem_remove_resp.setChecked(True)
+            for fft_filtering in (True, False):
+                v.menuitem_fft_filtering.setChecked(fft_filtering)
+                for tr in traces:
+                    processed = v.prepare_cutout2(
+                        v.tmin, v.tmax,
+                        trace_selector=lambda x: x.nslc_id == nslc
+                        and x.extra == tr.extra)
+
+                    self.assertEqual(len(processed), 1)
+                    ratio = num.max(num.abs(processed[0].ydata)) \
+                        / num.max(num.abs(tr.ydata))
+
+                    if tr.extra == '':
+                        # Sensitivity is about 6e8 counts/(m/s).
+                        self.assertTrue(1e-10 < ratio < 1e-7)
+                    else:
+                        self.assertTrue(0.1 < ratio < 10.)
+
+        finally:
+            v.menuitem_remove_resp.setChecked(False)
+            v.menuitem_fft_filtering.setChecked(False)
+            v.release_data([ticket])
+
     def test_markers(self):
         self.add_one_pick()
         pv = self.pile_viewer
