@@ -1227,6 +1227,13 @@ class SquirrelTestCase(unittest.TestCase):
         p.load_files(fpaths, fileformat='from_extension')
         assert summary(p._squirrel.get_waveforms(uncut=True)) == expect
 
+        traces = io.load(common.test_data_file('test2.segy'), format='segy')
+        assert p.get_deltats() == sorted(set(
+            tr.deltat for fpath in fpaths
+            for tr in io.load(fpath, format='from_extension')))
+        assert p.nslc_ids[traces[0].nslc_id] == 1
+        assert len(p.nslc_ids) == len(traces) + 2
+
         # Classic pile with files and in-memory traces.
         tr_mem = trace.Trace(
             'XX', 'MEM', '', 'Z', tmin=0., deltat=1.0,

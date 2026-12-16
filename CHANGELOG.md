@@ -117,6 +117,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 - `squirrel snuffler`: `:hide empty` failed with an error.
+- `squirrel snuffler`: the built-in min/max snuffling failed with an error.
+  The Squirrel-based pile now has `get_deltats()`, and its `nslc_ids` counts
+  traces like the classic pile.
 - `pyrocko.io.suds`: codes of the traces were `bytes` instead of `str`.
 - `pyrocko.io.hdf5_idas`: loading data failed.
 - `MultiSpectrogramOperator`: carpets requested for consecutive time windows

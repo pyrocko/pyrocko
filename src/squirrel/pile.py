@@ -136,13 +136,18 @@ class Pile(object):
     @property
     def nslc_ids(self):
         '''
-        Set of (network, station, location, channel) tuples.
+        Number of traces by (network, station, location, channel).
 
-        Unlike in :py:class:`pyrocko.pile.Pile`, this is a set, not a
-        counter. Codes differing only in the extra code are merged.
+        Codes differing only in the extra code are merged.
         '''
-        return set(
-            codes.nslc for codes in self._squirrel.get_codes('waveform'))
+        counts = defaultdict(int)
+        for codes, count in self._squirrel.get_counts('waveform').items():
+            counts[codes.nslc] += count
+
+        return dict(counts)
+
+    def get_deltats(self):
+        return self._squirrel.get_deltats('waveform')
 
     def is_relevant(self, tmin, tmax):
         ptmin, ptmax = self._squirrel.get_time_span(
