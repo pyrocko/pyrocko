@@ -153,6 +153,32 @@ def detect_format(filename):
     raise FileLoadError(UnknownFormat(filename))
 
 
+g_extension_to_format = {
+    '.yaff': 'yaff',
+    '.sac': 'sac',
+    '.kan': 'kan',
+    '.segy': 'segy',
+    '.sgy': 'segy',
+    '.gse': 'gse2',
+    '.wfdisc': 'css',
+    '.tdms': 'tdms_idas',
+    '.h5': 'hdf5_idas',
+    '.hdf5': 'hdf5_optodas'
+}
+
+
+def format_from_extension(filename):
+    '''
+    Guess file format from the extension of a file name.
+
+    This is what the format ``'from_extension'`` does in :py:func:`load`.
+    Unknown extensions are taken for ``'mseed'``.
+    '''
+
+    extension = os.path.splitext(filename)[1]
+    return g_extension_to_format.get(extension.lower(), 'mseed')
+
+
 def iload(filename, format='mseed', getdata=True, substitutions=None):
     '''
     Load traces from file (iterator version).
@@ -178,23 +204,8 @@ def iload(filename, format='mseed', getdata=True, substitutions=None):
         tr.set_mtime(mtime)
         return tr
 
-    extension_to_format = {
-        '.yaff': 'yaff',
-        '.sac': 'sac',
-        '.kan': 'kan',
-        '.segy': 'segy',
-        '.sgy': 'segy',
-        '.gse': 'gse2',
-        '.wfdisc': 'css',
-        '.tdms': 'tdms_idas',
-        '.h5': 'hdf5_idas',
-        '.hdf5': 'hdf5_optodas'
-    }
-
     if format == 'from_extension':
-        format = 'mseed'
-        extension = os.path.splitext(filename)[1]
-        format = extension_to_format.get(extension.lower(), 'mseed')
+        format = format_from_extension(filename)
 
     if format == 'detect':
         format = detect_format(filename)
