@@ -105,6 +105,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 - `squirrel snuffler`: `:hide empty` failed with an error.
 - `pyrocko.io.suds`: codes of the traces were `bytes` instead of `str`.
+- `pyrocko.io.hdf5_idas`: loading data failed.
 - `MultiSpectrogramOperator`: carpets requested for consecutive time windows
   now join without gaps or overlaps. Spectrogram samples are selected by
   their block centers, to which their times refer, instead of by the block

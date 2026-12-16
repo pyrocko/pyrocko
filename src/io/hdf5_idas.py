@@ -136,7 +136,7 @@ def iload(filename, load_data=True) -> Iterator[trace.Trace]:
             tmax=tmin + (nsamples - 1) * deltat,
             meta=meta_icha)
 
-        if data:
+        if data is not None:
             tr.set_ydata(data[:, icha])
 
         yield tr
