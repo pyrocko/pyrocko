@@ -55,10 +55,17 @@ command line and you have a C compiler installed.
 
 2. On the Windows command line, run::
 
+    conda create -n pyrocko python=3.14 pip
+    conda activate pyrocko
     git clone https://git.pyrocko.org/pyrocko/pyrocko.git
     cd pyrocko
     python install.py deps conda
     python install.py user
+
+   **Note on Python 3.15 (as of 2026-12-16):** Not all of Pyrocko's
+   prerequisites are available as conda packages for Python 3.15 on Windows
+   yet (PyQt, VTK, and on the defaults channel also Matplotlib). Until they
+   are, create the conda environment with Python 3.14, as shown above.
 
 For instructions on how to install Pyrocko on other systems or if the
 installation with the above procedure fails, see :doc:`index` or

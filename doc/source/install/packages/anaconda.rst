@@ -36,12 +36,18 @@ Anaconda on Linux or MacOS. For Windows source installs, please refer to
     cd ~/src/   # or wherever you keep your source packages
     git clone https://git.pyrocko.org/pyrocko/pyrocko.git pyrocko
     cd pyrocko
-    # make sure the correct conda environment is activated
+    conda create -n pyrocko python=3.14 pip  # see note on Python 3.15 below
+    conda activate pyrocko
     python3 install.py deps conda  # install prerequisites with conda
     python3 install.py user        # build and install Pyrocko with pip
 
 **Note:** The native ``conda`` and ``pip`` commands to be run are printed
 before execution and must be confirmed.
+
+**Note on Python 3.15 (as of 2026-12-16):** Not all of Pyrocko's
+prerequisites are available as conda packages for Python 3.15 yet (PyQt on
+conda-forge, VTK on the defaults channel). Until they are, create the conda
+environment with Python 3.14, as shown above.
 
 This is the one case where pip is used in a conda environment: conda has no
 direct way to install a package from a source directory. ``install.py user``
