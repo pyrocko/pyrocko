@@ -42,7 +42,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Breaking:** `squirrel mantra show` now prints the configurations of
   built-in mantras, consistent with `squirrel dataset show`. The operator
   mappings of mantras applied to data, formerly printed by `squirrel mantra
-  show`, are now printed by `squirrel mantra mappings`.
+  show`, are now printed by `squirrel mantra mappings`. The obsolete
+  `squirrel operators` command, which no longer worked, is removed.
 - **Breaking:** `squirrel mantra process` no longer replaces the extra code
   of the output with the mantra name. Results are stored with the codes given
   by the operators' codes templates, e.g. `GR.GRA1..BHZ.MS` instead of
