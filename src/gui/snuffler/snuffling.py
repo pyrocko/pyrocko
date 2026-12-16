@@ -879,7 +879,14 @@ class Snuffling(object):
         '''
 
         v = self.get_viewer()
-        stations = list(v.stations.values())
+        stations = []
+        seen = set()
+        for station in v.stations.values():
+            # Stations are stored under more than one key.
+            if id(station) not in seen:
+                seen.add(id(station))
+                stations.append(station)
+
         return stations
 
     def get_markers(self):

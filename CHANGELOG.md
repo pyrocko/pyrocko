@@ -128,6 +128,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 - `squirrel snuffler`: `:hide empty` failed with an error.
+- Snuffling `get_stations()` returned each station twice.
 - Squirrel: `Response.get_effective()` returned a cached result for a
   different `mode` or `gain_frequency`.
 - `Squirrel.get_counts(kind)` raised `KeyError` when there was no content of

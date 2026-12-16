@@ -295,6 +295,11 @@ class SnufflerTest(unittest.TestCase):
         self.assertTrue(self.viewer.has_station(last))
         self.viewer.get_station((last.network, last.station))
 
+        s = snuffling.Snuffling()
+        s._viewer = self.viewer
+        stations = s.get_stations()
+        self.assertEqual(len(stations), len(set(map(id, stations))))
+
     def test_restitution(self):
         from pyrocko.io import stationxml
 
