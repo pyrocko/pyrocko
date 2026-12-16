@@ -128,6 +128,17 @@ class Pile(object):
         return set(
             codes.channel for codes in self._squirrel.get_codes('waveform'))
 
+    @property
+    def nslc_ids(self):
+        '''
+        Set of (network, station, location, channel) tuples.
+
+        Unlike in :py:class:`pyrocko.pile.Pile`, this is a set, not a
+        counter. Codes differing only in the extra code are merged.
+        '''
+        return set(
+            codes.nslc for codes in self._squirrel.get_codes('waveform'))
+
     def is_relevant(self, tmin, tmax):
         ptmin, ptmax = self._squirrel.get_time_span(
             ['waveform', 'waveform_promise'], dummy_limits=False)

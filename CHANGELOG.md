@@ -96,6 +96,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   names (e.g. `skyblue2`) are unchanged.
 
 ### Fixed
+- `squirrel snuffler`: `:hide empty` failed with an error.
 - `MultiSpectrogramOperator`: carpets requested for consecutive time windows
   now join without gaps or overlaps. Spectrogram samples are selected by
   their block centers, to which their times refer, instead of by the block
