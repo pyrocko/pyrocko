@@ -233,6 +233,92 @@ def make_block(ilevel, windowing, samples_td):
     return (samples_out, samples_td_2_center)
 
 
+def make_block_from_lower(ilevel, windowing, deltat, iwindow, get_block):
+    '''
+    Make a block of a level from the decimated samples of the level below.
+
+    :param get_block:
+        Function ``get_block(ilevel, iwindow)``, returning the blocks as
+        :py:func:`make_block` does.
+    '''
+
+    blocks = [
+        get_block(ilevel - 1, iwin)
+        for iwin in range(iwindow*2-1, iwindow*2+4)]
+
+    nblock = windowing.nblock
+    aggregation = (
+        [blocks[0][1][nblock//8:]]
+        + [block[1] for block in blocks[1:4]]
+        + [blocks[-1][1][:-nblock//8]])
+
+    have_zero_block = any(
+        num.all(block[1] == 0.0) for block in blocks)
+    samples = num.concatenate(aggregation)
+    if have_zero_block:
+        samples[:] = 0.0
+
+    return make_block(ilevel, windowing, samples)
+
+
+def make_levels(windowing, deltat, tmin, tmax, codes, get_block, resp=None):
+    '''
+    Assemble the levels of a :py:class:`SpectrogramGroup`.
+
+    :param get_block:
+        Function ``get_block(ilevel, iwindow)``, returning the blocks as
+        :py:func:`make_block` does.
+
+    :param resp:
+        Optional response to be removed from the PSD.
+
+    :returns:
+        List of :py:class:`~pyrocko.carpet.Carpet` objects with the log PSD,
+        one for each level.
+    '''
+
+    # The spectrogram samples are attributed to the centers of the blocks,
+    # which lie one time increment after their starts. Select the blocks so
+    # that the centers fall into [tmin, tmax).
+    tinc0 = windowing.time_increment(deltat, 0)
+
+    levels = []
+    for ilevel in range(windowing.nlevels):
+        iwindows = windowing.iwindow_range(
+            deltat, tmin - tinc0, tmax - tinc0, ilevel)
+
+        times = iwindows * windowing.time_increment(deltat, ilevel)
+
+        nwindows = iwindows.size
+        nfrequencies = windowing.nfrequencies
+        values = num.zeros((nfrequencies, nwindows))
+
+        for i in range(nwindows):
+            values[:, i] = get_block(ilevel, iwindows[i])[0]
+
+        all_nan = not num.any(num.isfinite(values))
+
+        frequency_delta = 1.0 / (deltat * windowing.nblock * 2**ilevel)
+        frequencies = num.arange(nfrequencies) * frequency_delta
+
+        values += windowing.log_psd_normalization(
+            deltat, ilevel)[:, num.newaxis]
+
+        if resp and not all_nan:
+            values[1:, :] -= 2.0 * num.log(num.abs(resp.evaluate(
+                frequencies[1:])))[:, num.newaxis]
+
+        deltat_carpet = windowing.time_increment(deltat, ilevel)
+        levels.append(Carpet(
+            codes=codes,
+            tmin=times[0]+deltat_carpet,
+            deltat=deltat_carpet,
+            component_axes={'frequency': frequencies},
+            data=values))
+
+    return levels
+
+
 class SpectrogramGroup(guts.Object):
     codes = model.CodesNSLCE.T()
     tmin = guts.Timestamp.T()
@@ -561,24 +647,10 @@ class MultiSpectrogramOperator(base.Operator):
                     ilevel, self.windowing, num.zeros(self.windowing.nblock))
 
         else:
-
-            blocks = [
-                self.get_block(deltat, kind_codes_id, ilevel - 1, iwin)
-                for iwin in range(iwindow*2-1, iwindow*2+4)]
-
-            nblock = self.windowing.nblock
-            aggregation = (
-                [blocks[0][1][nblock//8:]]
-                + [block[1] for block in blocks[1:4]]
-                + [blocks[-1][1][:-nblock//8]])
-
-            have_zero_block = any(
-                num.all(block[1] == 0.0) for block in blocks)
-            samples = num.concatenate(aggregation)
-            if have_zero_block:
-                samples[:] = 0.0
-
-            return make_block(ilevel, self.windowing, samples)
+            return make_block_from_lower(
+                ilevel, self.windowing, deltat, iwindow,
+                lambda ilevel_, iwindow_: self.get_block(
+                    deltat, kind_codes_id, ilevel_, iwindow_))
 
     def get_block(self, deltat, kind_codes_id, ilevel, iwindow):
         k1 = (deltat, kind_codes_id, ilevel)
@@ -646,49 +718,11 @@ class MultiSpectrogramOperator(base.Operator):
                     logger.debug(e)
                     continue
 
-            # The spectrogram samples are attributed to the centers of the
-            # blocks, which lie one time increment after their starts. Select
-            # the blocks so that the centers fall into [tmin, tmax).
-            tinc0 = self.windowing.time_increment(deltat, 0)
-
-            levels = []
-            for ilevel in range(self.windowing.nlevels):
-                iwindows = self.windowing.iwindow_range(
-                    deltat, tmin - tinc0, tmax - tinc0, ilevel)
-
-                times = iwindows \
-                    * self.windowing.time_increment(deltat, ilevel)
-
-                nwindows = iwindows.size
-                nfrequencies = self.windowing.nfrequencies
-                values = num.zeros(
-                    (nfrequencies, nwindows))
-
-                for i in range(nwindows):
-                    values[:, i] = self.get_block(
-                        deltat, kind_codes_id, ilevel, iwindows[i])[0]
-
-                all_nan = not num.any(num.isfinite(values))
-
-                frequency_delta = 1.0 \
-                    / (deltat * self.windowing.nblock * 2**ilevel)
-
-                frequencies = num.arange(nfrequencies) * frequency_delta
-
-                values += self.windowing.log_psd_normalization(
-                    deltat, ilevel)[:, num.newaxis]
-
-                if resp and not all_nan:
-                    values[1:, :] -= 2.0 * num.log(num.abs(resp.evaluate(
-                        frequencies[1:])))[:, num.newaxis]
-
-                deltat_carpet = self.windowing.time_increment(deltat, ilevel)
-                levels.append(Carpet(
-                    codes=codes,
-                    tmin=times[0]+deltat_carpet,
-                    deltat=deltat_carpet,
-                    component_axes={'frequency': frequencies},
-                    data=values))
+            levels = make_levels(
+                self.windowing, deltat, tmin, tmax, codes,
+                lambda ilevel, iwindow: self.get_block(
+                    deltat, kind_codes_id, ilevel, iwindow),
+                resp=resp)
 
             groups.append(SpectrogramGroup(
                 codes=codes,
