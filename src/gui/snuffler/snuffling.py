@@ -1660,8 +1660,10 @@ class Snuffling(object):
 
         :param traces: list of objects of type :py:class:`pyrocko.trace.Trace`
 
-        The traces are put into a :py:class:`pyrocko.pile.MemTracesFile` and
-        added to the viewer's internal pile for display. Note, that unlike with
+        The traces are added to the viewer's Squirrel as volatile waveforms
+        (see
+        :py:meth:`~pyrocko.squirrel.base.Squirrel.add_volatile_waveforms`)
+        for display. Note, that unlike with
         the traces from the files given on the command line, these traces are
         kept in memory and so may quickly occupy a lot of ram if a lot of
         traces are added.

@@ -38,6 +38,7 @@ from ..qt_compat import qc, qg, qw, qsvg, add_action, event_pos, \
     event_global_pos, QOpenGLWidget
 
 from .pile_viewer_waterfall import TraceWaterfall
+from pyrocko.squirrel.pile import CodesDummyTrace
 
 import scipy.stats as sstats
 import platform
@@ -227,17 +228,6 @@ class ObjectStyle(object):
     def __init__(self, frame_pen, fill_brush):
         self.frame_pen = frame_pen
         self.fill_brush = fill_brush
-
-
-box_styles = []
-box_alpha = 100
-for color in 'lion whale peacock frog chipmunk hog ape'.split():
-
-    box_styles.append(ObjectStyle(
-        qg.QPen(qg.QColor(*pyrocko.plot.pyrocko_colors[color+'-dark'])),
-        qg.QBrush(qg.QColor(
-            *(pyrocko.plot.pyrocko_colors[color+'-light'] + (box_alpha,)))),
-    ))
 
 
 def make_coverage_box_styles():
@@ -837,7 +827,11 @@ def MakePileViewerMainClass(base):
                      menu=None):
             base.__init__(self, *args)
 
+            # The pile is kept for snufflings using get_pile(). The viewer
+            # itself accesses the waveforms through the Squirrel directly.
             self.pile = pile
+            self.squirrel = pile._squirrel
+            self.data_update_count = 0
             self.ax_height = 80
             self.panel_parent = panel_parent
             self.station_xmls = []
@@ -1246,7 +1240,7 @@ def MakePileViewerMainClass(base):
             self.menu.setCornerWidget(toolbar)
 
             self.time_projection = Projection()
-            self.set_time_range(self.pile.get_tmin(), self.pile.get_tmax())
+            self.set_time_range(*self.get_data_time_span())
             self.time_projection.set_out_range(0., self.width())
 
             self.gather = None
@@ -1267,12 +1261,9 @@ def MakePileViewerMainClass(base):
             self.timer.setInterval(1000)
             self.timer.start()
 
-            self._pile_changed = self.pile_changed  # need to keep a strong ref
-            self.pile.add_listener(self._pile_changed)
-
-            self.trace_styles = {}
-            if self.get_squirrel() is None:
-                self.determine_box_styles()
+            # need to keep a strong ref
+            self._squirrel_changed = self.squirrel_changed
+            self.squirrel.get_database().add_listener(self._squirrel_changed)
 
             self.setMouseTracking(True)
 
@@ -1366,18 +1357,16 @@ def MakePileViewerMainClass(base):
 
         def add_blacklist_pattern(self, pattern):
             if pattern == 'empty':
-                keys = set(self.pile.nslc_ids)
-                trs = self.pile.all(
-                    tmin=self.tmin,
-                    tmax=self.tmax,
-                    load_data=False,
-                    degap=False)
+                keys = set(
+                    codes.nslc
+                    for codes in self.squirrel.get_codes('waveform'))
 
-                for tr in trs:
-                    if tr.nslc_id in keys:
-                        keys.remove(tr.nslc_id)
+                for nut in self.squirrel.iter_nuts(
+                        'waveform', tmin=self.tmin, tmax=self.tmax):
 
-                for key in keys:
+                    keys.discard(nut.codes.nslc)
+
+                for key in sorted(keys):
                     xpattern = '.'.join(key)
                     if xpattern not in self.blacklist:
                         self.blacklist.append(xpattern)
@@ -1738,27 +1727,56 @@ def MakePileViewerMainClass(base):
                 self.fail('Failed to read StationXML file: %s' % str(e))
 
         def add_traces(self, traces):
+            '''
+            Add in-memory traces.
+
+            :returns: ticket to be used with :py:meth:`release_data`
+            '''
             if traces:
-                mtf = pyrocko.pile.MemTracesFile(None, traces)
-                self.pile.add_file(mtf)
-                ticket = (self.pile, mtf)
-                return ticket
+                path = self.squirrel.add_volatile_waveforms(traces)
+                return (self.squirrel, path)
             else:
                 return (None, None)
 
         def release_data(self, tickets):
             for ticket in tickets:
-                pile, mtf = ticket
-                if pile is not None:
-                    pile.remove_file(mtf)
+                squirrel, path = ticket
+                if squirrel is not None:
+                    squirrel.remove(path)
 
         def periodical(self):
             if self.menuitem_watch.isChecked():
-                if self.pile.reload_modified():
-                    self.update()
+                # Changes are signalled via squirrel_changed.
+                self.squirrel.reload()
 
         def get_pile(self):
             return self.pile
+
+        def get_data_time_span(self):
+            '''
+            Get time span of the available waveforms, ``(None, None)`` if none.
+            '''
+            return self.squirrel.get_time_span('waveform', dummy_limits=False)
+
+        def gather_keys(self, gather, selector=None):
+            '''
+            Apply ``gather`` to codes of the available waveforms.
+
+            ``gather`` and ``selector`` are called with codes-only dummy
+            traces, having ``network``, ``station``, ``location``,
+            ``channel``, ``extra`` and ``nslc_id`` attributes.
+            '''
+            keys = set()
+            for codes in self.squirrel.get_codes('waveform'):
+                tr = CodesDummyTrace(codes)
+                if selector is None or selector(tr):
+                    keys.add(gather(tr))
+
+            return keys
+
+        def squirrel_changed(self, event, *args):
+            self.data_update_count += 1
+            self.pile_changed(event, [])
 
         def pile_changed(self, what, content):
             self.pile_has_changed = True
@@ -1788,10 +1806,10 @@ def MakePileViewerMainClass(base):
                     return tr.location
 
             self.gather = gather_func
-            keys = self.pile.gather_keys(gather_func, self.trace_filter)
+            keys = self.gather_keys(gather_func, self.trace_filter)
 
             self.color_gather = color
-            self.color_keys = self.pile.gather_keys(color)
+            self.color_keys = self.gather_keys(color)
             previous_ntracks = self.ntracks
             self.set_ntracks(len(keys))
 
@@ -1856,7 +1874,7 @@ def MakePileViewerMainClass(base):
                     self.tmax == working_system_time_range[1] or \
                     self.show_all:
 
-                tmin, tmax = self.pile.get_tmin(), self.pile.get_tmax()
+                tmin, tmax = self.get_data_time_span()
                 if tmin is not None and tmax is not None:
                     tlen = (tmax - tmin)
                     tpad = tlen * 5./self.width()
@@ -2427,8 +2445,9 @@ def MakePileViewerMainClass(base):
                     self.set_time_range(tgo-dt/2., tgo+dt/2.)
 
             elif keytext == 'r':
-                if self.pile.reload_modified():
-                    self.reloaded = True
+                self.squirrel.reload()
+                self.reloaded = True
+                self.update()
 
             elif keytext == 'R':
                 self.setup_snufflings()
@@ -2803,8 +2822,7 @@ def MakePileViewerMainClass(base):
             self.update()
 
         def content_time_range(self):
-            pile = self.get_pile()
-            tmin, tmax = pile.get_tmin(), pile.get_tmax()
+            tmin, tmax = self.get_data_time_span()
             if tmin is None:
                 tmin = initial_time_range[0]
             if tmax is None:
@@ -2813,9 +2831,7 @@ def MakePileViewerMainClass(base):
             return tmin, tmax
 
         def content_deltat_range(self):
-            pile = self.get_pile()
-
-            deltatmin, deltatmax = pile.get_deltatmin(), pile.get_deltatmax()
+            deltatmin, deltatmax = self.squirrel.get_deltat_span('waveform')
 
             if deltatmin is None or deltatmin == 0.0:
                 deltatmin = 0.001
@@ -3017,83 +3033,6 @@ def MakePileViewerMainClass(base):
             self.time_last_painted = time.time()
             self.in_paint_event = False
 
-        def determine_box_styles(self):
-
-            traces = list(self.pile.iter_traces())
-            traces.sort(key=operator.attrgetter('full_id'))
-            istyle = 0
-            trace_styles = {}
-            for itr, tr in enumerate(traces):
-                if itr > 0:
-                    other = traces[itr-1]
-                    if not (
-                            other.nslc_id == tr.nslc_id
-                            and other.extra == tr.extra
-                            and other.deltat == tr.deltat
-                            and abs(other.tmax - tr.tmin)
-                            < gap_lap_tolerance*tr.deltat):
-
-                        istyle += 1
-
-                trace_styles[tr.full_id, tr.deltat] = istyle
-
-            self.trace_styles = trace_styles
-
-        def draw_trace_boxes(self, p, time_projection, track_projections):
-
-            for v_projection in track_projections.values():
-                v_projection.set_in_range(0., 1.)
-
-            def selector(x):
-                return x.overlaps(*time_projection.get_in_range())
-
-            if self.trace_filter is not None:
-                def tselector(x):
-                    return selector(x) and self.trace_filter(x)
-
-            else:
-                tselector = selector
-
-            traces = list(self.pile.iter_traces(
-                group_selector=selector, trace_selector=tselector))
-
-            traces.sort(key=operator.attrgetter('full_id'))
-
-            def drawbox(itrack, istyle, traces):
-                v_projection = track_projections[itrack]
-                dvmin = v_projection(0.)
-                dvmax = v_projection(1.)
-                dtmin = time_projection.clipped(traces[0].tmin, 0)
-                dtmax = time_projection.clipped(traces[-1].tmax, 1)
-
-                style = box_styles[istyle % len(box_styles)]
-                rect = qc.QRectF(dtmin, dvmin, float(dtmax-dtmin), dvmax-dvmin)
-                p.fillRect(rect, style.fill_brush)
-                p.setPen(style.frame_pen)
-                p.drawRect(rect)
-
-            traces_by_style = {}
-            for itr, tr in enumerate(traces):
-                gt = self.gather(tr)
-                if gt not in self.key_to_row:
-                    continue
-
-                itrack = self.key_to_row[gt]
-                if itrack not in track_projections:
-                    continue
-
-                istyle = self.trace_styles.get((tr.full_id, tr.deltat), 0)
-
-                if len(traces) < 500:
-                    drawbox(itrack, istyle, [tr])
-                else:
-                    if (itrack, istyle) not in traces_by_style:
-                        traces_by_style[itrack, istyle] = []
-                    traces_by_style[itrack, istyle].append(tr)
-
-            for (itrack, istyle), traces in traces_by_style.items():
-                drawbox(itrack, istyle, traces)
-
         def draw_visible_markers(
                 self, p, vcenter_projection, primary_pen):
 
@@ -3146,10 +3085,7 @@ def MakePileViewerMainClass(base):
                         with_label=True)
 
         def get_squirrel(self):
-            try:
-                return self.pile._squirrel
-            except AttributeError:
-                return None
+            return self.squirrel
 
         def draw_coverage(self, p, time_projection, track_projections):
             '''
@@ -3160,9 +3096,7 @@ def MakePileViewerMainClass(base):
             not yet be displayed in Snuffler.
             '''
 
-            sq = self.get_squirrel()
-            if sq is None:
-                return
+            sq = self.squirrel
 
             from pyrocko.squirrel import coverage_style as cs
 
@@ -3222,7 +3156,6 @@ def MakePileViewerMainClass(base):
 
             self.timer_draw.start()
             show_boxes = self.menuitem_showboxes.isChecked()
-            sq = self.get_squirrel()
 
             if self.gather is None:
                 self.set_gathering()
@@ -3231,10 +3164,6 @@ def MakePileViewerMainClass(base):
 
                 if not self.sortingmode_change_delayed():
                     self.sortingmode_change()
-
-                    if show_boxes and sq is None:
-                        self.determine_box_styles()
-
                     self.pile_has_changed = False
 
             if h is None:
@@ -3302,13 +3231,8 @@ def MakePileViewerMainClass(base):
                         or (self.view_mode is ViewMode.Waterfall
                             and not processed_traces):
 
-                    if sq is None:
-                        self.draw_trace_boxes(
-                            p, self.time_projection, track_projections)
-
-                    else:
-                        self.draw_coverage(
-                            p, self.time_projection, track_projections)
+                    self.draw_coverage(
+                        p, self.time_projection, track_projections)
 
             p.setFont(font)
             label_bg = qg.QBrush(qg.QColor(255, 255, 255, 100))
@@ -3660,6 +3584,50 @@ def MakePileViewerMainClass(base):
             self.cached_processed_traces = None
             self.update()
 
+        def get_waveforms_for_view(
+                self, tmin, tmax, trace_selector=None, deltat_min=None,
+                degap=True):
+
+            '''
+            Get waveforms for display.
+
+            Waveforms are selected by codes, ``trace_selector`` is called with
+            codes-only dummy traces (see :py:meth:`gather_keys`).
+            '''
+
+            codes = sorted(
+                codes for codes in self.squirrel.get_codes('waveform')
+                if trace_selector is None
+                or trace_selector(CodesDummyTrace(codes)))
+
+            if not codes:
+                return []
+
+            if deltat_min is not None:
+                # Slightly relaxed to include sampling interval deltat_min.
+                sample_rate_max = 1.0 / deltat_min * (1.0 + 1e-6)
+            else:
+                sample_rate_max = None
+
+            accessor_id = 'snuffler-%i' % id(self)
+            traces = self.squirrel.get_waveforms(
+                tmin=tmin,
+                tmax=tmax,
+                codes=codes,
+                sample_rate_max=sample_rate_max,
+                want_incomplete=True,
+                degap=degap,
+                maxgap=gap_lap_tolerance,
+                maxlap=gap_lap_tolerance,
+                snap=(math.floor, math.ceil),
+                include_last=True,
+                accessor_id=accessor_id)
+
+            # Release data not used in two consecutive views.
+            self.squirrel.advance_accessor(accessor_id)
+
+            return traces
+
         def get_adequate_tpad(self):
             tpad = 0.
             for f in [self.highpass, self.lowpass]:
@@ -3678,7 +3646,7 @@ def MakePileViewerMainClass(base):
                 self, tmin, tmax, trace_selector=None, degap=True,
                 demean=True, nmax=6000):
 
-            if self.pile.is_empty():
+            if 'waveform' not in self.squirrel.get_kinds():
                 return []
 
             nmax = self.visible_length
@@ -3722,7 +3690,7 @@ def MakePileViewerMainClass(base):
                 self.highpass, fft_filtering, lphp,
                 min_deltat_allow, self.rotate, self.shown_tracks_range,
                 ads, remove_resp,
-                self.pile.get_update_count())
+                self.data_update_count)
 
             if (self.cached_vec
                     and self.cached_vec[0] <= vec[0]
@@ -3736,35 +3704,16 @@ def MakePileViewerMainClass(base):
 
             else:
                 processed_traces = []
-                if self.pile.deltatmax >= min_deltat_allow:
+                _, deltatmax = self.squirrel.get_deltat_span('waveform')
+                if deltatmax is not None and deltatmax >= min_deltat_allow:
 
-                    if isinstance(self.pile, pyrocko.pile.Pile):
-                        def group_selector(gr):
-                            return gr.deltatmax >= min_deltat_allow
+                    traces = self.get_waveforms_for_view(
+                        tmin-tpad, tmax+tpad,
+                        trace_selector=trace_selector,
+                        deltat_min=min_deltat_allow,
+                        degap=degap)
 
-                        kwargs = dict(group_selector=group_selector)
-                    else:
-                        kwargs = {}
-
-                    if trace_selector is not None:
-                        def trace_selectorx(tr):
-                            return tr.deltat >= min_deltat_allow \
-                                and trace_selector(tr)
-                    else:
-                        def trace_selectorx(tr):
-                            return tr.deltat >= min_deltat_allow
-
-                    for traces in self.pile.chopper(
-                            tmin=tmin, tmax=tmax, tpad=tpad,
-                            want_incomplete=True,
-                            degap=degap,
-                            maxgap=gap_lap_tolerance,
-                            maxlap=gap_lap_tolerance,
-                            keep_current_files_open=True,
-                            trace_selector=trace_selectorx,
-                            accessor_id=id(self),
-                            snap=(math.floor, math.ceil),
-                            include_last=True, **kwargs):
+                    if traces:
 
                         if demean:
                             for tr in traces:
