@@ -1164,6 +1164,11 @@ class SquirrelTestCase(unittest.TestCase):
         responses = sq.get_responses(model='stationxml')
         assert len(responses) == 12
 
+    def test_counts_empty(self):
+        sq = squirrel.Squirrel(database=squirrel.Database())
+        assert sq.get_counts('response') == {}
+        assert sq.pile.nslc_ids == {}
+
     def test_response_effective_modes(self):
         fpath = common.test_data_file('test1.stationxml')
         sq = squirrel.Squirrel(database=squirrel.Database())

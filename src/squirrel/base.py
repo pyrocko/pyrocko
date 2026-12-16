@@ -1783,7 +1783,7 @@ class Squirrel(Selection):
             v[codes] += count
 
         if kind is not None:
-            return d[to_kind_id(kind)]
+            return d.get(to_kind_id(kind), {})
         else:
             return dict((to_kind(kind_id), v) for (kind_id, v) in d.items())
 
