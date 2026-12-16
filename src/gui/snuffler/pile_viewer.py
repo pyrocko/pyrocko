@@ -101,6 +101,39 @@ def m_float_or_none(x):
         return m_float(x)
 
 
+def make_codes_matcher(patterns):
+    '''
+    Make a function matching traces against code patterns.
+
+    Patterns with four parts, ``<network>.<station>.<location>.<channel>``,
+    match traces whatever their extra code is. Patterns with five parts,
+    ``<network>.<station>.<location>.<channel>.<extra>``, also match the
+    extra code. The parts may contain shell-style wildcards.
+    '''
+
+    patterns_nslc = [pat for pat in patterns if pat.count('.') != 4]
+    patterns_nslce = [pat for pat in patterns if pat.count('.') == 4]
+
+    def match(tr):
+        return (
+            bool(patterns_nslc)
+            and pyrocko.util.match_nslc(patterns_nslc, tr.nslc_id)) or (
+            bool(patterns_nslce)
+            and pyrocko.util.match_nslc(
+                patterns_nslce, tr.nslc_id + (tr.extra,)))
+
+    return match
+
+
+# Patterns for the quick filter and hide commands, by the part to be matched.
+code_part_patterns = {
+    'n': '%s.*.*.*',
+    's': '*.%s.*.*',
+    'l': '*.*.%s.*',
+    'c': '*.*.*.%s',
+    'e': '*.*.*.*.%s'}
+
+
 def make_chunks(items):
     '''
     Split a list of integers into sublists of consecutive elements.
@@ -1298,10 +1331,10 @@ def MakePileViewerMainClass(base):
 
         def update_trace_filter(self):
             if self.blacklist:
+                match_blacklist = make_codes_matcher(self.blacklist)
 
                 def blacklist_func(tr):
-                    return not pyrocko.util.match_nslc(
-                        self.blacklist, tr.nslc_id)
+                    return not match_blacklist(tr)
 
             else:
                 blacklist_func = None
@@ -1322,8 +1355,7 @@ def MakePileViewerMainClass(base):
 
         def set_quick_filter_patterns(self, patterns, inputline=None):
             if patterns is not None:
-                self.set_quick_filter(
-                    lambda tr: pyrocko.util.match_nslc(patterns, tr.nslc_id))
+                self.set_quick_filter(make_codes_matcher(patterns))
             else:
                 self.set_quick_filter(None)
 
@@ -4360,11 +4392,7 @@ def MakePileViewerMainClass(base):
                 command = toks[0].lower()
 
                 try:
-                    quick_filter_commands = {
-                        'n': '%s.*.*.*',
-                        's': '*.%s.*.*',
-                        'l': '*.*.%s.*',
-                        'c': '*.*.*.%s'}
+                    quick_filter_commands = code_part_patterns
 
                     if command in quick_filter_commands:
                         if len(toks) >= 2:
@@ -4383,11 +4411,7 @@ def MakePileViewerMainClass(base):
                             if len(toks) == 2:
                                 patterns = [toks[1]]
                             elif len(toks) >= 3:
-                                x = {
-                                    'n': '%s.*.*.*',
-                                    's': '*.%s.*.*',
-                                    'l': '*.*.%s.*',
-                                    'c': '*.*.*.%s'}
+                                x = code_part_patterns
 
                                 if toks[1] in x:
                                     patterns.extend(

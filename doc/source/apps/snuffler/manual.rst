@@ -265,9 +265,9 @@ Quick-search traces
 
 Reduce traces shown in viewer to those matching a given pattern.
 
-``n|s|l|c [ <pattern> ]``
+``n|s|l|c|e [ <pattern> ]``
 
-``<pattern>`` is matched against network, station, location, or channel ID of the traces depending on whether the ``n``, ``s``, ``l``, or ``c`` command is used, respectively. Only one quick-search pattern is active at any time. The currently active pattern is cleared by calling any of these commands without an argument.
+``<pattern>`` is matched against network, station, location, channel, or extra code of the traces depending on whether the ``n``, ``s``, ``l``, ``c``, or ``e`` command is used, respectively. Only one quick-search pattern is active at any time. The currently active pattern is cleared by calling any of these commands without an argument.
 
 Hide
 ^^^^
@@ -277,11 +277,11 @@ Hide traces whose network, station, location, and channel IDs match a given patt
 ::
 
   hide <pattern>
-  hide n|s|l|c <pattern>
+  hide n|s|l|c|e <pattern>
 
-Using the first form, ``<pattern>`` is matched against strings of the form ``<network>.<station>.<location>.<channel>``, where the placeholders stand for the corresponding IDs of each trace.
+Using the first form, ``<pattern>`` is matched against strings of the form ``<network>.<station>.<location>.<channel>``, where the placeholders stand for the corresponding IDs of each trace, whatever the extra code of the trace is. Patterns with five parts are matched against strings of the form ``<network>.<station>.<location>.<channel>.<extra>``, including the extra code.
 
-Using the second form, ``<pattern>`` is matched against network, station, location, or channel ID of the trace depending on whether ``n``, ``s``, ``l``, or ``c`` is given as first argument, respectively. For example, ``hide s <pattern>`` is short for ``hide *.<pattern>.*.*``.
+Using the second form, ``<pattern>`` is matched against network, station, location, channel, or extra code of the trace depending on whether ``n``, ``s``, ``l``, ``c``, or ``e`` is given as first argument, respectively. For example, ``hide s <pattern>`` is short for ``hide *.<pattern>.*.*`` and ``hide e <pattern>`` for ``hide *.*.*.*.<pattern>``.
 
 The patterns given to successive invocations of ``hide`` are accumulated in a blacklist. To remove patterns from that blacklist, use the ``unhide`` command.
 
@@ -289,6 +289,7 @@ The patterns given to successive invocations of ``hide`` are accumulated in a bl
 
 * To hide any ``BHZ`` channels of stations with ID ``HAM3``, use ``hide *.ham3.*.bhz``.
 * To hide all ``LHZ`` channels use ``hide c lhz``.
+* To hide all traces with extra code ``MS`` use ``hide e ms``, to hide all traces with an extra code use ``hide e ?*``.
 * To hide any ``LHE`` and ``LHN`` channels use ``hide c lh[en]``
 * Assuming stations are named ``S01`` ... ``S15``, to remove all but ``S02`` and ``S04``, type ``hide s S0[!24]`` followed by ``hide s S1?``.
 
@@ -300,7 +301,7 @@ Unhide traces previously hidden with the ``hide`` command.
 ::
 
   unhide [ <pattern> ]
-  unhide n|s|l|c <pattern>
+  unhide n|s|l|c|e <pattern>
 
 The ``<pattern>`` argument must exactly correspond to a pattern previously given to the ``hide`` command. When ``unhide`` is called without any arguments, all currently active hide patterns are cleared.
 

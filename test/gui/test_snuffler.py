@@ -370,8 +370,36 @@ class SnufflerTest(unittest.TestCase):
             self.pile_viewer.update()
             gui_util.get_app().processEvents()
 
+            def extras_shown():
+                return sorted(
+                    key[-1] for key in viewer.track_keys
+                    if key[:-1][-4:] == ('XX', 'EXTRA', '', 'BHZ'))
+
+            # Four-part patterns match whatever the extra code is, five-part
+            # patterns include it.
+            for command, expect in [
+                    ('hide XX.EXTRA..BHZ', []),
+                    ('hide XX.EXTRA..BHZ.MS', ['']),
+                    ('hide e MS', ['']),
+                    ('hide e ?*', ['']),
+                    ('hide XX.EXTRA..BHZ.', ['MS']),
+                    ('c BHZ', ['', 'MS']),
+                    ('e MS', ['MS']),
+                    ('n XX', ['', 'MS'])]:
+
+                self.write_to_input_line(command)
+                assert extras_shown() == expect, command
+                if command.startswith('hide'):
+                    self.write_to_input_line('unhide')
+                else:
+                    self.write_to_input_line(command.split()[0])
+
+                assert extras_shown() == ['', 'MS']
+
         finally:
             viewer.release_data([ticket])
+            viewer.clear_blacklist()
+            viewer.set_quick_filter_patterns(None)
             viewer.set_gathering()
 
     def test_event_marker(self):
