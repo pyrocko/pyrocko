@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## Unreleased
 
 ### Added
+- Snuffler: events in the Squirrel are shown in a catalog layer, queried for
+  the visible time span. At most the 200 largest events are shown, so the
+  display adapts to the zoom level. Clicking an event turns it into an event
+  marker, which can then be made the active event. Event files given with
+  `--events` are still loaded as markers. Can be switched off in the View
+  menu.
 - `Squirrel.add_volatile_stationxml()`: add in-memory StationXML metadata,
   like `add_volatile_waveforms()` for traces.
 - Snuffler, Sparrow and Drum now run with PyQt6 as well as PyQt5. PyQt6 is

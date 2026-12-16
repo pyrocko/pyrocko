@@ -384,6 +384,21 @@ def make_coverage_box_styles():
 
 box_styles_coverage = make_coverage_box_styles()
 
+# Maximum number of Squirrel events shown in the catalog layer. The largest
+# events in the visible time span are shown.
+CATALOG_EVENTS_LIMIT = 200
+
+
+def event_identity(event):
+    '''
+    Key to match Squirrel events with the events of event markers.
+    '''
+    if event.name:
+        return ('name', event.name)
+    else:
+        return ('hash', event.get_hash())
+
+
 sday = 60*60*24.       # \
 smonth = 60*60*24*30.  # | only used as approx. intervals...
 syear = 60*60*24*365.  # /
@@ -974,6 +989,16 @@ def MakePileViewerMainClass(base):
             self.all_marker_kinds = (0, 1, 2, 3, 4, 5, 6, 7)
             self.visible_marker_kinds = self.all_marker_kinds
             self.active_event_marker = None
+
+            # Catalog layer: events from the Squirrel, queried for the
+            # visible time span. They are not markers but become event
+            # markers when clicked.
+            self._catalog_events = []
+            self._catalog_truncated = False
+            self._catalog_state = None
+            self._catalog_press = None
+            self._catalog_alerted = None
+
             self.ignore_releases = 0
             self.reloaded = False
             self.pile_has_changed = False
@@ -1220,6 +1245,12 @@ def MakePileViewerMainClass(base):
             self.menuitem_showboxes.setCheckable(True)
             self.menuitem_showboxes.setChecked(
                 self.config.show_boxes)
+
+            self.menuitem_showevents = view_menu.addAction(
+                'Show Squirrel Events')
+            self.menuitem_showevents.setCheckable(True)
+            self.menuitem_showevents.setChecked(True)
+            self.menuitem_showevents.triggered.connect(self.update)
 
             self.menuitem_colortraces = view_menu.addAction(
                 'Color Traces')
@@ -2322,6 +2353,12 @@ def MakePileViewerMainClass(base):
                     self.track_start = pos.x(), pos.y()
                     self.track_trange = self.tmin, self.tmax
 
+                    # A Squirrel event is turned into a marker on release,
+                    # unless the view was dragged.
+                    event = self.catalog_event_under_cursor(point.x())
+                    if event is not None:
+                        self._catalog_press = (event, pos.x(), pos.y())
+
                 if mouse_ev.modifiers() & qc.Qt.KeyboardModifier.ShiftModifier:
                     self.set_uncertainty_y = self.time_projection(point.y())
 
@@ -2340,6 +2377,15 @@ def MakePileViewerMainClass(base):
                 pos = event_pos(mouse_ev)
                 self.stop_picking(pos.x(), pos.y())
                 self.emit_selected_markers()
+
+            if self._catalog_press is not None:
+                event, x0, y0 = self._catalog_press
+                self._catalog_press = None
+                pos = event_pos(mouse_ev)
+                if abs(pos.x() - x0) < 3 and abs(pos.y() - y0) < 3:
+                    self.track_start = None
+                    self.track_trange = None
+                    self.promote_catalog_event(event)
 
             if self.track_start:
                 self.update()
@@ -2464,6 +2510,19 @@ def MakePileViewerMainClass(base):
                     if state:
                         self.window().status_messages.set(
                             'marker', marker.hoover_message())
+
+            event = None
+            if not haveone:
+                event = self.catalog_event_under_cursor(x)
+
+            if event is not self._catalog_alerted:
+                self._catalog_alerted = event
+                needupdate = True
+                if event is not None:
+                    self.window().status_messages.set(
+                        'marker',
+                        'Squirrel event (click to add as marker): '
+                        + EventMarker(event).hoover_message())
 
             if needupdate:
                 self.update()
@@ -3280,6 +3339,157 @@ def MakePileViewerMainClass(base):
                         p, self.time_projection, vcenter_projection,
                         with_label=True)
 
+        def get_catalog_events(self):
+            '''
+            Get the Squirrel events shown in the catalog layer.
+
+            The largest events in the visible time span are queried, at most
+            :py:data:`CATALOG_EVENTS_LIMIT`. Events which are already shown
+            as event markers are excluded.
+
+            :returns:
+                Tuple ``(events, truncated)``, where ``truncated`` tells
+                whether the limit was hit.
+            '''
+
+            if not self.menuitem_showevents.isChecked():
+                return [], False
+
+            state = (self.tmin, self.tmax, self.data_update_count)
+
+            # While the view is dragged, the events of the last query are
+            # reused, as the query can be slow for large catalogs. The query
+            # is repeated when the mouse is released.
+            dragging = self.track_start is not None \
+                and self._catalog_state is not None \
+                and self._catalog_state[2] == self.data_update_count
+
+            if state != self._catalog_state and not dragging:
+                self._catalog_state = state
+                try:
+                    events = self.squirrel.get_largest_events(
+                        CATALOG_EVENTS_LIMIT + 1,
+                        tmin=self.tmin, tmax=self.tmax)
+
+                except Exception as e:
+                    logger.warning('Querying events failed: %s' % e)
+                    events = []
+
+                self._catalog_truncated = len(events) > CATALOG_EVENTS_LIMIT
+                self._catalog_events = events[:CATALOG_EVENTS_LIMIT]
+
+            if not self._catalog_events:
+                return [], self._catalog_truncated
+
+            promoted = set(
+                event_identity(marker.get_event())
+                for marker in self.markers.with_key_in(self.tmin, self.tmax)
+                if isinstance(marker, EventMarker))
+
+            events = [
+                ev for ev in self._catalog_events
+                if self.tmin <= ev.time <= self.tmax
+                and event_identity(ev) not in promoted]
+
+            return events, self._catalog_truncated
+
+        def catalog_event_under_cursor(self, x):
+            mouset = self.time_projection.rev(x)
+            deltat = (self.tmax-self.tmin)*self.click_tolerance/self.width()
+            events, _ = self.get_catalog_events()
+            candidates = [
+                ev for ev in events if abs(ev.time - mouset) < deltat]
+
+            if candidates:
+                return min(candidates, key=lambda ev: abs(ev.time - mouset))
+
+            return None
+
+        def promote_catalog_event(self, event):
+            '''
+            Turn a Squirrel event of the catalog layer into an event marker.
+
+            The new marker is selected, so that it can be made the active
+            event.
+            '''
+            marker = EventMarker(event)
+            self.add_marker(marker)
+            self.deselect_all()
+            marker.selected = True
+            self._catalog_alerted = None
+            self.emit_selected_markers()
+            self.update()
+            return marker
+
+        def draw_catalog_events(self, p, vcenter_projection):
+            events, truncated = self.get_catalog_events()
+            if not events and not truncated:
+                return
+
+            p.save()
+            color = qg.QColor(130, 130, 130)
+            pen = qg.QPen(color)
+            pen.setWidth(1)
+            p.setPen(pen)
+            p.setBrush(qc.Qt.BrushStyle.NoBrush)
+
+            v0, v1 = vcenter_projection.get_out_range()
+            s = 7.
+            utriangle = make_QPolygonF(
+                [-0.577*s, 0., 0.577*s], [0., 1.*s, 0.])
+            ltriangle = make_QPolygonF(
+                [-0.577*s, 0., 0.577*s], [0., -1.*s, 0.])
+
+            label_bg = qg.QBrush(qg.QColor(255, 255, 255))
+            fm = p.fontMetrics()
+            occupied = []
+            alerted = None
+
+            # Events come ordered by descending magnitude. Magnitude labels
+            # are drawn where they do not overlap with those of larger
+            # events. The full label is shown when hovering.
+            for ev in events:
+                u = self.time_projection(ev.time)
+                for triangle, v in [(utriangle, v0), (ltriangle, v1)]:
+                    t = qg.QPolygonF(triangle)
+                    t.translate(u, v)
+                    p.drawPolygon(t)
+
+                if ev is self._catalog_alerted:
+                    alerted = ev, u
+                    continue
+
+                if ev.magnitude is None:
+                    continue
+
+                label = 'M%3.1f' % ev.magnitude
+                hw = fm.boundingRect(label).width() * 0.5 + 3.
+                if all(u + hw < a or b < u - hw for (a, b) in occupied):
+                    occupied.append((u - hw, u + hw))
+                    draw_label(p, u, v0-10., label, label_bg, 'CB')
+
+            if alerted:
+                ev, u = alerted
+                linepen = qg.QPen(pen)
+                linepen.setStyle(qc.Qt.PenStyle.CustomDashLine)
+                linepen.setDashPattern([5., 3.])
+                p.setPen(linepen)
+                p.drawLine(qc.QLineF(u, v0, u, v1))
+                p.setPen(pen)
+                draw_label(
+                    p, u, v0-10., EventMarker(ev).label(), label_bg, 'CB',
+                    outline=True)
+
+            if truncated:
+                umin, umax = self.time_projection.get_out_range()
+                draw_label(
+                    p, umax-10., v0+10.,
+                    'Largest %i Squirrel events shown' % len(
+                        self._catalog_events),
+                    label_bg, 'RT')
+
+            p.restore()
+
         def get_squirrel(self):
             return self.squirrel
 
@@ -3701,6 +3911,8 @@ def MakePileViewerMainClass(base):
             if self.floating_marker:
                 self.floating_marker.draw(
                     p, self.time_projection, vcenter_projection)
+
+            self.draw_catalog_events(p, vcenter_projection)
 
             self.draw_visible_markers(
                 p, vcenter_projection, primary_pen)

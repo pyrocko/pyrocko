@@ -370,6 +370,103 @@ class SnufflerTest(unittest.TestCase):
         v.update_stations(force=True)
         self.assertEqual(lat(), 30.)
 
+    def test_catalog_events(self):
+        v = self.viewer
+
+        # Events far from the waveforms of the other tests.
+        t0 = util.str_to_time('2030-01-01 00:00:00')
+        events = [
+            model.Event(
+                lat=0., lon=0., time=t0 + i*10.,
+                magnitude=float(i % 7), name='cat%i' % i)
+            for i in range(250)]
+
+        fn = self.get_tempfile()
+        model.dump_events(events, fn)
+        v.get_squirrel().add(fn, format='pyrocko_events')
+        show_all = v.show_all
+        try:
+            # Keep the time range when the view is painted.
+            v.show_all = False
+
+            # Zoomed out: only the largest events are shown.
+            v.set_time_range(t0 - 5., t0 + 2500.)
+            evs, truncated = v.get_catalog_events()
+            self.assertTrue(truncated)
+            self.assertEqual(
+                len(evs), pyrocko_pile_viewer.CATALOG_EVENTS_LIMIT)
+            mags = [ev.magnitude for ev in evs]
+            self.assertEqual(mags, sorted(mags, reverse=True))
+
+            # Zoomed in: all events in the view.
+            v.set_time_range(t0 - 5., t0 + 95.)
+            evs, truncated = v.get_catalog_events()
+            self.assertFalse(truncated)
+            self.assertEqual(
+                sorted(ev.name for ev in evs),
+                sorted('cat%i' % i for i in range(10)))
+
+            # Catalog events are not markers.
+            self.assertEqual(
+                [m for m in v.get_markers()
+                 if isinstance(m, gui_util.EventMarker)], [])
+
+            # Clicking an event turns it into a selected event marker,
+            # which is no longer shown in the catalog layer.
+            v.grab()
+            ev = max(evs, key=lambda ev: ev.magnitude)
+            x = int(round(v.time_projection(ev.time)))
+            y = v.height() // 2
+            self.assertIs(v.catalog_event_under_cursor(x), ev)
+            QTest.mouseClick(
+                v, qc.Qt.MouseButton.LeftButton, pos=qc.QPoint(x, y))
+
+            markers = [
+                m for m in v.get_markers()
+                if isinstance(m, gui_util.EventMarker)]
+            self.assertEqual(len(markers), 1)
+            self.assertEqual(markers[0].get_event().name, ev.name)
+            self.assertEqual(v.selected_markers(), markers)
+
+            evs2, _ = v.get_catalog_events()
+            self.assertEqual(len(evs2), 9)
+            self.assertNotIn(ev.name, [e.name for e in evs2])
+
+            # The promoted marker can be made the active event.
+            v.set_event_marker_as_origin()
+            self.assertIs(v.get_active_event(), markers[0].get_event())
+            v.deactivate_event_marker()
+
+            # Dragging the view does not promote events.
+            ev = max(evs2, key=lambda ev: ev.magnitude)
+            x = int(round(v.time_projection(ev.time)))
+            QTest.mousePress(
+                v, qc.Qt.MouseButton.LeftButton, pos=qc.QPoint(x, y))
+            v.grab()
+            state = v._catalog_state
+            QTest.mouseMove(v, qc.QPoint(x + 50, y))
+
+            # No new queries while dragging, but after the release.
+            v.grab()
+            self.assertEqual(v._catalog_state, state)
+            QTest.mouseRelease(
+                v, qc.Qt.MouseButton.LeftButton, pos=qc.QPoint(x + 50, y))
+            v.grab()
+            self.assertEqual(v._catalog_state[:2], (v.tmin, v.tmax))
+            self.assertNotEqual(v._catalog_state, state)
+            self.assertEqual(
+                len([m for m in v.get_markers()
+                     if isinstance(m, gui_util.EventMarker)]), 1)
+
+            # The layer can be switched off.
+            v.menuitem_showevents.setChecked(False)
+            self.assertEqual(v.get_catalog_events(), ([], False))
+            v.menuitem_showevents.setChecked(True)
+
+        finally:
+            v.show_all = show_all
+            v.get_squirrel().remove(fn)
+
     def test_restitution(self):
         from pyrocko.io import stationxml
 

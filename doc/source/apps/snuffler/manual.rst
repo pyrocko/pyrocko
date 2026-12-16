@@ -236,6 +236,7 @@ Click and drag                   Zoom and pan
 Click and drag on time axis      Pan only
 Click on marker                  Select marker
 :kbd:`<shift>` + click on marker Select additional marker
+Click on Squirrel event          Add as event marker
 Wheel                            Scroll tracks vertically
 :kbd:`<ctrl>` + wheel            Change number of tracks shown
 Double-click                     Enter picking mode
@@ -243,6 +244,18 @@ Double-click                     Enter picking mode
                                  then click and drag up/down to define uncertainty.
                                  Requires first converting marker to phase marker.
 ================================ =========================================
+
+Squirrel events
+---------------
+
+Events available in the Squirrel, e.g. from catalog files added with
+``squirrel snuffler --add``, are shown as gray triangles at the top and bottom
+of the trace area. The events are queried for the visible time span and at
+most the 200 largest are shown; zoom in to see smaller ones. They are not
+markers: clicking one turns it into an event marker, which is selected and can
+then be made the active event with :kbd:`e`. Event files given with
+``--events`` are loaded as event markers directly. The display can be switched
+off with *View* → *Show Squirrel Events*.
 
 Commands
 --------
