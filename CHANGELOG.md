@@ -39,6 +39,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   optional `comment` field.
 
 ### Changed
+- Snuffler: traces differing only in the extra code are shown in separate
+  tracks, labeled with the extra code in brackets. The coverage boxes are
+  matched to the tracks including the extra code. Markers, which have no
+  extra code, are shown on all tracks of their channel.
 - **Breaking:** `squirrel mantra show` now prints the configurations of
   built-in mantras, consistent with `squirrel dataset show`. The operator
   mappings of mantras applied to data, formerly printed by `squirrel mantra

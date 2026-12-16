@@ -30,6 +30,8 @@ class CodesDummyTrace(object):
             = self.nslc_id \
             = codes[0:4]
 
+        self.extra = codes[4] if len(codes) > 4 else ''
+
 
 def trace_callback_to_codes_callback(trace_callback):
     if trace_callback is None:

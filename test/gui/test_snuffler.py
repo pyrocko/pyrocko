@@ -336,6 +336,44 @@ class SnufflerTest(unittest.TestCase):
             )
         self.viewer.add_traces(trs)
 
+    def test_extra_codes(self):
+        # Traces differing only in the extra code are shown in separate
+        # tracks. Markers, which have no extra code, are mapped to the first
+        # of them.
+        viewer = self.viewer
+        tmin = util.str_to_time('2020-01-01 00:00:00')
+        trs = [
+            trace.Trace(
+                'XX', 'EXTRA', '', 'BHZ', extra=extra, tmin=tmin, deltat=1.0,
+                ydata=num.random.random(100))
+            for extra in ['', 'MS']]
+
+        ticket = viewer.add_traces(trs)
+        try:
+            viewer.set_gathering()
+            keys = [
+                key for key in viewer.track_keys if key[:-1][-4:]
+                == ('XX', 'EXTRA', '', 'BHZ')]
+
+            assert sorted(key[-1] for key in keys) == ['', 'MS']
+            for key in keys:
+                itrack = viewer.key_to_row[key]
+                pattern = viewer.track_patterns[itrack]
+                assert tuple(pattern) == ('XX', 'EXTRA', '', 'BHZ', key[-1])
+
+            itrack_plain = viewer.key_to_row[
+                [key for key in keys if key[-1] == ''][0]]
+
+            assert viewer.key_to_row_any_extra[keys[0][:-1]] == itrack_plain
+
+            viewer.set_time_range(tmin, tmin + 100.)
+            self.pile_viewer.update()
+            gui_util.get_app().processEvents()
+
+        finally:
+            viewer.release_data([ticket])
+            viewer.set_gathering()
+
     def test_event_marker(self):
         pv = self.pile_viewer
         self.add_one_pick()

@@ -937,7 +937,7 @@ def MakePileViewerMainClass(base):
             # Scale Menu
             menudef = [
                 ('Individual Scale',
-                 lambda tr: tr.nslc_id,
+                 lambda tr: tr.nslc_id + (tr.extra,),
                  qg.QKeySequence(qc.Qt.Key.Key_S, qc.Qt.Key.Key_I)),
                 ('Common Scale',
                  lambda tr: None,
@@ -1738,16 +1738,20 @@ def MakePileViewerMainClass(base):
 
         def set_gathering(self, gather=None, color=None):
 
+            # The extra code is always the last element of the keys. Traces
+            # with different extra codes are shown in separate tracks.
             if gather is None:
                 def gather_func(tr):
-                    return tr.nslc_id
+                    return tr.nslc_id + (tr.extra,)
 
                 gather = (0, 1, 2, 3)
 
             else:
                 def gather_func(tr):
                     return (
-                        self.ssort(tr) + tuple(tr.nslc_id[i] for i in gather))
+                        self.ssort(tr)
+                        + tuple(tr.nslc_id[i] for i in gather)
+                        + (tr.extra,))
 
             if color is None:
                 def color(tr):
@@ -1778,9 +1782,9 @@ def MakePileViewerMainClass(base):
 
             track_patterns = []
             for k in self.track_keys:
-                pat = ['*', '*', '*', '*']
+                pat = ['*', '*', '*', '*', k[-1]]
                 for i, j in enumerate(gather):
-                    pat[j] = k[-len(gather)+i]
+                    pat[j] = k[-1-len(gather)+i]
 
                 track_patterns.append(pat)
 
@@ -1798,6 +1802,12 @@ def MakePileViewerMainClass(base):
 
             self.key_to_row = dict(
                 [(key, i) for (i, key) in enumerate(self.track_keys)])
+
+            # Markers have no extra code: they belong to the first track
+            # matching, whatever the extra code is.
+            self.key_to_row_any_extra = {}
+            for (i, key) in enumerate(self.track_keys):
+                self.key_to_row_any_extra.setdefault(key[:-1], i)
 
             def inrange(x, r):
                 return r[0] <= x and x < r[1]
@@ -2273,6 +2283,8 @@ def MakePileViewerMainClass(base):
                 tgo = None
 
                 class TraceDummy(object):
+                    extra = ''
+
                     def __init__(self, marker):
                         self._marker = marker
 
@@ -2280,10 +2292,15 @@ def MakePileViewerMainClass(base):
                     def nslc_id(self):
                         return self._marker.one_nslc()
 
+                    network = property(lambda self: self.nslc_id[0])
+                    station = property(lambda self: self.nslc_id[1])
+                    location = property(lambda self: self.nslc_id[2])
+                    channel = property(lambda self: self.nslc_id[3])
+
                 def marker_to_itrack(marker):
                     try:
-                        return self.key_to_row.get(
-                            self.gather(TraceDummy(marker)), -1)
+                        key = self.gather(TraceDummy(marker))
+                        return self.key_to_row_any_extra.get(key[:-1], -1)
 
                     except MarkerOneNSLCRequired:
                         return -1
@@ -2981,6 +2998,7 @@ def MakePileViewerMainClass(base):
                     other = traces[itr-1]
                     if not (
                             other.nslc_id == tr.nslc_id
+                            and other.extra == tr.extra
                             and other.deltat == tr.deltat
                             and abs(other.tmax - tr.tmin)
                             < gap_lap_tolerance*tr.deltat):
@@ -3130,10 +3148,10 @@ def MakePileViewerMainClass(base):
                 p.setPen(style.frame_pen)
                 p.drawRect(rect)
 
-            def match(pattern, nslc):
+            def match(pattern, codes):
                 return all(
                     pat == '*' or pat == code
-                    for (pat, code) in zip(pattern, nslc))
+                    for (pat, code) in zip(pattern, codes))
 
             shown_patterns = []
             for key in self.track_keys:
@@ -3149,15 +3167,13 @@ def MakePileViewerMainClass(base):
 
             vmin, vmax = self.get_time_range()
 
-            # Extra code wildcard, to include e.g. carpets.
-            query_patterns = [
-                pattern + ('*',) for (_, pattern) in shown_patterns]
+            query_patterns = [pattern for (_, pattern) in shown_patterns]
 
             for coverage in sq.get_rich_coverage(
                     vmin, vmax, query_patterns, limit=500):
 
                 for itrack, pattern in shown_patterns:
-                    if match(pattern, coverage.codes.nslc):
+                    if match(pattern, tuple(coverage.codes)):
                         break
                 else:
                     continue
@@ -3557,7 +3573,10 @@ def MakePileViewerMainClass(base):
                 itrack = self.key_to_row[key]
                 if itrack in track_projections:
                     plabel = ' '.join(
-                        [str(x) for x in key if x is not None])
+                        [str(x) for x in key[:-1] if x is not None])
+
+                    if key[-1]:
+                        plabel += ' [%s]' % key[-1]
                     lx = 10
                     ly = self.track_to_screen(itrack+0.5)
 
