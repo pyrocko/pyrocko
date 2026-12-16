@@ -63,6 +63,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   `--stationxml`, the "Open station files (StationXML)" menu or
   `snuffle(station_xmls=...)` is added to the Squirrel; the viewer attribute
   `station_xmls` is removed.
+- Snuffler: stations are taken from Squirrel. `squirrel snuffler` now uses
+  the stations in its selection, e.g. for sorting by distance. Station files
+  given with `--stations`, `--stationxml` or the "Open station files" menus
+  are added to the Squirrel. Where stations have several epochs, the epoch at
+  the time of the active event is used, without active event the latest
+  epoch overlapping with the waveforms. Stations added with
+  `add_stations()`, e.g. by snufflings, take precedence. `set_stations()`
+  replaces only these, not the stations from the Squirrel.
 - Snuffler: traces differing only in the extra code are shown in separate
   tracks, labeled with the extra code in brackets. The coverage boxes are
   matched to the tracks including the extra code. Markers, which have no

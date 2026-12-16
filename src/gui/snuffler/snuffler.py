@@ -23,7 +23,6 @@ from pyrocko import deps
 from pyrocko import util
 from pyrocko import model
 from pyrocko import io
-from pyrocko.io import stationxml
 
 from . import marker
 
@@ -378,15 +377,22 @@ Acquire data from the system's default microphone using PulseAudio.
             'Options --cache and --force-cache are obsolete and ignored. '
             'Snuffler now uses Squirrel, which maintains its own index.')
 
-    stations = []
-    for stations_fn in extend_paths(options.station_fns):
-        stations.extend(model.station.load_stations(stations_fn))
+    from pyrocko import squirrel
 
-    station_xmls = []
-    for stationxml_fn in extend_paths(options.stationxml_fns):
-        station_xml = stationxml.load_xml(filename=stationxml_fn)
-        stations.extend(station_xml.get_pyrocko_stations())
-        station_xmls.append(station_xml)
+    sq = squirrel.Squirrel()
+    station_fns = extend_paths(options.station_fns)
+    if station_fns:
+        sq.add(
+            station_fns,
+            kinds=['station', 'channel'],
+            format='pyrocko_stations')
+
+    stationxml_fns = extend_paths(options.stationxml_fns)
+    if stationxml_fns:
+        sq.add(
+            stationxml_fns,
+            kinds=['station', 'channel', 'response'],
+            format='stationxml')
 
     events = []
     for event_fn in extend_paths(options.event_fns):
@@ -400,9 +406,7 @@ Acquire data from the system's default microphone using PulseAudio.
 
     try:
         return pyrocko.snuffle(
-            None,
-            stations=stations,
-            station_xmls=station_xmls,
+            sq,
             events=events,
             markers=markers,
             ntracks=options.ntracks,

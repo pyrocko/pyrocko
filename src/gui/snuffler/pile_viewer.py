@@ -14,6 +14,7 @@ import operator
 import copy
 import enum
 from itertools import groupby
+from collections import defaultdict
 
 import numpy as num
 import pyrocko.model
@@ -228,6 +229,101 @@ class ObjectStyle(object):
     def __init__(self, frame_pen, fill_brush):
         self.frame_pen = frame_pen
         self.fill_brush = fill_brush
+
+
+def select_epoch(objects, time=None, tmin=None, tmax=None):
+    '''
+    Select one of several epochs of a station or channel.
+
+    The epoch containing ``time`` if given, otherwise the latest epoch
+    overlapping with [``tmin``, ``tmax``]. Falls back to the latest epoch.
+    '''
+
+    def start(obj):
+        return obj.tmin if obj.tmin is not None else -num.inf
+
+    def end(obj):
+        return obj.tmax if obj.tmax is not None else num.inf
+
+    candidates = []
+    if time is not None:
+        candidates = [
+            obj for obj in objects if start(obj) <= time < end(obj)]
+
+    elif tmin is not None and tmax is not None:
+        candidates = [
+            obj for obj in objects if start(obj) <= tmax and tmin < end(obj)]
+
+    return max(candidates or objects, key=start)
+
+
+def squirrel_to_pyrocko_stations(
+        stations, channels, time=None, tmin=None, tmax=None):
+
+    '''
+    Convert Squirrel stations and channels to Pyrocko stations for Snuffler.
+
+    One epoch is selected for each station and channel, see
+    :py:func:`select_epoch`. Pyrocko stations are made for each network,
+    station and location of the channels, with the coordinates of the
+    channels. Squirrel stations, which may have location ``*``, e.g. from
+    StationXML, are only converted if no channels are available for them.
+
+    :returns:
+        :py:class:`list` of :py:class:`pyrocko.model.Station`
+    '''
+
+    def by_codes(objects):
+        d = defaultdict(list)
+        for obj in objects:
+            d[obj.codes].append(obj)
+
+        return [
+            select_epoch(objs, time, tmin, tmax)
+            for (_, objs) in sorted(d.items())]
+
+    def location_args(obj):
+        return dict(
+            lat=obj.lat,
+            lon=obj.lon,
+            elevation=obj.elevation or 0.0,
+            depth=obj.depth or 0.0,
+            north_shift=obj.north_shift or 0.0,
+            east_shift=obj.east_shift or 0.0)
+
+    channels_by_nsl = defaultdict(list)
+    for channel in by_codes(channels):
+        channels_by_nsl[channel.codes.nsl].append(channel)
+
+    have_ns = set(nsl[:2] for nsl in channels_by_nsl)
+
+    pstations = []
+    for nsl, chs in sorted(channels_by_nsl.items()):
+        pchannels = []
+        for ch in chs:
+            if ch.codes.channel not in [pch.name for pch in pchannels]:
+                pchannels.append(pyrocko.model.Channel(
+                    ch.codes.channel, azimuth=ch.azimuth, dip=ch.dip))
+
+        pstations.append(pyrocko.model.Station(
+            *nsl, channels=pchannels, **location_args(chs[0])))
+
+    for station in by_codes(stations):
+        net, sta, loc = station.codes.nsl
+        if loc == '*':
+            if (net, sta) in have_ns:
+                continue
+
+            loc = ''
+
+        elif (net, sta, loc) in channels_by_nsl:
+            continue
+
+        pstations.append(pyrocko.model.Station(
+            net, sta, loc, name=station.description or '',
+            **location_args(station)))
+
+    return pstations
 
 
 def get_gain_frequency(resp):
@@ -1292,7 +1388,12 @@ def MakePileViewerMainClass(base):
             self.default_snufflings = None
             self.snufflings = []
 
+            # Stations, built from the Squirrel's stations and channels, with
+            # stations added through add_stations() applied on top.
             self.stations = {}
+            self._stations_added = {}
+            self._stations_state = None
+            self.update_stations()
 
             self.timer_draw = Timer()
             self.timer_cutout = Timer()
@@ -1447,16 +1548,72 @@ def MakePileViewerMainClass(base):
                 tr, lambda sta: (sta.lat, sta.lon), default_getter)
 
         def set_stations(self, stations):
-            self.stations = {}
+            '''
+            Replace the stations added with :py:meth:`add_stations`.
+
+            Stations from the Squirrel are kept.
+            '''
+            self._stations_added = {}
             self.add_stations(stations)
 
         def add_stations(self, stations):
+            '''
+            Add in-memory stations.
+
+            They take precedence over the stations from the Squirrel.
+            '''
             for station in stations:
                 for sk in self.station_keys(station):
+                    self._stations_added[sk] = station
                     self.stations[sk] = station
 
             ev = self.get_active_event()
             if ev:
+                self.set_origin(ev)
+
+        def update_stations(self, force=False):
+            '''
+            Rebuild :py:attr:`stations` from the Squirrel if needed.
+
+            Stations and channels are taken at the time of the active event.
+            Without active event, the latest epochs overlapping with the
+            time span of the waveforms are used.
+            '''
+
+            sq = self.squirrel
+            counts = (sq.get_counts('station'), sq.get_counts('channel'))
+            have_epochs = any(
+                count > 1 for counts_kind in counts
+                for count in counts_kind.values())
+
+            ev = self.get_active_event()
+            if have_epochs:
+                if ev is not None:
+                    time, tspan = ev.time, (None, None)
+                else:
+                    time, tspan = None, self.get_data_time_span()
+            else:
+                time, tspan = None, (None, None)
+
+            state = (counts, time, tspan)
+            if not force and state == self._stations_state:
+                return
+
+            self._stations_state = state
+
+            stations = {}
+            if any(counts):
+                for station in squirrel_to_pyrocko_stations(
+                        sq.get_stations(), sq.get_channels(),
+                        time, *tspan):
+
+                    for sk in self.station_keys(station):
+                        stations[sk] = station
+
+            stations.update(self._stations_added)
+            self.stations = stations
+
+            if ev is not None:
                 self.set_origin(ev)
 
         def add_event(self, event):
@@ -1486,6 +1643,7 @@ def MakePileViewerMainClass(base):
 
             self.active_event_marker_changed.emit()
             self.active_event_marker = None
+            self.update_stations()
 
         def set_active_event_marker(self, event_marker):
             if self.active_event_marker:
@@ -1494,6 +1652,7 @@ def MakePileViewerMainClass(base):
             self.active_event_marker = event_marker
             event_marker.active = True
             event = event_marker.get_event()
+            self.update_stations()
             self.set_origin(event)
             self.active_event_marker_changed.emit()
 
@@ -1716,16 +1875,17 @@ def MakePileViewerMainClass(base):
                 fns, _ = qw.QFileDialog.getOpenFileNames(self, caption)
 
             try:
-                stations = [pyrocko.model.load_stations(str(x)) for x in fns]
-                for stat in stations:
-                    self.add_stations(stat)
+                self.squirrel.add(
+                    [str(fn) for fn in fns],
+                    kinds=['station', 'channel'],
+                    format='pyrocko_stations')
+
+                self.update_stations()
 
             except Exception as e:
                 self.fail('Failed to read station file: %s' % str(e))
 
         def open_stations_xml(self, fns=None):
-            from pyrocko.io import stationxml
-
             caption = 'Select one or more StationXML files'
             if not fns:
                 fns, _ = qw.QFileDialog.getOpenFileNames(
@@ -1734,18 +1894,12 @@ def MakePileViewerMainClass(base):
                            ';;All files (*)')
 
             try:
-                stations = []
-                for st in fns:
-                    station_xml = stationxml.load_xml(filename=str(st))
-                    stations.append(station_xml.get_pyrocko_stations())
-
                 self.squirrel.add(
                     [str(st) for st in fns],
                     kinds=['station', 'channel', 'response'],
                     format='stationxml')
 
-                for stat in stations:
-                    self.add_stations(stat)
+                self.update_stations()
 
             except Exception as e:
                 self.fail('Failed to read StationXML file: %s' % str(e))
@@ -1762,6 +1916,8 @@ def MakePileViewerMainClass(base):
             '''
             for station_xml in station_xmls:
                 self.squirrel.add_volatile_stationxml(station_xml)
+
+            self.update_stations()
 
         def add_traces(self, traces):
             '''
@@ -1813,6 +1969,9 @@ def MakePileViewerMainClass(base):
 
         def squirrel_changed(self, event, *args):
             self.data_update_count += 1
+            # Called while the Squirrel's transaction is still in progress,
+            # so the Squirrel can not be queried here.
+            qc.QTimer.singleShot(0, self.update_stations)
             self.pile_changed(event, [])
 
         def pile_changed(self, what, content):

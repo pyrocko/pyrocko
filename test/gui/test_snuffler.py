@@ -300,6 +300,76 @@ class SnufflerTest(unittest.TestCase):
         stations = s.get_stations()
         self.assertEqual(len(stations), len(set(map(id, stations))))
 
+    def test_stations_from_squirrel(self):
+        from pyrocko.io import stationxml
+        from pyrocko.gui.util import EventMarker
+
+        v = self.viewer
+
+        # StationXML stations have location '*' in Squirrel, which is merged
+        # with the stations derived from the channels.
+        v.open_stations_xml(fns=[common.test_data_file('geeil.geofon.xml')])
+        station = v.get_station(('GE', 'EIL'))
+        self.assertEqual(station.nsl(), ('GE', 'EIL', ''))
+        self.assertEqual(
+            sorted(cha.name for cha in station.channels),
+            ['BHE', 'BHN', 'BHZ'])
+
+        s = snuffling.Snuffling()
+        s._viewer = v
+        stations = s.get_stations()
+        self.assertEqual(len(stations), len(set(map(id, stations))))
+        self.assertEqual(
+            [st.nsl() for st in stations if st.nsl()[:2] == ('GE', 'EIL')],
+            [('GE', 'EIL', '')])
+
+        # Station moved: the epoch is selected by the active event's time,
+        # or else by the time span of the waveforms.
+        tmove = util.str_to_time('2008-01-01 00:00:00')
+        self.assertTrue(v.get_data_time_span()[1] > tmove)
+
+        for lat, tmin, tmax in [(10., None, tmove), (20., tmove, None)]:
+            sx = stationxml.FDSNStationXML.from_pyrocko_stations([
+                model.Station(
+                    'XM', 'MOVE', '', lat=lat, lon=0.,
+                    channels=[model.Channel('BHZ', azimuth=0., dip=-90.)])])
+
+            for sta in sx.network_list[0].station_list:
+                sta.start_date = tmin
+                sta.end_date = tmax
+                for cha in sta.channel_list:
+                    cha.start_date = tmin
+                    cha.end_date = tmax
+
+            v.add_station_xmls([sx])
+
+        def lat():
+            return v.get_station(('XM', 'MOVE')).lat
+
+        self.assertEqual(lat(), 20.)
+
+        event = model.Event(
+            lat=0., lon=10., time=util.str_to_time('2005-01-01 00:00:00'))
+        marker = EventMarker(event)
+        v.add_marker(marker)
+        try:
+            v.set_active_event_marker(marker)
+            self.assertEqual(lat(), 10.)
+            # Event relative data is set on the new station objects.
+            self.assertAlmostEqual(
+                v.get_station(('XM', 'MOVE')).dist_deg, 14.1, places=1)
+
+        finally:
+            v.deactivate_event_marker()
+
+        self.assertEqual(lat(), 20.)
+
+        # Stations added in memory take precedence and survive updates.
+        v.add_stations([model.Station('XM', 'MOVE', '', lat=30., lon=0.)])
+        self.assertEqual(lat(), 30.)
+        v.update_stations(force=True)
+        self.assertEqual(lat(), 30.)
+
     def test_restitution(self):
         from pyrocko.io import stationxml
 
