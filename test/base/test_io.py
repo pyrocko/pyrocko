@@ -459,6 +459,7 @@ class IOTestCase(unittest.TestCase):
         fpath = common.test_data_file('test.suds')
         i = 0
         for tr in io.load(fpath, format='detect'):
+            assert all(isinstance(code, str) for code in tr.nslc_id)
             i += 1
 
         assert i == 251

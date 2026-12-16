@@ -141,11 +141,9 @@ class SudsDescriptrace(SudsStructBase, namedtuple(
             if self.length != arr.size:
                 raise SudsError('found and reported number of samples differ')
 
+        net, sta, loc, cha = self.dt_name.nslc()
         return trace.Trace(
-            self.dt_name.network.rstrip(b'\0 '),
-            self.dt_name.st_name.rstrip(b'\0 '),
-            '',
-            self.dt_name.component.rstrip(b'\0 '),
+            net, sta, loc, cha,
             ydata=arr,
             deltat=deltat,
             tmin=tmin,
