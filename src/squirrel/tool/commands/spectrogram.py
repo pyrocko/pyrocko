@@ -115,6 +115,27 @@ def setup(parser):
              'stitching. Choices: %s, Default: ``cos``'
              % ldq(interpolation_choices))
 
+    merge_scale_choices = ['log', 'linear']
+    parser.add_argument(
+        '--merge-scale',
+        dest='merge_scale',
+        choices=merge_scale_choices,
+        default='log',
+        help='Set scale on which the multi-resolution spectrogram components '
+             'are merged and interpolated in time. With ``linear``, strong '
+             'transients are smeared over the long time windows of the '
+             'coarse components. Choices: %s. Default: ``log``.'
+             % ldq(merge_scale_choices))
+
+    parser.add_argument(
+        '--no-bias-correction',
+        dest='bias_correction',
+        action='store_false',
+        default=True,
+        help='Do not correct the bias of merging on log scale. The PSD is '
+             'then underestimated where components overlap, by up to about '
+             '25 %% for white noise.')
+
     parser.add_argument(
         '--tinc',
         dest='tinc',
@@ -187,6 +208,8 @@ def run(parser, args):
     musop = MultiSpectrogramOperator(
         quantity=args.quantity,
         interpolation=args.interpolation,
+        merge_scale=args.merge_scale,
+        bias_correction=args.bias_correction,
         windowing=Pow2Windowing(
             nblock=2**args.nblock_exponent,
             nlevels=args.nlevels,

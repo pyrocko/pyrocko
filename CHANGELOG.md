@@ -51,10 +51,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   apart, include `{o.mantra}` in the template of the last operator.
 - `squirrel dataset list`, `squirrel mantra list`: the descriptions are
   wrapped to the terminal width, when writing to a terminal.
-- `MultiSpectrogramOperator`, `squirrel spectrogram`: levels are merged, and
-  interpolated between time windows, on the PSD instead of its logarithm.
+- `MultiSpectrogramOperator`, `squirrel spectrogram`: the merging of the
+  levels, and the interpolation between time windows, is bias corrected.
   Averaging the logarithms biased the PSD low where levels overlap (by about
-  15 % for white noise). The values are now unbiased PSD estimates. Levels
+  15 to 25 % for white noise). The correction is calibrated once for each
+  windowing setup by merging simulated white noise, which takes a few
+  seconds. The values are now unbiased PSD estimates. New options
+  `merge_scale` (`--merge-scale`) to merge on linear scale instead, which is
+  unbiased without correction but smears strong transients over the long
+  windows of the coarse levels, and `bias_correction`
+  (`--no-bias-correction`). Levels
   no longer contribute below their third frequency bin, and the merged
   spectrogram is NaN at zero frequency (experimental,
   `pyrocko.squirrel.operators.spectrogram`).

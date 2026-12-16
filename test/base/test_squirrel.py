@@ -1669,6 +1669,21 @@ class SquirrelTestCase(unittest.TestCase):
 
         frequencies, weights = windowing.frequencies_and_weights(deltat)
 
+        def merge(interpolation, min_weight=0.9):
+            # Merged spectrogram without bias correction.
+            _, mean_log, correction = group._merge(
+                interpolation, min_weight)
+
+            carpet = group.get_multi_spectrogram(
+                interpolation=interpolation, min_weight=min_weight)
+
+            alpha = windowing.get_bias_correction(interpolation)
+            num.testing.assert_allclose(
+                carpet.data, mean_log - alpha * correction, rtol=1e-12)
+
+            carpet.data = mean_log
+            return carpet
+
         for interpolation in ['cos', 'nearest_neighbor']:
             # Same value in all levels: the merged spectrogram has this value
             # everywhere, also where not all levels contribute. Zero
@@ -1676,7 +1691,7 @@ class SquirrelTestCase(unittest.TestCase):
             for level in group.levels:
                 level.data[:, :] = 3.0
 
-            carpet = group.get_multi_spectrogram(interpolation=interpolation)
+            carpet = merge(interpolation)
             assert not num.any(num.isfinite(carpet.data[0]))
             num.testing.assert_allclose(carpet.data[1:], 3.0, rtol=1e-12)
 
@@ -1686,7 +1701,7 @@ class SquirrelTestCase(unittest.TestCase):
             deepest = group.levels[-1]
             deepest.data[:, :deepest.nsamples // 2] = num.nan
 
-            carpet = group.get_multi_spectrogram(interpolation=interpolation)
+            carpet = merge(interpolation)
             ifirst = 0
             weight_deepest = weights[-1] / num.sum(weights, axis=0)
             ok = num.isfinite(carpet.data[1:, ifirst])
@@ -1696,14 +1711,123 @@ class SquirrelTestCase(unittest.TestCase):
             assert num.all(num.isfinite(carpet.data[1:, -1]))
 
             # Strict mode: NaN wherever the deepest level contributes.
-            carpet = group.get_multi_spectrogram(
-                interpolation=interpolation, min_weight=1.0)
+            carpet = merge(interpolation, min_weight=1.0)
 
             nf_deepest = windowing.nfrequencies
             assert not num.any(num.isfinite(carpet.data[:nf_deepest, ifirst]))
             assert num.all(num.isfinite(carpet.data[nf_deepest:, ifirst]))
 
         sq.remove(handle)
+
+    def test_multi_spectrogram_unbiased(self):
+        # With the calibrated bias correction, exp of the merged spectrogram
+        # is an unbiased PSD estimate for white noise. Checked with noise
+        # independent of the calibration.
+        from pyrocko.squirrel.operators.spectrogram import simulate_merge
+
+        for interpolation in ['cos', 'nearest_neighbor']:
+            windowing = squirrel.Pow2Windowing(
+                nblock=2**6, nlevels=3, weighting_exponent=4)
+
+            alpha = windowing.get_bias_correction(interpolation)
+            assert 0.3 < alpha < 1.0
+
+            frequencies, mean_log, correction = simulate_merge(
+                windowing, interpolation, nwindows=2048, seed=123)
+
+            # The first two frequencies are cropped from the spectrograms
+            # (see MultiSpectrogramOperator.get_carpets). At Nyquist
+            # frequency, the one-sided PSD of white noise is half as large.
+            fslice = slice(2, -1)
+            ratio = num.mean(num.exp(mean_log[fslice]), axis=1)
+            ratio_corrected = num.mean(
+                num.exp(mean_log[fslice] - alpha * correction[fslice]),
+                axis=1)
+
+            # Without correction: geometric means, biased low.
+            assert num.min(ratio) < 0.9
+            assert abs(num.mean(ratio_corrected) - 1.0) < 0.02
+            assert num.all(num.abs(ratio_corrected - 1.0) < 0.1)
+
+    def test_multi_spectrogram_merge_options(self):
+        deltat = 1.0
+        windowing = squirrel.Pow2Windowing(
+            nblock=2**6, nlevels=3, weighting_exponent=4)
+
+        rstate = num.random.RandomState(2)
+        nsamples = 2**18
+        ydata = rstate.normal(size=nsamples)
+
+        ratios = {}
+        for merge_scale, bias_correction in [
+                ('log', True), ('log', False), ('linear', True)]:
+
+            musop = self._make_multi_spectrogram_operator(
+                ydata, deltat, windowing)
+
+            musop.merge_scale = merge_scale
+            musop.bias_correction = bias_correction
+            carpet, = musop.get_carpets(tmin=0., tmax=nsamples*deltat)
+
+            # Without the Nyquist frequency, see
+            # test_multi_spectrogram_unbiased.
+            ratios[merge_scale, bias_correction] = num.nanmean(
+                num.exp(carpet.data[:-1]), axis=1) / (2.0 * deltat)
+
+        # Bias correction has no effect with linear scale.
+        assert abs(num.mean(ratios['log', True]) - 1.0) < 0.03
+        assert abs(num.mean(ratios['linear', True]) - 1.0) < 0.03
+        assert num.min(ratios['log', False]) < 0.9
+        assert num.all(ratios['log', False] <= ratios['log', True] + 1e-6)
+
+    def test_multi_spectrogram_transient(self):
+        # A strong transient must not show up in the merged spectrogram at
+        # times only covered by the long windows of the deepest level.
+        deltat = 1.0
+        nblock = 2**6
+        windowing = squirrel.Pow2Windowing(
+            nblock=nblock, nlevels=4, weighting_exponent=4)
+
+        rstate = num.random.RandomState(1)
+        nsamples = 2**14
+        ydata = rstate.normal(size=nsamples)
+        ispike = nsamples // 2
+        ydata[ispike] = 1e5
+
+        for merge_scale in ['log', 'linear']:
+            musop = self._make_multi_spectrogram_operator(
+                ydata, deltat, windowing)
+
+            musop.merge_scale = merge_scale
+            carpet, = musop.get_carpets(tmin=0., tmax=nsamples*deltat)
+            excess = self._transient_excess(
+                carpet, windowing, deltat, nblock, ispike)
+
+            if merge_scale == 'log':
+                assert excess < 2.0
+            else:
+                # Smeared over the windows of the deepest level.
+                assert excess > 2.0
+
+    def _transient_excess(self, carpet, windowing, deltat, nblock, ispike):
+        # Times not influenced by the windows of the second deepest level
+        # containing the spike, but by those of the deepest level, compared
+        # to times far away from the spike.
+        times = carpet.times
+        nblock_deep = nblock * 2**(windowing.nlevels-1)
+        distance = num.abs(times - ispike * deltat)
+        mask = (distance > 0.6 * nblock_deep) \
+            & (distance < 0.95 * nblock_deep)
+
+        assert num.any(mask)
+        excess = num.nanmedian(carpet.data[:, mask], axis=1) \
+            - num.nanmedian(carpet.data[:, distance > 2 * nblock_deep], axis=1)
+
+        # Only frequencies where the deepest level has a small weight. The
+        # first two frequencies are cropped from the carpet.
+        _, weights = windowing.frequencies_and_weights(deltat)
+        weight_deepest = (weights[-1] / num.sum(weights, axis=0))[2:]
+        return num.max(excess[weight_deepest < 0.1])
 
     def _make_multi_spectrogram_operator(self, ydata, deltat, windowing):
         sq = squirrel.Squirrel()

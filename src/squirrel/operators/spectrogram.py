@@ -5,10 +5,12 @@
 
 import logging
 import math
+import time
 import hashlib
 from collections import OrderedDict
 
 import numpy as num
+from scipy.special import gammaln
 
 import matplotlib.pyplot as plt
 
@@ -105,6 +107,39 @@ class Pow2Windowing(guts.Object):
         lognorm[-1] -= math.log(2.0)
         return lognorm
 
+    def get_bias_correction(self, interpolation='cos'):
+        '''
+        Get calibrated bias correction factor for merging the levels.
+
+        The levels are merged by averaging the log PSD (see
+        :py:meth:`SpectrogramGroup.get_multi_spectrogram`). For independent
+        exponentially distributed PSD estimates (Gaussian noise), the
+        expected value of a weighted geometric mean ``prod(X_i**v_i)`` is
+        ``PSD * prod(Gamma(1 + v_i))``. The estimates of the levels and time
+        windows are not independent, however, they share samples. Dividing
+        by this product would therefore overcompensate. Instead, its
+        logarithm is scaled with the factor returned here. It is determined
+        once for each windowing setup by merging simulated white noise (see
+        :py:func:`calibrate_bias_correction`), so that the mean of ``exp``
+        of the merged spectrogram matches the PSD of the noise.
+
+        :param interpolation:
+            Interpolation method in time, ``'cos'`` or
+            ``'nearest_neighbor'``.
+
+        :returns:
+            The correction factor.
+        '''
+
+        key = (self.nblock, self.nlevels, self.weighting_exponent,
+               interpolation)
+
+        if key not in _bias_correction_cache:
+            _bias_correction_cache[key] = calibrate_bias_correction(
+                self, interpolation)
+
+        return _bias_correction_cache[key]
+
     def time_increment(self, deltat, ilevel=0):
         if ilevel < 0:
             ilevel = self.nlevels + ilevel
@@ -198,6 +233,152 @@ class Pow2Windowing(guts.Object):
         weights /= num.sum(weights, axis=0)[num.newaxis, :]
 
         return frequencies_all, weights
+
+
+_bias_correction_cache = {}
+
+
+def simulate_merge(
+        windowing, interpolation='cos', nwindows=32, seed=0, istride=3):
+
+    '''
+    Merge the levels for simulated white noise, without bias correction.
+
+    :param nwindows:
+        Duration of the simulation, in time increments of the deepest level.
+
+    :param seed:
+        Seed of the random number generator.
+
+    :param istride:
+        Only every ``istride``-th sample in time is returned. Neighboring
+        samples are strongly correlated. Should not be a power of 2, to
+        sample all positions relative to the time windows of the levels.
+
+    :returns:
+        ``(frequencies, mean_log, correction)`` as
+        :py:meth:`SpectrogramGroup._merge` returns them, for
+        ``deltat=1``, with ``mean_log`` relative to the log PSD of the noise.
+    '''
+
+    deltat = 1.0
+    nhalf = windowing.nblock // 2
+    log_psd = math.log(2.0 * deltat)  # unit variance white noise
+
+    def get_chunk(ichunk):
+        return num.random.default_rng([seed, ichunk + 2**40]).normal(
+            size=nhalf)
+
+    def get_block_(ilevel, iwindow):
+        if ilevel == 0:
+            return make_block(0, windowing, num.concatenate(
+                [get_chunk(iwindow), get_chunk(iwindow+1)]))
+        else:
+            return make_block_from_lower(
+                ilevel, windowing, deltat, iwindow, get_block)
+
+    get_block = LRU(get_block_, maxsize=8 * 2**windowing.nlevels + 64)
+
+    tinc = windowing.time_increment(deltat, windowing.nlevels-1)
+    mean_logs = []
+    corrections = []
+    for iwindow in range(nwindows):
+        tmin = iwindow * tinc
+        tmax = tmin + tinc
+        group = SpectrogramGroup(
+            codes=model.CodesNSLCE(),
+            tmin=tmin,
+            tmax=tmax,
+            deltat=deltat,
+            windowing=windowing,
+            levels=make_levels(
+                windowing, deltat, tmin, tmax, model.CodesNSLCE(),
+                get_block))
+
+        frequencies, mean_log, correction = group._merge(
+            interpolation, min_weight=1.0)
+
+        sel = num.round(
+            group.levels[0].times / group.levels[0].deltat).astype(int) \
+            % istride == 0
+
+        mean_logs.append((mean_log[:, sel] - log_psd).astype(num.float32))
+        corrections.append(correction[:, sel].astype(num.float32))
+
+    return (
+        frequencies,
+        num.concatenate(mean_logs, axis=1),
+        num.concatenate(corrections, axis=1))
+
+
+def calibrate_bias_correction(
+        windowing, interpolation='cos', nblocks_min=2048, nwindows_min=8,
+        seed=0):
+
+    '''
+    Determine the bias correction factor by merging simulated white noise.
+
+    See :py:meth:`Pow2Windowing.get_bias_correction` and
+    :py:func:`simulate_merge`.
+
+    For each frequency, the factor is determined which makes the mean of
+    ``exp`` of the merged spectrogram equal to the PSD of the noise. The
+    result is the median of these, weighted by the squared mean correction:
+    the factors are only well determined where the correction is
+    significant. They vary little with frequency, and the statistical
+    uncertainty of individual frequencies, in particular of the lowest ones,
+    is larger than that variation.
+
+    :param nblocks_min:
+        Minimum number of blocks of the first level to simulate.
+
+    :param nwindows_min:
+        Minimum number of time increments of the deepest level to simulate.
+    '''
+
+    t0 = time.time()
+    # Number of blocks of the first level per time increment of the deepest
+    # level.
+    nblocks_window = 2**(windowing.nlevels-1)
+    nwindows = max(
+        nwindows_min,
+        (nblocks_min + nblocks_window - 1) // nblocks_window)
+
+    frequencies, mean_log, correction = simulate_merge(
+        windowing, interpolation, nwindows, seed)
+
+    strength = num.mean(correction, axis=1)**2
+    strength[0] = 0.0
+    if not num.any(strength > 0.0):
+        return 1.0
+
+    # Solve mean(exp(mean_log - alpha * correction)) = 1 for alpha, for
+    # each frequency, by bisection. The correction is negative, the left
+    # side increases with alpha.
+    nf = frequencies.size
+    alpha_min = num.full(nf, -2.0)
+    alpha_max = num.full(nf, 4.0)
+    for _ in range(40):
+        alpha = 0.5 * (alpha_min + alpha_max)
+        too_low = num.mean(
+            num.exp(mean_log - alpha[:, num.newaxis] * correction),
+            axis=1) < 1.0
+
+        alpha_min[too_low] = alpha[too_low]
+        alpha_max[~too_low] = alpha[~too_low]
+
+    alpha = 0.5 * (alpha_min + alpha_max)
+
+    isort = num.argsort(alpha)
+    cumulative = num.cumsum(strength[isort])
+    alpha_median = float(alpha[isort][
+        num.searchsorted(cumulative, 0.5 * cumulative[-1])])
+
+    logger.debug(
+        'Calibrated spectrogram merge bias correction in %.1f s: %g'
+        % (time.time() - t0, alpha_median))
+
+    return alpha_median
 
 
 def make_block(ilevel, windowing, samples_td):
@@ -327,7 +508,125 @@ class SpectrogramGroup(guts.Object):
     windowing = Pow2Windowing.T()
     levels = guts.List.T(Carpet.T())
 
-    def get_multi_spectrogram(self, interpolation='cos', min_weight=0.9):
+    def _merge(self, interpolation, min_weight, scale='log'):
+        '''
+        Weighted mean of the PSD over levels and time windows.
+
+        :param scale:
+            ``'log'`` to average the log PSD, ``'linear'`` to average the
+            PSD.
+
+        :returns:
+            ``(frequencies, merged, correction)``. ``merged`` is the log of
+            the weighted mean. With ``scale='log'``, ``correction`` is
+            ``sum(gammaln(1 + v))`` over all normalized weights ``v`` (level
+            weight times time interpolation weight) entering each value. It is
+            the log bias of a weighted geometric mean of independent
+            exponentially distributed estimates, see
+            :py:meth:`Pow2Windowing.get_bias_correction`. With
+            ``scale='linear'``, it is ``None``. Values are NaN where the levels
+            with data hold less than ``min_weight`` of the total weight.
+        '''
+
+        if scale not in ('log', 'linear'):
+            raise ValueError('invalid merge scale: %s' % scale)
+
+        frequencies, weights = self.windowing.frequencies_and_weights(
+            self.deltat)
+
+        times = self.levels[0].times
+        nf, nt = frequencies.size, times.size
+
+        if scale == 'linear':
+            # Reference value subtracted from the log PSD before
+            # exponentiation, to stay clear of overflow/underflow.
+            maxima = [
+                num.max(level.data[num.isfinite(level.data)])
+                for level in self.levels
+                if num.any(num.isfinite(level.data))]
+
+            log_ref = float(max(maxima)) if maxima else 0.0
+
+        parts = []
+        sum_weights = num.zeros((nf, nt))
+        sum_weights_all = num.zeros(nf)
+
+        nfcut = nf
+        for ilevel, level in enumerate(self.levels):
+            # Bin at or below each frequency, robust against rounding errors
+            # for frequencies falling on a bin.
+            index_f = num.floor(
+                frequencies[:nfcut]
+                / level.component_axes['frequency'][1] + 1e-6).astype(int)
+
+            data = level.data[index_f]
+            if scale == 'linear':
+                data = num.exp(data - log_ref)
+
+            if interpolation == 'nearest_neighbor' or ilevel == 0:
+                index_t = num.round(
+                    (times - level.tmin) / level.deltat).astype(int)
+
+                values = data[:, index_t]
+                wt = [num.ones(nt)]
+
+            elif interpolation == 'cos':
+                index_t = num.clip(
+                    num.floor((times - level.tmin) / level.deltat)
+                    .astype(int),
+                    0,
+                    level.times.size-2)
+
+                w1 = cos_taper(
+                    num.pi * (times - level.times[index_t]) / level.deltat)
+
+                w0 = 1.0 - w1
+                values = w0[num.newaxis, :] * data[:, index_t] \
+                    + w1[num.newaxis, :] * data[:, index_t+1]
+
+                wt = [w0, w1]
+
+            else:
+                raise ValueError(
+                    'invalid interpolation method: %s' % interpolation)
+
+            valid = num.isfinite(values)
+            values[~valid] = 0.0
+            weights_level = weights[ilevel, :nfcut][:, num.newaxis] * valid
+            sum_weights[:nfcut] += weights_level
+            sum_weights_all[:nfcut] += weights[ilevel, :nfcut]
+            parts.append((nfcut, weights_level, wt, values))
+            nfcut -= self.windowing.nfrequencies // 2
+
+        ok = sum_weights >= (min_weight * (1.0 - 1e-9)) \
+            * sum_weights_all[:, num.newaxis]
+
+        sum_weights[~ok] = 1.0
+
+        merged = num.zeros((nf, nt))
+        correction = num.zeros((nf, nt)) if scale == 'log' else None
+        for nfcut, weights_level, wt, values in parts:
+            v = weights_level / sum_weights[:nfcut]
+            merged[:nfcut] += v * values
+            if correction is not None:
+                for w in wt:
+                    correction[:nfcut] += gammaln(
+                        1.0 + v * w[num.newaxis, :])
+
+        merged[~ok] = num.nan
+
+        # No estimate at zero frequency (mean removed, see make_block).
+        merged[0, :] = num.nan
+
+        if scale == 'linear':
+            merged = num.log(merged) + log_ref
+
+        return frequencies, merged, correction
+
+    def get_multi_spectrogram(
+            self, interpolation='cos', min_weight=0.9, scale='log',
+            bias_correction=True):
+
         '''
         Merge the levels into one spectrogram.
 
@@ -336,115 +635,43 @@ class SpectrogramGroup(guts.Object):
         weights of the others are renormalized. The result is NaN where the
         levels with data hold less than ``min_weight`` of the total weight.
 
-        The averaging, as well as the interpolation between the time windows
-        of a level, is done on the PSD, not on its logarithm, so that the
-        result is an unbiased PSD estimate. Averaging the logarithms would
-        give geometric means, which are biased low.
+        With ``scale='log'``, the averaging, as well as the interpolation
+        between the time windows of a level, is done on the logarithm of the
+        PSD. The resulting weighted geometric mean is biased low. With
+        ``bias_correction=True``, this is corrected with a calibrated factor
+        (see :py:meth:`Pow2Windowing.get_bias_correction`), so that ``exp``
+        of the result is an unbiased PSD estimate for Gaussian noise.
+
+        With ``scale='linear'``, the averaging and interpolation is done on
+        the PSD itself, which is unbiased without correction. But a coarse
+        level then dominates wherever its long window contains a strong
+        transient, even where its weight is small: the transient is smeared
+        over the window, with block-shaped artifacts.
+
+        :param interpolation:
+            Interpolation method in time, ``'cos'`` or
+            ``'nearest_neighbor'``.
+
+        :param scale:
+            ``'log'`` or ``'linear'``.
+
+        :param bias_correction:
+            Whether to apply the bias correction with ``scale='log'``.
         '''
 
-        frequencies, weights = self.windowing.frequencies_and_weights(
-            self.deltat)
+        frequencies, merged, correction = self._merge(
+            interpolation, min_weight, scale)
 
-        # Reference value subtracted from the log PSD before exponentiation,
-        # to stay clear of overflow/underflow.
-        maxima = [
-            num.max(level.data[num.isfinite(level.data)])
-            for level in self.levels
-            if num.any(num.isfinite(level.data))]
-
-        log_ref = float(max(maxima)) if maxima else 0.0
-
-        times = self.levels[0].times
-        sum_values = num.zeros((frequencies.size, times.size))
-        sum_weights_all = num.zeros(frequencies.size)
-
-        # Weights of the levels with data, per sample. Only needed once a
-        # level without data is encountered.
-        sum_weights = None
-
-        nfcut = frequencies.size
-
-        # thalf0 = 0.5 * self.levels[0].deltat
-        thalf0 = 0.0
-
-        for ilevel, level in enumerate(self.levels):
-            # Bin at or below each frequency, robust against rounding errors
-            # for frequencies falling on a bin.
-            index_f = num.floor(
-                frequencies[:nfcut]
-                / level.component_axes['frequency'][1] + 1e-6).astype(int)
-
-            # thalf = 0.0625 * level.deltat
-            thalf = 0.0
-
-            if interpolation == 'nearest_neighbor' or ilevel == 0:
-                index_t = num.round((
-                    (times + thalf0) - (level.tmin + thalf))
-                    / level.deltat).astype(int)
-
-                values = num.exp(level.data[index_f][:, index_t] - log_ref)
-
-            elif interpolation == 'cos':
-                index_t = num.clip(
-                    num.floor(
-                        ((times + thalf0) - (level.tmin + thalf))
-                        / level.deltat).astype(int),
-                    0,
-                    level.times.size-2)
-
-                w1 = cos_taper(
-                    num.pi * ((times+thalf0) - (level.times[index_t]+thalf))
-                    / level.deltat)
-
-                w0 = 1.0 - w1
-
-                data = num.exp(level.data[index_f] - log_ref)
-                values = w0[num.newaxis, :] * data[:, index_t] \
-                    + w1[num.newaxis, :] * data[:, index_t+1]
-
-            else:
-                raise ValueError(
-                    'invalid interpolation method: %s' % interpolation)
-
-            weights_level = weights[ilevel, :nfcut][:, num.newaxis]
-            if num.all(num.isfinite(level.data)):
-                if sum_weights is not None:
-                    sum_weights[:nfcut, :] += weights_level
-
-            else:
-                if sum_weights is None:
-                    sum_weights = num.repeat(
-                        sum_weights_all[:, num.newaxis], times.size, axis=1)
-
-                valid = num.isfinite(values)
-                values[~valid] = 0.0
-                sum_weights[:nfcut, :] += valid * weights_level
-
-            sum_values[:nfcut, :] += values * weights_level
-            sum_weights_all[:nfcut] += weights[ilevel, :nfcut]
-
-            nfcut -= self.windowing.nfrequencies // 2
-
-        if sum_weights is None:
-            spectrogram = sum_values / sum_weights_all[:, num.newaxis]
-
-        else:
-            spectrogram = num.full_like(sum_values, num.nan)
-            ok = sum_weights >= (min_weight * (1.0 - 1e-9)) \
-                * sum_weights_all[:, num.newaxis]
-
-            spectrogram[ok] = sum_values[ok] / sum_weights[ok]
-
-        # No estimate at zero frequency (mean removed, see make_block).
-        spectrogram[0, :] = num.nan
-        spectrogram = num.log(spectrogram) + log_ref
+        if correction is not None and bias_correction:
+            merged -= self.windowing.get_bias_correction(interpolation) \
+                * correction
 
         return Carpet(
             codes=self.codes,
             tmin=self.levels[0].tmin,
             deltat=self.levels[0].deltat,
             component_axes={'frequency': frequencies},
-            data=spectrogram)
+            data=merged)
 
     def get_frequency_range(self):
         return (
@@ -458,7 +685,9 @@ class SpectrogramGroup(guts.Object):
             tmin=util.time_to_str(self.tmin, '%Y-%m-%dT%H-%M-%S'),
             tmax=util.time_to_str(self.tmax, '%Y-%m-%dT%H-%M-%S'))
 
-    def plot_construction(self, path=None, interpolation='cos'):
+    def plot_construction(
+            self, path=None, interpolation='cos', scale='log',
+            bias_correction=True):
 
         fig = plt.figure(figsize=(60, 20))
         fig.suptitle(self.fill_template('{codes} ({tmin} - {tmax})'))
@@ -494,7 +723,10 @@ class SpectrogramGroup(guts.Object):
             mean_amps = num.nanmean(level.data, axis=1)
             axes_over.plot(level.component_axes['frequency'], mean_amps)
 
-        spectrogram = self.get_multi_spectrogram(interpolation=interpolation) \
+        spectrogram = self.get_multi_spectrogram(
+            interpolation=interpolation,
+            scale=scale,
+            bias_correction=bias_correction) \
             .crop(fslice=fslice)
 
         axes = fig.add_subplot(
@@ -545,13 +777,15 @@ class MultiSpectrogramOperator(base.Operator):
     ``quantity='counts'``. For white noise with variance ``sigma**2``, the
     PSD is ``2 * sigma**2 * deltat``.
 
-    The levels are merged, and interpolated between time windows, on the PSD
-    (not its logarithm), so that ``exp`` of the values is an unbiased PSD
-    estimate. Averaging the logarithms instead, e.g. over time, yields
-    geometric means: for a single PSD estimate of a Gaussian process, the
-    expected value of its logarithm is ``log(PSD) - euler_gamma``. To get
-    e.g. the variance by integrating over frequency, convert with ``exp``
-    before averaging over time.
+    By default, the levels are merged, and interpolated between time
+    windows, on the logarithm of the PSD, with a calibrated bias correction,
+    so that ``exp`` of the values is an unbiased PSD estimate for Gaussian
+    noise. See ``merge_scale`` and ``bias_correction``, and
+    :py:meth:`SpectrogramGroup.get_multi_spectrogram`. Averaging the
+    logarithms, e.g. over time, yields geometric means: for a single PSD
+    estimate of a Gaussian process, the expected value of its logarithm is
+    ``log(PSD) - euler_gamma``. To get e.g. the variance by integrating over
+    frequency, convert with ``exp`` before averaging over time.
     '''
 
     codes_projection = base.basic_codes_projection_t(
@@ -563,6 +797,15 @@ class MultiSpectrogramOperator(base.Operator):
     tinc_max = guts.Float.T(optional=True)
     interpolation = guts.StringChoice.T(
         choices=['cos', 'nearest_neighbor'], default='cos')
+    merge_scale = guts.StringChoice.T(
+        choices=['log', 'linear'],
+        default='log',
+        help='Scale on which the levels are merged and interpolated in time. '
+             'With ``linear``, strong transients are smeared over the long '
+             'time windows of the coarse levels.')
+    bias_correction = guts.Bool.T(
+        default=True,
+        help='Correct the bias of merging on log scale.')
 
     def __init__(self, *args, **kwargs):
         base.Operator.__init__(self, *args, **kwargs)
@@ -766,11 +1009,15 @@ class MultiSpectrogramOperator(base.Operator):
             for group in groups:
                 if show_construction:
                     group.plot_construction(
-                        interpolation=self.interpolation)
+                        interpolation=self.interpolation,
+                        scale=self.merge_scale,
+                        bias_correction=self.bias_correction)
 
                 fslice = slice(2, None)
                 carpet = group.get_multi_spectrogram(
-                    interpolation=self.interpolation).crop(fslice=fslice)
+                    interpolation=self.interpolation,
+                    scale=self.merge_scale,
+                    bias_correction=self.bias_correction).crop(fslice=fslice)
 
                 carpet.data = carpet.data.astype(num.float32)
                 carpet.codes = out_codes
