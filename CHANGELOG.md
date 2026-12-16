@@ -117,6 +117,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 - `squirrel snuffler`: `:hide empty` failed with an error.
+- Squirrel: `Response.get_effective()` returned a cached result for a
+  different `mode` or `gain_frequency`.
 - `squirrel snuffler`: the built-in min/max snuffling failed with an error.
   The Squirrel-based pile now has `get_deltats()`, and its `nslc_ids` counts
   traces like the classic pile.

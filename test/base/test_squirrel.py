@@ -1164,6 +1164,23 @@ class SquirrelTestCase(unittest.TestCase):
         responses = sq.get_responses(model='stationxml')
         assert len(responses) == 12
 
+    def test_response_effective_modes(self):
+        fpath = common.test_data_file('test1.stationxml')
+        sq = squirrel.Squirrel(database=squirrel.Database())
+        sq.add(fpath)
+        resp = sq.get_responses(codes='GE.EIL..BHZ')[0]
+        freqs = num.array([0.1, 1.0, 9.0])
+
+        complete = resp.get_effective().evaluate(freqs)
+        sensor = resp.get_effective(
+            mode='sensor', gain_frequency=0.02).evaluate(freqs)
+
+        # The FIR stages reduce the response near the Nyquist frequency
+        # (20 Hz), which is only seen in mode 'complete'.
+        assert abs(abs(complete[2] / sensor[2]) - 1.0) > 0.01
+        num.testing.assert_allclose(
+            resp.get_effective().evaluate(freqs), complete)
+
     def test_rich_coverage(self):
         database = squirrel.Database()
         sq = squirrel.Squirrel(database=database)

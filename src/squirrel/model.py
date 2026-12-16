@@ -1642,13 +1642,13 @@ class Response(Object):
         :rtype:
             :py:class:`~pyrocko.response.MultiplyResponse`
 
-        Results are cached per ``(input_quantity, stages)`` combination.
+        Results are cached per combination of the arguments.
         '''
 
         assert mode in ('complete', 'sensor')
         assert not (mode == 'sensor' and gain_frequency is None)
 
-        cache_key = (input_quantity, stages)
+        cache_key = (input_quantity, stages, mode, gain_frequency)
         if cache_key in self._effective_responses_cache:
             return self._effective_responses_cache[cache_key]
 
