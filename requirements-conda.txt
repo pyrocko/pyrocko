@@ -6,6 +6,6 @@ pyyaml
 matplotlib
 requests
 jinja2
-pyqt>=6
+pyqt>=5
 vtk
 tornado
