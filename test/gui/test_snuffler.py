@@ -63,8 +63,7 @@ class SnufflerTest(unittest.TestCase):
         cls.app = gui_util.get_app()
 
         fpath = common.test_data_file('test2.mseed')
-        p = make_pile(fpath, show_progress=False)
-        cls.win = SnufflerWindow(pile=p, instant_close=True)
+        cls.win = SnufflerWindow(pile=cls.make_pile(fpath), instant_close=True)
         cls.app.set_main_window(cls.win)
         cls.pile_viewer = cls.win.pile_viewer
         cls.viewer = cls.win.pile_viewer.viewer
@@ -74,6 +73,10 @@ class SnufflerTest(unittest.TestCase):
             lowpass_control=pv.lowpass_control.get_value(),
             gain_control=pv.gain_control.get_value(),
             rot_control=pv.rot_control.get_value())
+
+    @classmethod
+    def make_pile(cls, fpath):
+        return make_pile(fpath, show_progress=False)
 
     @classmethod
     def tearDownClass(cls):
@@ -182,6 +185,25 @@ class SnufflerTest(unittest.TestCase):
         self.drag_slider(self.pile_viewer.lowpass_control.slider)
         self.drag_slider(self.pile_viewer.gain_control.slider)
         self.drag_slider(self.pile_viewer.rot_control.slider)
+
+    def test_blacklist_empty(self):
+        viewer = self.viewer
+        pattern = 'en.e3309.11.BHZ'
+        try:
+            # Channel of the test data file has data in the initial time
+            # range.
+            viewer.add_blacklist_pattern('empty')
+            assert pattern not in viewer.blacklist
+            viewer.clear_blacklist()
+
+            # No data in this time range.
+            tmin, tmax = self.initial_trange
+            viewer.set_time_range(tmax + 3600., tmax + 7200.)
+            viewer.add_blacklist_pattern('empty')
+            assert pattern in viewer.blacklist
+
+        finally:
+            viewer.clear_blacklist()
 
     def test_inputline(self):
         initrange = self.viewer.shown_tracks_range
@@ -472,3 +494,17 @@ class SnufflerTest(unittest.TestCase):
         QTest.keyPress(self.pile_viewer, 'd')
         QTest.keyPress(self.pile_viewer, 'd')
         QTest.keyPress(self.pile_viewer, 'd')
+
+
+@common.require_gui
+class SnufflerSquirrelTest(SnufflerTest):
+    '''
+    Same tests, with the data provided through a Squirrel.
+    '''
+
+    @classmethod
+    def make_pile(cls, fpath):
+        from pyrocko import squirrel
+        sq = squirrel.Squirrel()
+        sq.add(fpath)
+        return sq.pile
