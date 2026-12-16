@@ -7,7 +7,10 @@
 Emulation of the older :py:mod:`pyrocko.pile` interface.
 '''
 
+import re
 import logging
+from collections import defaultdict
+
 from pyrocko import squirrel as psq, trace, util
 from pyrocko import pile as classic_pile
 
@@ -158,8 +161,38 @@ class Pile(object):
             show_progress=True,
             update_progress=None):
 
-        self._squirrel.add(
-            filenames, kinds='waveform', format=fileformat)
+        '''
+        Add waveform files.
+
+        Unlike with :py:class:`pyrocko.pile.Pile`, ``filename_attributes``
+        can not be used to set codes from the file names, and ``cache``,
+        ``show_progress`` and ``update_progress`` are ignored. Besides the
+        formats supported by Squirrel, ``fileformat`` may be
+        ``'from_extension'``, see :py:func:`pyrocko.io.format_from_extension`.
+        '''
+
+        if filename_attributes:
+            if re.compile(filename_attributes).groupindex:
+                logger.warning(
+                    'Setting codes from file names (named groups in the file '
+                    'name pattern) is not supported. Ignoring them.')
+
+        if isinstance(filenames, str):
+            filenames = [filenames]
+
+        if fileformat == 'from_extension':
+            from pyrocko import io
+            by_format = defaultdict(list)
+            for filename in filenames:
+                by_format[io.format_from_extension(filename)].append(
+                    filename)
+
+        else:
+            by_format = {fileformat: list(filenames)}
+
+        for format, filenames_format in sorted(by_format.items()):
+            self._squirrel.add(
+                filenames_format, kinds='waveform', format=format)
 
     def chop(
             self, tmin, tmax,
@@ -459,3 +492,39 @@ class Pile(object):
 
 def get_cache(_):
     return None
+
+
+def from_classic_pile(pile, squirrel=None):
+    '''
+    Get :py:class:`Pile` with the contents of a :py:class:`pyrocko.pile.Pile`.
+
+    Files of the classic pile are added to the Squirrel, in-memory traces
+    are added as volatile waveforms. Codes set from file names in the classic
+    pile are not carried over.
+
+    :param pile:
+        Classic pile.
+    :type pile:
+        :py:class:`pyrocko.pile.Pile`
+
+    :param squirrel:
+        Squirrel to add the contents to. By default, a new one is created.
+    :type squirrel:
+        :py:class:`~pyrocko.squirrel.base.Squirrel`
+    '''
+
+    if squirrel is None:
+        squirrel = psq.Squirrel()
+
+    new_pile = Pile(squirrel)
+    by_format = defaultdict(list)
+    for file in pile.iter_files():
+        if isinstance(file, classic_pile.MemTracesFile):
+            new_pile.add_file(file)
+        else:
+            by_format[file.format].append(file.abspath)
+
+    for format, paths in sorted(by_format.items()):
+        new_pile.load_files(paths, fileformat=format)
+
+    return new_pile

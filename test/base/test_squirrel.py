@@ -1206,6 +1206,77 @@ class SquirrelTestCase(unittest.TestCase):
         finally:
             shutil.rmtree(tempdir)
 
+    def test_pile_load_files_and_conversion(self):
+        from pyrocko import pile as classic_pile
+        from pyrocko.squirrel import pile as squirrel_pile
+
+        fpaths = [
+            common.test_data_file('test2.mseed'),
+            common.test_data_file('01.kan'),
+            common.test_data_file('test2.segy')]
+
+        def summary(traces):
+            return sorted(
+                (tr.codes, tr.tmin, tr.tmax, tr.ydata.size) for tr in traces)
+
+        expect = summary(
+            tr for fpath in fpaths
+            for tr in io.load(fpath, format='from_extension'))
+
+        p = squirrel.Squirrel(database=squirrel.Database()).pile
+        p.load_files(fpaths, fileformat='from_extension')
+        assert summary(p._squirrel.get_waveforms(uncut=True)) == expect
+
+        # Classic pile with files and in-memory traces.
+        tr_mem = trace.Trace(
+            'XX', 'MEM', '', 'Z', tmin=0., deltat=1.0,
+            ydata=num.arange(10, dtype=float))
+
+        cp = classic_pile.make_pile(
+            fpaths, fileformat='from_extension', show_progress=False)
+        cp.add_file(classic_pile.MemTracesFile(None, [tr_mem]))
+
+        p = squirrel_pile.from_classic_pile(
+            cp, squirrel.Squirrel(database=squirrel.Database()))
+
+        assert summary(p._squirrel.get_waveforms(uncut=True)) \
+            == sorted(expect + summary([tr_mem]))
+
+    def test_pile_injector(self):
+        # Live data injection as used by Snuffler's acquisition sources.
+        from pyrocko import pile as classic_pile
+
+        sq = squirrel.Squirrel(database=squirrel.Database())
+        dpath = tempfile.mkdtemp(dir=self.tempdir)
+        injector = classic_pile.Injector(
+            sq.pile,
+            fixation_length=100.,
+            path=op.join(
+                dpath,
+                'trace-%(network)s.%(station)s.%(location)s.%(channel)s.'
+                '%(tmin_ms)s.yaff'))
+
+        t0 = 1000000000.
+        for i in range(25):
+            injector.inject(trace.Trace(
+                'XX', 'LIVE', '', 'HHZ', tmin=t0 + i*10., deltat=1.0,
+                ydata=num.full(10, float(i))))
+
+        def check():
+            trs = sq.get_waveforms(
+                tmin=t0, tmax=t0 + 250., want_incomplete=True)
+
+            assert len(trs) == 1
+            assert trs[0].tmin == t0 and trs[0].tmax == t0 + 249.
+            num.testing.assert_equal(
+                trs[0].ydata, num.repeat(num.arange(25.), 10))
+
+        check()
+        assert len(os.listdir(dpath)) == 2
+        injector.fixate_all()
+        check()
+        assert len(os.listdir(dpath)) == 3
+
     def test_fake_pile(self):
         database = squirrel.Database()
         sq = squirrel.Squirrel(database=database)
