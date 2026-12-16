@@ -704,6 +704,38 @@ snufflings repository</a><br>you also have to pull an update from there.
         return p
 
 
+def as_squirrel_pile(obj=None):
+    '''
+    Get Squirrel-based pile for Snuffler.
+
+    :param obj:
+        ``None`` for a new, empty one, a :py:class:`pyrocko.squirrel.Squirrel`,
+        a Squirrel-based :py:class:`pyrocko.squirrel.pile.Pile`, which is
+        returned unchanged, or a classic :py:class:`pyrocko.pile.Pile`, whose
+        contents are taken over.
+    '''
+
+    from pyrocko import squirrel
+    from pyrocko.squirrel import pile as squirrel_pile
+
+    if obj is None:
+        return squirrel.Squirrel().pile
+
+    elif isinstance(obj, squirrel_pile.Pile):
+        return obj
+
+    elif isinstance(obj, squirrel.Squirrel):
+        return obj.pile
+
+    elif isinstance(obj, pile.Pile):
+        return squirrel_pile.from_classic_pile(obj)
+
+    else:
+        raise TypeError(
+            'Snuffler needs a Squirrel, a Squirrel-based pile or a classic '
+            'pile, got: %s' % type(obj))
+
+
 class SnufflerWindow(qw.QMainWindow):
 
     def __init__(
@@ -712,6 +744,8 @@ class SnufflerWindow(qw.QMainWindow):
             controls=True, opengl=None, instant_close=False):
 
         qw.QMainWindow.__init__(self)
+
+        pile = as_squirrel_pile(pile)
 
         self.instant_close = instant_close
 

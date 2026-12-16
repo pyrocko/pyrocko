@@ -70,17 +70,10 @@ data, color changes. Which color it uses does not have any special meaning.
 
 No data is actually loaded in overview mode. But of course, all file headers
 have to be read when Snuffler encounters any new files. Fortunately, the trace
-meta information is written to a cache. So, if Snuffler is started with files
-it has seen before and which have not been modified meanwhile, startup time is
-a snap.
-
-.. note::
-
-  By default, the cache is stored in a directory under :file:`/tmp`.  This
-  directory is usually emptied on restart of the computer. It is possible to
-  use a custom location, when you have a very large set of files and don't want
-  to loose the meta data cache on restart. This can be set with the
-  :option:`snuffler --cache` command line option.
+meta information is stored in the index database of :doc:`Squirrel
+</apps/squirrel/index>`, which Snuffler uses to access the waveforms. So, if
+Snuffler is started with files it has seen before and which have not been
+modified meanwhile, startup time is a snap.
 
 You may now use this small example dataset `testdata.tar
 <http://data.pyrocko.org/examples/testdata.tar>`_ with 153 files

@@ -138,12 +138,12 @@ Options
 
 .. option:: --cache=DIR
 
-    use directory ``DIR`` to cache trace metadata [default: ``cache_dir`` from
-    Pyrocko's configuration, ``~/.pyrocko/cache``]
+    obsolete, ignored. Snuffler uses Squirrel to access the waveforms, which
+    maintains its own index of the files' contents.
 
 .. option:: --force-cache
 
-    use the cache even when trace attribute spoofing is active (may have silly consequences)
+    obsolete, ignored
 
 .. option:: --store-path=PATH_TEMPLATE
 

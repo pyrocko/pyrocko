@@ -43,6 +43,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   optional `comment` field.
 
 ### Changed
+- **Breaking:** Snuffler always accesses the waveforms through Squirrel, also
+  when started as `snuffler` or with `pyrocko.snuffle()`,
+  `pyrocko.trace.snuffle()` or `pyrocko.pile.Pile.snuffle()`. The contents
+  of classic piles given are added to a new Squirrel. File indexing uses
+  Squirrel's index database instead of the pile cache: `snuffler --cache`
+  and `--force-cache` are obsolete and ignored. Codes can no longer be set
+  from file names with named groups in `snuffler --pattern`.
+  `pyrocko.snuffle()` without a pile no longer loads the files given on the
+  command line.
 - Snuffler: traces differing only in the extra code are shown in separate
   tracks, labeled with the extra code in brackets. The coverage boxes are
   matched to the tracks including the extra code. Markers, which have no

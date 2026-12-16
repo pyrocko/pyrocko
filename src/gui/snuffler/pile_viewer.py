@@ -1621,8 +1621,9 @@ def MakePileViewerMainClass(base):
         def load(self, paths, regex=None, format='detect',
                  cache_dir=None, force_cache=False):
 
-            if cache_dir is None:
-                cache_dir = pyrocko.config.config().cache_dir
+            # cache_dir and force_cache are obsolete: the Squirrel maintains
+            # its own index.
+
             if isinstance(paths, str):
                 paths = [paths]
 
@@ -1631,8 +1632,6 @@ def MakePileViewerMainClass(base):
 
             if not fns:
                 return
-
-            cache = pyrocko.pile.get_cache(cache_dir)
 
             t = [time.time()]
 
@@ -1668,7 +1667,6 @@ def MakePileViewerMainClass(base):
             self.pile.load_files(
                 sorted(fns),
                 filename_attributes=regex,
-                cache=cache,
                 fileformat=format,
                 show_progress=False,
                 update_progress=update_progress)

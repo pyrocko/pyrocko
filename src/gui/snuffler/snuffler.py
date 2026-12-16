@@ -20,10 +20,8 @@ from optparse import OptionParser
 
 
 from pyrocko import deps
-from pyrocko import pile as pile_mod
 from pyrocko import util
 from pyrocko import model
-from pyrocko import config
 from pyrocko import io
 from pyrocko.io import stationxml
 
@@ -44,7 +42,11 @@ def snuffle(pile=None, **kwargs):
     '''
     View pile in a snuffler window.
 
-    :param pile: :py:class:`~pyrocko.pile.Pile` object to be visualized
+    :param pile: data to be visualized: a
+        :py:class:`~pyrocko.squirrel.base.Squirrel`, its
+        :py:attr:`~pyrocko.squirrel.base.Squirrel.pile`, or a classic
+        :py:class:`~pyrocko.pile.Pile`, whose contents are added to a new
+        Squirrel. If ``None``, a new, empty Squirrel is used.
     :param stations: list of `pyrocko.model.Station` objects or ``None``
     :param events: list of `pyrocko.model.Event` objects or ``None``
     :param markers: list of `pyrocko.gui.snuffler.util.Marker` objects or
@@ -62,9 +64,8 @@ def snuffle(pile=None, **kwargs):
     :param paths: list of files and directories to search for trace files
     :param pattern: regex which filenames must match
     :param format: format of input files
-    :param cache_dir: cache directory with trace meta information
-    :param force_cache: bool, whether to use the cache when attribute spoofing
-        is active
+    :param cache_dir: ignored, Squirrel maintains its own index
+    :param force_cache: ignored
     :param store_path: filename template, where to store trace data from input
         streams
     :param store_interval: float, time interval (in seconds) between stream
@@ -76,10 +77,9 @@ def snuffle(pile=None, **kwargs):
         dialog
     '''
     from .snuffler_app import SnufflerWindow, \
-        setup_acquisition_sources, PollInjector
+        setup_acquisition_sources, PollInjector, as_squirrel_pile
 
-    if pile is None:
-        pile = pile_mod.make_pile()
+    pile = as_squirrel_pile(pile)
 
     from pyrocko.gui import util as gui_util
     app = gui_util.get_app()
@@ -293,18 +293,16 @@ Acquire data from the system's default microphone using PulseAudio.
     parser.add_option(
         '--cache',
         dest='cache_dir',
-        default=config.config().cache_dir,
+        default=None,
         metavar='DIR',
-        help='use directory DIR to cache trace metadata '
-             "(default='%default')")
+        help='obsolete, ignored')
 
     parser.add_option(
         '--force-cache',
         dest='force_cache',
         action='store_true',
         default=False,
-        help='use the cache even when trace attribute spoofing is active '
-             '(may have silly consequences)')
+        help='obsolete, ignored')
 
     parser.add_option(
         '--store-path',
@@ -375,7 +373,11 @@ Acquire data from the system's default microphone using PulseAudio.
     if options.hp_time in ('on', 'off'):
         util.use_high_precision_time(options.hp_time == 'on')
 
-    this_pile = pile_mod.Pile()
+    if options.cache_dir is not None or options.force_cache:
+        logger.warning(
+            'Options --cache and --force-cache are obsolete and ignored. '
+            'Snuffler now uses Squirrel, which maintains its own index.')
+
     stations = []
     for stations_fn in extend_paths(options.station_fns):
         stations.extend(model.station.load_stations(stations_fn))
@@ -398,7 +400,7 @@ Acquire data from the system's default microphone using PulseAudio.
 
     try:
         return pyrocko.snuffle(
-            this_pile,
+            None,
             stations=stations,
             station_xmls=station_xmls,
             events=events,

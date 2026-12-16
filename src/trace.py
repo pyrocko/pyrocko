@@ -2077,13 +2077,13 @@ def snuffle(traces, **kwargs):
     :param opengl: bool, whether to use opengl (default: ``False``)
     '''
 
-    from pyrocko import pile
+    from pyrocko import squirrel
     from pyrocko.gui.snuffler import snuffler
-    p = pile.Pile()
+    sq = squirrel.Squirrel(database=squirrel.Database())
     if traces:
-        trf = pile.MemTracesFile(None, traces)
-        p.add_file(trf)
-    return snuffler.snuffle(p, **kwargs)
+        sq.add_volatile_waveforms(traces)
+
+    return snuffler.snuffle(sq, **kwargs)
 
 
 def downsample_tpad(
