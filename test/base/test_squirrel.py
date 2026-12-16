@@ -1169,6 +1169,29 @@ class SquirrelTestCase(unittest.TestCase):
         assert sq.get_counts('response') == {}
         assert sq.pile.nslc_ids == {}
 
+    def test_volatile_stationxml(self):
+        from pyrocko.io import stationxml
+        fpath = common.test_data_file('test1.stationxml')
+        sx = stationxml.load_xml(filename=fpath)
+
+        sq_file = squirrel.Squirrel(database=squirrel.Database())
+        sq_file.add(fpath)
+
+        sq = squirrel.Squirrel(database=squirrel.Database())
+        path = sq.add_volatile_stationxml(sx)
+
+        for kind in ('station', 'channel', 'response'):
+            assert sq.get_counts(kind) == sq_file.get_counts(kind)
+
+        resp = sq.get_response(
+            codes='GE.EIL..BHZ', time=sq_file.get_channels()[0].tmin)
+
+        assert resp.codes == squirrel.CodesNSLCE('GE.EIL..BHZ')
+        assert sq.get_stations(model='stationxml')[0].code == 'EIL'
+
+        sq.remove(path)
+        assert sq.get_counts('response') == {}
+
     def test_response_effective_modes(self):
         fpath = common.test_data_file('test1.stationxml')
         sq = squirrel.Squirrel(database=squirrel.Database())

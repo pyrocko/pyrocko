@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## Unreleased
 
 ### Added
+- `Squirrel.add_volatile_stationxml()`: add in-memory StationXML metadata,
+  like `add_volatile_waveforms()` for traces.
 - Snuffler, Sparrow and Drum now run with PyQt6 as well as PyQt5. PyQt6 is
   preferred when both are installed. Conda and pip packages now use PyQt6,
   which makes the conda packages available for Python 3.15.

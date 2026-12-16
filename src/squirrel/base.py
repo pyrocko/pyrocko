@@ -897,6 +897,40 @@ class Squirrel(Selection):
         self.add_volatile(nuts)
         return path
 
+    def add_volatile_stationxml(self, sx):
+        '''
+        Add in-memory station metadata which will be removed when the app
+        closes.
+
+        :param sx:
+            Stations, channels and instrument responses.
+        :type sx:
+            :py:class:`~pyrocko.io.stationxml.FDSNStationXML`
+
+        :returns:
+            Virtual path under which the content is added. Can be used with
+            :py:meth:`remove`.
+        '''
+
+        from .io.backends.stationxml import iload_stationxml
+
+        name = model.random_name()
+        path = 'virtual:volatile:%s' % name
+
+        nuts = []
+        for nut in iload_stationxml(
+                sx, 0, ('station', 'channel', 'response')):
+
+            nut.file_path = path
+            nut.file_format = 'virtual'
+            nut.file_mtime = 0
+            nuts.append(nut)
+
+        if nuts:
+            self.add_volatile(nuts)
+
+        return path
+
     def harvest_streams(self):
         '''
         Poll all attached live data streams and add newly received samples.
