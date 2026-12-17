@@ -444,7 +444,10 @@ class SnufflerTest(unittest.TestCase):
                 v, qc.Qt.MouseButton.LeftButton, pos=qc.QPoint(x, y))
             v.grab()
             state = v._catalog_state
-            QTest.mouseMove(v, qc.QPoint(x + 50, y))
+
+            # Pan the view directly, as not all Qt versions turn
+            # QTest.mouseMove into a drag.
+            v.set_time_range(v.tmin - 10., v.tmax - 10.)
 
             # No new queries while dragging, but after the release.
             v.grab()
