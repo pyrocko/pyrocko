@@ -141,6 +141,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   names (e.g. `skyblue2`) are unchanged.
 
 ### Fixed
+- Squirrel: with more than one dead database listener, the next change
+  failed and left the transaction open, blocking all further transactions.
 - `squirrel snuffler`: `:hide empty` failed with an error.
 - Snuffling `get_stations()` returned each station twice.
 - Squirrel: `Response.get_effective()` returned a cached result for a

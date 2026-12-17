@@ -1,5 +1,6 @@
 
 import sys
+import gc
 import time
 import math
 import warnings
@@ -1208,6 +1209,47 @@ class SquirrelTestCase(unittest.TestCase):
         assert abs(abs(complete[2] / sensor[2]) - 1.0) > 0.01
         num.testing.assert_allclose(
             resp.get_effective().evaluate(freqs), complete)
+
+    def test_dead_listeners(self):
+        database = squirrel.Database()
+        sq = squirrel.Squirrel(database=database)
+
+        class Listener:
+            def __init__(self):
+                self.events = []
+
+            def __call__(self, event, *args):
+                self.events.append(event)
+
+        alive = Listener()
+        database.add_listener(alive)
+        dead = [Listener() for _ in range(3)]
+        for listener in dead:
+            database.add_listener(listener.__call__)
+
+        del dead, listener
+        gc.collect()
+
+        sq.add(common.test_data_file('test1.stationxml'))
+        assert all(ref() is not None for ref in database._listeners)
+        sq.add(common.test_data_file('test2.mseed'))
+        assert alive.events and set(alive.events) == {'modified'}
+
+    def test_listener_exception(self):
+        database = squirrel.Database()
+        sq = squirrel.Squirrel(database=database)
+
+        def listener(event, *args):
+            raise ValueError('listener failed')
+
+        listener_ref = database.add_listener(listener)
+        with self.assertRaises(ValueError):
+            sq.add(common.test_data_file('test1.stationxml'))
+
+        # Further transactions are still possible.
+        database.remove_listener(listener_ref)
+        sq.add(common.test_data_file('test2.mseed'))
+        assert sq.get_codes('waveform')
 
     def test_rich_coverage(self):
         database = squirrel.Database()

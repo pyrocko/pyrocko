@@ -284,16 +284,20 @@ class Transaction(object):
         return self.cursor
 
     def __exit__(self, exc_type, exc_value, traceback):
-        if exc_type is None:
-            self.commit()
-        else:
-            self.rollback()
+        try:
+            if exc_type is None:
+                self.commit()
+            else:
+                self.rollback()
 
-        if self.depth == 0:
-            self.close()
-            self.callback = None
+        finally:
+            # Also when a listener called on commit raises, the transaction
+            # must be closed, otherwise no further transactions are possible.
+            if self.depth == 0:
+                self.close()
+                self.callback = None
 
-        LOCK.release()
+            LOCK.release()
 
 
 class xlist(list):
@@ -526,8 +530,8 @@ class Database(object):
             else:
                 dead.append(listener_ref)
 
-            for listener_ref in dead:
-                self.remove_listener(listener_ref)
+        for listener_ref in dead:
+            self.remove_listener(listener_ref)
 
     def _register_table(self, s):
         m = re.search(r'(\S+)\s*\(([^)]+)\)', s)
