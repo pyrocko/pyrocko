@@ -3422,8 +3422,8 @@ def MakePileViewerMainClass(base):
             return marker
 
         def draw_catalog_events(self, p, vcenter_projection):
-            events, truncated = self.get_catalog_events()
-            if not events and not truncated:
+            events, _ = self.get_catalog_events()
+            if not events:
                 return
 
             p.save()
@@ -3479,14 +3479,6 @@ def MakePileViewerMainClass(base):
                 draw_label(
                     p, u, v0-10., EventMarker(ev).label(), label_bg, 'CB',
                     outline=True)
-
-            if truncated:
-                umin, umax = self.time_projection.get_out_range()
-                draw_label(
-                    p, umax-10., v0+10.,
-                    'Largest %i Squirrel events shown' % len(
-                        self._catalog_events),
-                    label_bg, 'RT')
 
             p.restore()
 
