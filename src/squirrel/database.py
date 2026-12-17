@@ -446,7 +446,10 @@ class Database(object):
         self._selections.append(selection)
 
     def remove_selection(self, selection):
-        self._selections.remove(selection)
+        # May already be gone, if close_selections() was called while the
+        # selection was closing.
+        if selection in self._selections:
+            self._selections.remove(selection)
 
     def attach(self, path):
         if path in self._attachments:

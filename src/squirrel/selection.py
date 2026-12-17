@@ -177,13 +177,23 @@ class Selection(object):
         self.close()
 
     def close(self, delete_persistent=False):
-        if hasattr(self, '_conn') and self._conn:
-            self._cleanup()
-            if not self._persistent or delete_persistent:
-                self._delete()
+        # Closing can be triggered again while in progress, e.g. when the
+        # garbage collector finalizes the database during the cleanup.
+        if getattr(self, '_closing', False):
+            return
 
-            self._conn = None
-            self._database.remove_selection(self)
+        if hasattr(self, '_conn') and self._conn:
+            self._closing = True
+            try:
+                self._cleanup()
+                if not self._persistent or delete_persistent:
+                    self._delete()
+
+                self._conn = None
+                self._database.remove_selection(self)
+
+            finally:
+                self._closing = False
 
     def delete(self):
         if self._conn is None:

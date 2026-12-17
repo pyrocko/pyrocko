@@ -1251,6 +1251,24 @@ class SquirrelTestCase(unittest.TestCase):
         sq.add(common.test_data_file('test2.mseed'))
         assert sq.get_codes('waveform')
 
+    def test_close_reentrant(self):
+        database = squirrel.Database()
+        sq = squirrel.Squirrel(database=database)
+        sq.add(common.test_data_file('test2.mseed'))
+
+        # Simulate the garbage collector closing the database's selections
+        # while the selection is being closed.
+        delete = sq._delete
+
+        def _delete():
+            database.close_selections()
+            delete()
+
+        sq._delete = _delete
+        sq.close()
+        assert sq._conn is None
+        assert database._selections == []
+
     def test_rich_coverage(self):
         database = squirrel.Database()
         sq = squirrel.Squirrel(database=database)
