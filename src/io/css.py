@@ -128,10 +128,18 @@ class CSSHeaderFile(object):
             lines = f.readlines()
             for iline, line in enumerate(lines):
                 line = str(line.decode('ascii'))
+                if line[144:146] in storage_types:
+                    fields = template
+                elif line[143:145] in storage_types:
+                    fields = template_css3
+                else:
+                    raise CSSWfError(
+                        iline=iline+1, data=line, ident='datatype',
+                        convert=str, istart=144, istop=146,
+                        desc='supported waveform datatype (s4 or i4)', d={})
                 d = {}
-                fields = template_css3 if line[42:43] == ' ' else template
-                for (ident, convert, (istart, istop), desc) in fields:
-                    try:
+                try:
+                    for (ident, convert, (istart, istop), desc) in fields:
                         value = line[istart: istop].strip()
                         if ident == 'Iddate' and fields is template_css3:
                             if ' ' not in value:
@@ -139,14 +147,15 @@ class CSSHeaderFile(object):
                             elif '-' in value:
                                 d[ident] = util.stt(value)
                             else:
-                                d[ident] = util.stt(value, format='%Y%m%d %H:%M:%S')
+                                d[ident] = util.stt(
+                                    value, format='%Y%m%d %H:%M:%S')
                         else:
                             d[ident] = convert(value)
-                    except Exception:
-                        raise CSSWfError(iline=iline+1, data=line,
-                                         ident=ident, convert=convert,
-                                         istart=istart+1, istop=istop+1,
-                                         desc=desc, d=d)
+                except Exception:
+                    raise CSSWfError(
+                        iline=iline+1, data=line, ident=ident,
+                        convert=convert, istart=istart+1, istop=istop+1,
+                        desc=desc, d=d)
 
                 fn = os.path.join(self.superdir, d['dir'], d['dfile'])
                 if os.path.isfile(fn):
