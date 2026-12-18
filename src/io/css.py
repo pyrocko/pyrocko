@@ -48,12 +48,27 @@ template = [
 ]
 
 template_css3 = [
-    (ident, convert, (istart - 1, istop - 1), desc)
-    if istart >= 44 else
-    (ident, convert, (istart, istop - 1), desc)
-    if ident == 'wfid' else
-    (ident, convert, (istart, istop), desc)
-    for ident, convert, (istart, istop), desc in template]
+    ('sta', str, (0, 6), 'station code'),
+    ('chan', str, (7, 15), 'channel code'),
+    ('time', float, (16, 33), 'epoch time of first sample in file'),
+    ('wfid', int, (34, 42), 'waveform identifier'),
+    ('chanid', int, (43, 51), 'channel identifier'),
+    ('jdate', int, (52, 60), 'julian date'),
+    ('endtime', float, (61, 78), 'time of last sample'),
+    ('nsamp', int, (79, 87), 'number of samples'),
+    ('samprate', float, (88, 99), 'sampling rate in samples/sec'),
+    ('calib', float, (100, 116), 'nominal calibration'),
+    ('calper', float, (117, 133), 'nominal calibration period'),
+    ('instype', str, (134, 140), 'instrument code'),
+    ('segtype', str, (141, 142), 'indexing method'),
+    ('datatype', str, (143, 145), 'numeric storage'),
+    ('clip', str, (146, 147), 'clipped flag'),
+    ('dir', str, (148, 212), 'directory'),
+    ('dfile', str, (213, 245), 'data file'),
+    ('foff', int, (246, 256), 'byte offset of data segment within file'),
+    ('commid', int, (257, 265), 'comment identifier'),
+    ('Iddate', util.stt, (266, 283), 'load date')
+]
 
 
 class CSSWfError(Exception):
