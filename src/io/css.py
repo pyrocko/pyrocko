@@ -13,8 +13,9 @@ reference.
 import os
 import numpy as num
 import logging
-from struct import unpack
+from struct import unpack, error as StructError
 from pyrocko import trace, util
+from .io_common import FileLoadError
 
 logger = logging.getLogger('pyrocko.io.css')
 
@@ -69,6 +70,40 @@ template_css3 = [
     ('commid', int, (257, 265), 'comment identifier'),
     ('Iddate', util.stt, (266, 283), 'load date')
 ]
+
+
+def _wfdisc_template_matches(line, fields):
+    try:
+        for ident, convert, (istart, istop), _ in fields:
+            if ident in ('sta', 'chan', 'time', 'nsamp', 'samprate',
+                         'datatype', 'dfile', 'foff'):
+                convert(line[istart:istop].strip())
+        return True
+
+    except ValueError:
+        return False
+
+
+def _get_wfdisc_template(line):
+    if line[144:146] in storage_types:
+        return template
+    elif line[143:145] in storage_types:
+        return template_css3
+    else:
+        return None
+
+
+def detect(first512):
+    try:
+        line = first512.splitlines()[0].decode('ascii')
+    except (IndexError, UnicodeDecodeError):
+        return False
+
+    if len(line) < 257:
+        return False
+
+    fields = _get_wfdisc_template(line)
+    return fields is not None and _wfdisc_template_matches(line, fields)
 
 
 class CSSWfError(Exception):
@@ -130,9 +165,9 @@ class CSSHeaderFile(object):
             try:
                 data = num.array(unpack(fmt, f.read(nbytes * 4)),
                                  dtype=num.int32)
-            except Exception:
-                logger.exception('Error while unpacking %s' % fn)
-                return
+            except (StructError, ValueError, OverflowError) as e:
+                raise FileLoadError(
+                    'Error while unpacking waveform data: %s' % fn) from e
         return data
 
     def read(self):
@@ -143,11 +178,8 @@ class CSSHeaderFile(object):
             lines = f.readlines()
             for iline, line in enumerate(lines):
                 line = str(line.decode('ascii'))
-                if line[144:146] in storage_types:
-                    fields = template
-                elif line[143:145] in storage_types:
-                    fields = template_css3
-                else:
+                fields = _get_wfdisc_template(line)
+                if fields is None:
                     raise CSSWfError(
                         iline=iline+1, data=line, ident='datatype',
                         convert=str, istart=144, istop=146,

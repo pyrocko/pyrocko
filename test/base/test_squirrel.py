@@ -223,6 +223,16 @@ class SquirrelTestCase(unittest.TestCase):
             for nut in squirrel.iload(fpath, format='nonexist'):
                 pass
 
+    def test_load_css(self):
+        fpath = common.test_data_file('test_css.wfdisc')
+        assert squirrel.detect_format(fpath) == 'css'
+        nuts = list(squirrel.iload(fpath))
+
+        assert 'css' in squirrel.io.supported_formats()
+        assert len(nuts) == 1
+        assert nuts[0].kind_id == squirrel.to_kind_id('waveform')
+        assert nuts[0].content.data_len() > 0
+
     def test_squirrel(self):
         db_path = os.path.join(self.tempdir, 'test.squirrel')
         self.addCleanup(dbm.close_database, dbm.get_database(db_path))
