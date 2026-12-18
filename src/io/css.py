@@ -47,6 +47,14 @@ template = [
     ('Iddate', util.stt, (268, 287), 'load date')
 ]
 
+template_css3 = [
+    (ident, convert, (istart - 1, istop - 1), desc)
+    if istart >= 44 else
+    (ident, convert, (istart, istop - 1), desc)
+    if ident == 'wfid' else
+    (ident, convert, (istart, istop), desc)
+    for ident, convert, (istart, istop), desc in template]
+
 
 class CSSWfError(Exception):
     def __init__(self, **kwargs):
@@ -121,9 +129,19 @@ class CSSHeaderFile(object):
             for iline, line in enumerate(lines):
                 line = str(line.decode('ascii'))
                 d = {}
-                for (ident, convert, (istart, istop), desc) in template:
+                fields = template_css3 if line[42:43] == ' ' else template
+                for (ident, convert, (istart, istop), desc) in fields:
                     try:
-                        d[ident] = convert(line[istart: istop].strip())
+                        value = line[istart: istop].strip()
+                        if ident == 'Iddate' and fields is template_css3:
+                            if ' ' not in value:
+                                d[ident] = float(value)
+                            elif '-' in value:
+                                d[ident] = util.stt(value)
+                            else:
+                                d[ident] = util.stt(value, format='%Y%m%d %H:%M:%S')
+                        else:
+                            d[ident] = convert(value)
                     except Exception:
                         raise CSSWfError(iline=iline+1, data=line,
                                          ident=ident, convert=convert,
